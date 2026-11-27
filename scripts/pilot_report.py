@@ -133,7 +133,8 @@ def stress_equity(d, t):
 
 
 EPOCH_KEYS = {"ledger_epoch_trade_rowid", "ledger_epoch_pos_rowid", "quota_epoch_trade_rowid", "MANUAL_RESET",
-              "pilot_start_utc", "pilot_reset_id"}
+              "pilot_start_utc", "pilot_reset_id", "last_ml_retrain_check_s"}
+OPERATIONAL_SETTINGS_KEYS = {"last_ml_retrain_check_s"}
 RESET_TOLERANCE_MS = 120_000  # o evento/flag do próprio reset que define o início não conta como "reset na janela"
 
 
@@ -178,7 +179,7 @@ def last_reset_and_setting_change(d, start_ms, reset_tol_ms=0):
     ev = d["cb"]
     resets = ev[(ev.event_type == "MANUAL_RESET") & (ev.timestamp >= start_ms + reset_tol_ms)]
     sets = d["set"].copy()
-    sets = sets[~sets.key.isin(EPOCH_KEYS)] if reset_tol_ms else sets
+    sets = sets[~sets.key.isin(EPOCH_KEYS if reset_tol_ms else OPERATIONAL_SETTINGS_KEYS)]
     sets["ms"] = ((pd.to_datetime(sets.updated_at, utc=True) - pd.Timestamp(0, tz="UTC"))
                   // pd.Timedelta(milliseconds=1))
     changed = sets[sets.ms >= start_ms]

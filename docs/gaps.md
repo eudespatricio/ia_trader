@@ -1,6 +1,23 @@
-# Gaps, Auditoria & Roadmap — Patch S6 (Onda 2 `v1.0.13`, Onda 1 `v1.0.12`) & S5 (`v1.0.11`)
+# Gaps, Auditoria & Roadmap — Patch S6 (Onda 4 `v1.0.17` .. Onda 1 `v1.0.12`) & S5 (`v1.0.11`)
 
-Patch S6 Onda 2 (`v1.0.13`, `2026-11-24`) resolve o deadlock matemático pré-S5 em `BEAR_TREND` (`S6-3`) e destrava os baselines ML calibrados `Platt` (`S6-4`), somando-se à Onda 1 (`S6-2`/`S6-1`, `v1.0.12`). Detalhes completos em [PLANO_EVOLUTIVO_S6.md](file:///home/eudespatricio/ia_trader/docs/PLANO_EVOLUTIVO_S6.md).
+Patch S6 Onda 4 (`v1.0.17`, `2026-11-27`) solidifica a persistência (`market_regime` + `paper_portfolio`), substitui o árbitro Ollama por Gemini Interactions API sem veto silencioso, libera execução paralela com cooldown independente por estratégia e sanea `129,33 MB` no banco de produção. Detalhes anteriores em [PLANO_EVOLUTIVO_S6.md](file:///home/eudespatricio/ia_trader/docs/PLANO_EVOLUTIVO_S6.md).
+
+---
+
+## 0-s6-4. Solidificação Operacional Onda S6.4 (`v1.0.17`, `2026-11-27`) **[RESOLVED]**
+
+1. **5 Defeitos Silenciosos Corrigidos e Verificados ao Vivo:**
+   - **Bloat & Corrupção `market_regime` (`440.388 -> 35.113`):** Sentinela `_UNSET`, throttle `300s` exclusivo `BTCUSDT`, `/api/regime` e `voice_commands` estritamente read-only.
+   - **Snapshots `paper_portfolio` / `performance_snapshots` (`151.511 -> 6.536`):** Throttle adaptativo `60s` para pequenas variações de equity + heartbeat `300s` em `run_loop` mesmo com `0` posições (`A12`/`A13`); `VACUUM` pré-backupeado reduziu `market_cache.db` de `415,04 MB` para `285,71 MB` mantendo `MaxDD=19,4755%` e `Δ=$0,0000`.
+   - **Árbitro LLM (`Ollama` `47/47` timeouts -> `Gemini Interactions API`):** `client.interactions.create` (`gemini-4-hydrogen`, `store=False`, schema JSON estruturado, `4.5s` timeout) + tag `fallback: True` impedindo veto silencioso em `ConsensusJudge`; aguardando apenas `GEMINI_API_KEY` no `.env`.
+   - **Paralelismo & Cooldown por Estratégia (`SWING_4H` vs `DIRECTIONAL`/`SCALP`/`GOLDEN_POT`):** Lock e cooldown isolados por `(symbol, strategy_type)` + proteção `_update_last_tick_bar_ts_on_open()`.
+   - **Retreino 24h & Calendário Macro:** Persistência de `last_ml_retrain_check_s` (`EPOCH_KEYS`) e correção FOMC (`2026-12-09`) + Q1 `2027` (`2027-01-13`, `2027-01-27`, `2027-02-11`).
+2. **Notas `P2/P3` Não-Bloqueantes (Revisão `reviewer-s64` — `claude-opus-5-5-high`, `VERDICT: APPROVE`, `0×P0/P1`) + UI Diferida:**
+   - **P2 Calendário Mar/2027 (`scripts/fetch_phase4_aux_history.py`):** Adicionar datas oficiais de março/2027 (`FOMC 2027-03-17`, `CPI 2027-03-10`) junto à manutenção Q2/2027 na Onda S7.
+   - **P2 Heartbeat `market_regime` com `BTCUSDT DIRECTIONAL` Aberto (`scripts/run_paper_simulation.py`):** `classify_from_df(..., "BTCUSDT")` roda após `continue` de posição `DIRECTIONAL` já aberta; mover ou complementar fora do guard de posição se heartbeat contínuo durante posição aberta em BTC for desejado.
+   - **P3 `SWING_4H CHANNEL_EXIT_10` Cursor (`scripts/run_paper_simulation.py`):** Chamada residual em `CHANNEL_EXIT_10` ainda atualiza `_last_tick_bar_ts[sym]` diretamente (apenas impacto em falha de rede no mesmo ciclo; mitigado pelo monitor real-time).
+   - **P3 Unidade Temporal em `_record_portfolio_snapshot` & Escopo de Lock (`smart_trade.py`):** Heartbeat `run_loop` usa wall-clock ms enquanto `update_market_tick` usa timestamp de abertura da vela; avaliar separação ou relógio explícito e retirar `pt.record_snapshot()` de dentro de `self._lock`, além de filtrar `last_ml_retrain_check_s` em `get_simulation_settings()` se desejado.
+   - **P1/P2 Suíte UI Pré-Existente Diferida (`tests/ui/test_dashboard_ui.py`, `tests/test_dashboard_performance.py`):** Arquivos da otimização de dashboard/TradingView pré-existente mantidos não-commitados e isolados do commit S6.4 (`24 failed, 38 passed` em `test_dashboard_ui.py` devido a seletores Plotly obsoletos pós-migração TradingView `#tvChartMount canvas`, e `test_dashboard_performance.py` usa `sync_playwright()` que polui o event loop asyncio no Python 3.14 se executado no mesmo processo `pytest` com testes async). Migrar assertions UI e isolar Playwright em processo separado antes de commitar o patch de UI.
 
 ---
 

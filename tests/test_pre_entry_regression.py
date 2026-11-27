@@ -165,14 +165,20 @@ def test_argon_fix3_golden_pot_agent_prioritizes_swing_breakout_over_scalp_rever
 
 
 def test_argon_fix4_blocks_same_symbol_collision_across_strategies(tmp_path):
+    """Permite estratégias distintas em paralelo no mesmo símbolo, bloqueando duplicidade intra-estratégia."""
     eng = _make_engine(tmp_path)
     ts = 1792200000000
     p1 = eng.execute_scalp_signal(_sig("SOLUSDT", "BUY", price=100.0, atr=1.0, ts=ts), current_price=100.0, timestamp=ts)
     assert p1 is not None
-    # Tentar abrir DIRECTIONAL no mesmo símbolo enquanto SCALP está aberto deve ser rejeitado
-    p2 = eng.execute_directional_signal(_sig("SOLUSDT", "BUY", price=100.0, atr=1.0, ts=ts), current_price=100.0, timestamp=ts)
-    assert p2 is None
+    # Abrir segunda posição SCALP no mesmo símbolo continua bloqueado
+    p_dup_scalp = eng.execute_scalp_signal(_sig("SOLUSDT", "BUY", price=100.0, atr=1.0, ts=ts), current_price=100.0, timestamp=ts)
+    assert p_dup_scalp is None
     assert eng.last_open_reject == "margin"
+    # Abrir DIRECTIONAL em paralelo no mesmo símbolo é permitido
+    p2 = eng.execute_directional_signal(_sig("SOLUSDT", "BUY", price=100.0, atr=1.0, ts=ts), current_price=100.0, timestamp=ts)
+    assert p2 is not None
+    assert p2.strategy_type == "DIRECTIONAL"
+    assert len(eng.positions) == 2
 
 
 def test_argon_fix5_leverage_policy_scales_atr_threshold_by_timeframe():

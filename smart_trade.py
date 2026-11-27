@@ -318,6 +318,7 @@ class PaperTradingEngine:
         self.positions: Dict[str, PaperPosition] = {}
         self.closed_positions: List[PaperPosition] = []
         self.trade_history: List[PaperTrade] = []
+        self._pos_strategy_map: Dict[str, str] = {}
         self.total_fees_paid: float = 0.0
         self.total_realized_pnl: float = 0.0
 
@@ -353,6 +354,7 @@ class PaperTradingEngine:
         self._last_snapshot_time: float = 0.0
         self._last_snapshot_equity: float = -1.0
         self._last_snapshot_open_count: int = -1
+        self._last_perf_snapshot_time: float = 0.0
         self._last_mtm_save_ts: Dict[str, float] = {}
 
         # Telemetria & Circuit Breakers (Fase 7) & Aprendizado Adaptativo & OMS (P0)
@@ -555,11 +557,16 @@ class PaperTradingEngine:
             self.positions = {}
             self.closed_positions = []
             self.trade_history = []
+            self._pos_strategy_map = {}
             self.total_fees_paid = 0.0
             self.total_realized_pnl = 0.0
             self.daily_scalps_count = 0
             self.daily_golden_pots_count = 0
             self.current_day_utc = ""
+            self._last_snapshot_time = 0.0
+            self._last_snapshot_equity = -1.0
+            self._last_snapshot_open_count = -1
+            self._last_perf_snapshot_time = 0.0
             self._last_mtm_save_ts = {}
             logger.warning("[MANUAL_RESET] Estado de paper trading reiniciado intencionalmente.")
 
@@ -673,6 +680,11 @@ class PaperTradingEngine:
             self.trade_history = history
             self.positions = open_pos
             self.closed_positions = closed_pos
+            self._pos_strategy_map = {
+                p.position_id: p.strategy_type
+                for p in list(open_pos.values()) + closed_pos
+                if getattr(p, "strategy_type", None)
+            }
 
             # Migração de posições OPEN para perfis de runner aberto (tp3_atr_mult == 0.0 + trailing > 0)
             for pos in open_pos.values():
@@ -1169,13 +1181,56 @@ class PaperTradingEngine:
             margin = min(self.paper_lot_usd, free_margin * 0.95, self.balance * balance_cap_pct, sig_margin)
         return margin, free_margin
 
-    def is_in_cooldown(self, symbol: str, bar_id: int, cooldown_bars: int, bar_ms: int) -> bool:
-        """True se o símbolo teve fechamento (qualquer saída total) há < cooldown_bars velas.
-        Centralizado no PaperTradingEngine para governança única em paper, live e backtest."""
+    def get_trade_strategy_type(self, trade: PaperTrade) -> Optional[str]:
+        """Resolve o `strategy_type` de um PaperTrade (posição, mapa persistido, OPEN_* no ledger ou rationale)."""
+        pid = getattr(trade, "position_id", None)
+        if pid:
+            pos = self.positions.get(pid)
+            if pos is not None and pos.strategy_type:
+                return pos.strategy_type
+            for cp in self.closed_positions:
+                if cp.position_id == pid and cp.strategy_type:
+                    return cp.strategy_type
+            mapped = self._pos_strategy_map.get(pid)
+            if mapped:
+                return mapped
+            for h in self.trade_history:
+                if h.position_id == pid:
+                    act = str(h.action or "")
+                    if act.startswith("OPEN_SCALP_"):
+                        return "SCALP"
+                    if act.startswith("OPEN_GOLDEN_POT_"):
+                        return "GOLDEN_POT"
+                    if act.startswith("OPEN_SWING_4H_"):
+                        return "SWING_4H"
+                    if act == "OPEN_CARRY":
+                        return "CARRY"
+                    if act in ("OPEN_LONG", "OPEN_SHORT"):
+                        return "DIRECTIONAL"
+        rat = str(getattr(trade, "rationale", "") or "")
+        for cand in ("SWING_4H", "GOLDEN_POT", "SCALP", "DIRECTIONAL", "CARRY"):
+            if f"({cand})" in rat:
+                return cand
+        return None
+
+    def is_in_cooldown(
+        self,
+        symbol: str,
+        bar_id: int,
+        cooldown_bars: int,
+        bar_ms: int,
+        strategy_type: Optional[str] = None,
+    ) -> bool:
+        """True se o símbolo (e opcionalmente apenas `strategy_type`) teve fechamento total há < cooldown_bars velas."""
         with self._lock:
             for t in self.trade_history:
                 if t.symbol != symbol or t.action.startswith("OPEN_") or t.action in NON_CLOSING_TRADE_ACTIONS:
                     continue
+                if strategy_type is not None:
+                    t_strat = self.get_trade_strategy_type(t)
+                    # Ignora fechamentos apenas de OUTRA estratégia identificada; legados/sintéticos sem tag conservam cooldown
+                    if t_strat is not None and t_strat != strategy_type:
+                        continue
                 if bar_id - int(self._ts_ms(t.timestamp)) // bar_ms < cooldown_bars:
                     return True
             return False
@@ -1282,8 +1337,12 @@ class PaperTradingEngine:
                 return None
 
             symbol = signal.symbol
-            if any(p.symbol == symbol and p.status == "OPEN" for p in self.positions.values()):
-                self.last_open_reject = "margin"  # posição já aberta no par (evita colisão entre estratégias)
+            # Bloqueia apenas duplicidade na MESMA estratégia/símbolo; estratégias distintas rodam em paralelo
+            if any(
+                p.symbol == symbol and p.strategy_type == strategy_type and p.status == "OPEN"
+                for p in self.positions.values()
+            ):
+                self.last_open_reject = "margin"
                 return None
 
             if self.max_concurrent_positions is not None and self.max_concurrent_positions > 0:
@@ -1496,6 +1555,7 @@ class PaperTradingEngine:
             elif strategy_type == "GOLDEN_POT":
                 self.daily_golden_pots_count += 1
             self.positions[pos_id] = pos
+            self._pos_strategy_map[pos_id] = strategy_type
             self.trade_history.append(trade)
 
             self._record_learning_decision(signal, pos_id, symbol, side, timestamp)
@@ -1676,6 +1736,7 @@ class PaperTradingEngine:
             self.balance -= total_open_fees
             self.total_fees_paid += total_open_fees
             self.positions[pos_id] = pos
+            self._pos_strategy_map[pos_id] = "CARRY"
             self.trade_history.append(trade)
 
             logger.info(f"[{symbol}] Estrutura Delta-Neutra CARRY Aberta | Notional: ${usable_alloc:,.2f} USD")
@@ -1696,6 +1757,8 @@ class PaperTradingEngine:
             pos = self.positions[position_id]
             if pos.status != "OPEN":
                 return None
+            if getattr(pos, "strategy_type", None):
+                self._pos_strategy_map[pos.position_id] = pos.strategy_type
 
             # A1/E7: apenas TP1/TP2/TP3 (ordens limite) são maker, em QUALQUER estratégia de ladder. SL,
             # BREAKEVEN_STOP, TRAILING_STOP, MANUAL_CLOSE e LIQUIDATION são a mercado: taker + slippage.
@@ -2555,53 +2618,61 @@ class PaperTradingEngine:
 
     def _record_portfolio_snapshot(self, timestamp: int, force: bool = False) -> None:
         """
-        Registra snapshot do portfólio no SQLite.
-        Aplica compressão inteligente: grava apenas se houver variação no equity >= $0.01,
-        mudança no número de posições abertas, transcurso de >= 300 segundos, ou se force=True.
-        Reduz I/O em disco em > 95%.
+        Registra snapshot do portfólio no SQLite sob lock com compressão e throttle adaptativo:
+        - Grava imediatamente na 1ª chamada, em `force=True`, mudança de `open_positions_count` ou salto >= max($50, 0.5% do saldo);
+        - Variações pequenas de equity (>= $0.01) respeitam intervalo mínimo de 60s (evita bloat 1/s no WebSocket);
+        - Heartbeat periódico garantido a cada 300s (em `paper_portfolio` e `performance_snapshots`).
         """
-        curr_equity = self.equity
-        open_count = len(self.positions)
-        time_diff = abs(timestamp - self._last_snapshot_time) if self._last_snapshot_time > 0 else 999999.0
-        is_ms = (timestamp > 1e11)
-        time_diff_sec = (time_diff / 1000.0) if is_ms else float(time_diff)
+        with self._lock:
+            curr_equity = self.equity
+            open_count = len(self.positions)
+            unrealized = sum(p.unrealized_pnl for p in self.positions.values())
+            balance_val = self.balance
+            margin_used_val = self.margin_used
+            realized_cum_val = self.total_realized_pnl
+            fees_val = self.total_fees_paid
 
-        equity_changed = abs(curr_equity - self._last_snapshot_equity) >= 0.01
-        count_changed = (open_count != self._last_snapshot_open_count)
-        time_elapsed = time_diff_sec >= 300.0
+            time_diff = abs(timestamp - self._last_snapshot_time) if self._last_snapshot_time > 0 else 999999.0
+            is_ms = (timestamp > 1e11)
+            time_diff_sec = (time_diff / 1000.0) if is_ms else float(time_diff)
 
-        if not force and self._last_snapshot_time > 0:
-            if not (equity_changed or count_changed or time_elapsed):
-                return
+            delta_eq = abs(curr_equity - self._last_snapshot_equity)
+            large_jump = delta_eq >= max(50.0, balance_val * 0.005)
+            equity_due = (delta_eq >= 0.01) and (time_diff_sec >= 60.0 or large_jump)
+            count_changed = (open_count != self._last_snapshot_open_count)
+            time_elapsed = time_diff_sec >= 300.0
 
-        self._last_snapshot_time = float(timestamp)
-        self._last_snapshot_equity = curr_equity
-        self._last_snapshot_open_count = open_count
+            if not force and self._last_snapshot_time > 0:
+                if not (equity_due or count_changed or time_elapsed):
+                    return
 
-        con = self._get_connection()
-        try:
-            con.execute("""
-                INSERT OR REPLACE INTO paper_portfolio (
-                    timestamp, equity, balance, margin_used, unrealized_pnl,
-                    realized_pnl_cum, total_fees_paid, open_positions_count
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                timestamp, curr_equity, self.balance, self.margin_used,
-                sum(p.unrealized_pnl for p in self.positions.values()),
-                self.total_realized_pnl, self.total_fees_paid, open_count
-            ))
-            con.commit()
-        finally:
-            con.close()
+            self._last_snapshot_time = float(timestamp)
+            self._last_snapshot_equity = curr_equity
+            self._last_snapshot_open_count = open_count
 
-        # Telemetria institucional (performance_snapshots): no máx. 1 a cada 5 min (tempo do relógio de simulação)
-        pt = getattr(self, "performance_tracker", None)
-        if pt is not None:
-            last_pt = getattr(self, "_last_perf_snapshot_time", 0.0)
-            gap = abs(timestamp - last_pt) / (1000.0 if is_ms else 1.0) if last_pt > 0 else 999999.0
-            if force or gap >= 300.0:
-                self._last_perf_snapshot_time = float(timestamp)
-                try:
-                    pt.record_snapshot(open_positions=open_count)
-                except Exception as exc:
-                    logger.debug(f"Aviso snapshot de performance: {exc}")
+            con = self._get_connection()
+            try:
+                con.execute("""
+                    INSERT OR REPLACE INTO paper_portfolio (
+                        timestamp, equity, balance, margin_used, unrealized_pnl,
+                        realized_pnl_cum, total_fees_paid, open_positions_count
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    timestamp, curr_equity, balance_val, margin_used_val,
+                    unrealized, realized_cum_val, fees_val, open_count
+                ))
+                con.commit()
+            finally:
+                con.close()
+
+            # Telemetria institucional (performance_snapshots): no máx. 1 a cada 5 min (tempo do relógio de simulação)
+            pt = getattr(self, "performance_tracker", None)
+            if pt is not None:
+                last_pt = getattr(self, "_last_perf_snapshot_time", 0.0)
+                gap = abs(timestamp - last_pt) / (1000.0 if is_ms else 1.0) if last_pt > 0 else 999999.0
+                if force or gap >= 300.0:
+                    self._last_perf_snapshot_time = float(timestamp)
+                    try:
+                        pt.record_snapshot(open_positions=open_count)
+                    except Exception as exc:
+                        logger.debug(f"Aviso snapshot de performance: {exc}")

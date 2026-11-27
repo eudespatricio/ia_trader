@@ -128,7 +128,7 @@ def fetch_yahoo_series(conn: sqlite3.Connection, ticker: str, series_name: str):
 
 def populate_cpi_fomc_calendar(conn: sqlite3.Connection):
     logger.info("Populando calendário histórico e programado de CPI e FOMC...")
-    # Datas oficiais das reuniões do FOMC e divulgações de CPI dos EUA (2023 - 2026)
+    # Datas oficiais das reuniões do FOMC e divulgações de CPI dos EUA (2023 - Q1 2027)
     fomc_dates = [
         # 2023
         "2023-02-01", "2023-03-22", "2023-05-03", "2023-06-14", "2023-07-26", "2023-09-20", "2023-11-01", "2023-12-13",
@@ -136,8 +136,10 @@ def populate_cpi_fomc_calendar(conn: sqlite3.Connection):
         "2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2024-09-18", "2024-11-07", "2024-12-18",
         # 2025
         "2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18", "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10",
-        # 2026
-        "2026-01-28", "2026-03-18", "2026-05-06", "2026-06-17", "2026-07-29", "2026-09-16", "2026-11-04", "2026-12-16",
+        # 2026 (Dez/2026 FOMC oficial: 8-9/dez -> decisão 2026-12-09)
+        "2026-01-28", "2026-03-18", "2026-05-06", "2026-06-17", "2026-07-29", "2026-09-16", "2026-11-04", "2026-12-09",
+        # Q1 2027
+        "2027-01-27",
     ]
     cpi_dates = [
         # 2023
@@ -152,9 +154,16 @@ def populate_cpi_fomc_calendar(conn: sqlite3.Connection):
         # 2026
         "2026-01-14", "2026-02-11", "2026-03-11", "2026-04-14", "2026-05-13", "2026-06-10",
         "2026-07-14", "2026-08-12", "2026-09-15", "2026-10-14", "2026-11-12", "2026-12-10",
+        # Q1 2027 (BLS oficial)
+        "2027-01-13", "2027-02-11",
     ]
 
     cursor = conn.cursor()
+    # Remove data incorreta de FOMC 2026-12-16 semeada antes da revisão do calendário oficial do Fed
+    cursor.execute(
+        "DELETE FROM macro_events_calendar WHERE event_name = ? AND date_str = ?",
+        ("FOMC_DECISION", "2026-12-16"),
+    )
     for d in fomc_dates:
         dt = datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=timezone.utc)
         cursor.execute("INSERT OR REPLACE INTO macro_events_calendar VALUES (?, ?, ?)", ("FOMC_DECISION", d, int(dt.timestamp() * 1000)))

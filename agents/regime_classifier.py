@@ -50,16 +50,30 @@ class RegimeClassification:
         return asdict(self)
 
 
+_UNSET = object()
+DEFAULT_DB_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datasets", "market_cache.db"
+)
+
+
 class MarketRegimeClassifier:
     """
     Classificador Quantitativo de Regimes de Mercado.
     Avalia a estrutura do BTC e ETH para ditar o contexto macro para todos os agentes.
     """
 
-    def __init__(self, db_path: Optional[str] = None):
-        self.db_path = db_path or os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datasets", "market_cache.db"
-        )
+    def __init__(self, db_path: Any = _UNSET, min_persist_interval_s: float = 300.0):
+        # None ou "" desativa explicitamente a persistência em banco (evita poluição em testes/enricher).
+        if db_path is _UNSET:
+            self.db_path: Optional[str] = DEFAULT_DB_PATH
+        elif not db_path:
+            self.db_path = None
+        else:
+            self.db_path = str(db_path)
+        self.min_persist_interval_s = max(0.0, float(min_persist_interval_s))
+        self._last_persisted_regime: Optional[str] = None
+        self._last_persisted_mono: float = 0.0
+        self._last_persisted_wall: float = 0.0
         self._last_classification: Optional[RegimeClassification] = None
         self._last_classified_time: float = 0.0
         self._init_database_table()
@@ -68,7 +82,7 @@ class MarketRegimeClassifier:
         """Cria tabela SQLite para histórico de regimes."""
         if not self.db_path:
             return
-        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+        os.makedirs(os.path.dirname(self.db_path) or ".", exist_ok=True)
         try:
             with _db_connect(self.db_path, timeout=10.0) as con:
                 con.execute("PRAGMA journal_mode=WAL")
@@ -210,14 +224,20 @@ class MarketRegimeClassifier:
 
         self._last_classification = classification
         self._last_classified_time = time.time()
-        self._save_regime(classification)
+        self._save_regime(classification, symbol=symbol)
 
         return classification
 
-    def _save_regime(self, reg: RegimeClassification) -> None:
-        """Salva snapshot do regime no SQLite."""
-        if not self.db_path:
+    def _save_regime(self, reg: RegimeClassification, symbol: str = "BTCUSDT") -> None:
+        """Salva snapshot canônico do regime (apenas BTCUSDT) no SQLite com throttle temporal."""
+        if not self.db_path or str(symbol or "").upper() != "BTCUSDT":
             return
+        now_mono = time.monotonic()
+        now_wall = time.time()
+        if self._last_persisted_regime is not None and reg.regime == self._last_persisted_regime:
+            elapsed = max(now_mono - self._last_persisted_mono, abs(now_wall - self._last_persisted_wall))
+            if elapsed < self.min_persist_interval_s:
+                return
         try:
             with _db_connect(self.db_path, timeout=5.0) as con:
                 con.execute("""
@@ -239,5 +259,8 @@ class MarketRegimeClassifier:
                     reg.metrics.get("rsi_14", 50.0),
                 ))
                 con.commit()
+            self._last_persisted_regime = reg.regime
+            self._last_persisted_mono = now_mono
+            self._last_persisted_wall = now_wall
         except Exception as e:
             logger.debug(f"Aviso ao persistir market_regime: {e}")

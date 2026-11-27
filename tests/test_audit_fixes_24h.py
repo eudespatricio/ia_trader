@@ -119,29 +119,32 @@ def test_flask_margin_calculation_with_leverage():
 
 @pytest.mark.asyncio
 async def test_chatgpt_assistant_gemini_provider():
-    """Valida o suporte ao provedor Gemini Flash no ChatGPTAssistant."""
+    """Valida o suporte ao provedor Gemini Interactions API no ChatGPTAssistant."""
     # 1. Desativado por padrão
     asst_disabled = ChatGPTAssistant(provider="gemini", enabled=False)
     assert await asst_disabled.analyze_async("teste") is None
 
-    # 2. Habilitado sem chave de API -> fallback seguro
+    # 2. Habilitado sem chave de API -> fallback seguro marcado com fallback=True
     asst_no_key = ChatGPTAssistant(provider="gemini", enabled=True, api_key="")
     with patch.dict(os.environ, {"GEMINI_API_KEY": "", "GOOGLE_API_KEY": ""}):
         res = await asst_no_key.analyze_async("teste")
         assert res["direction"] == "HOLD"
+        assert res["fallback"] is True
         assert "não configurada" in res["rationale"]
 
-    # 3. Com mock do google-genai Client
+    # 3. Com mock do google-genai Client.interactions.create
     with patch("google.genai.Client") as mock_client_cls:
         mock_instance = MagicMock()
         mock_client_cls.return_value = mock_instance
-        mock_response = MagicMock()
-        mock_response.text = '{"direction": "BUY", "confidence": 0.82, "rationale": "Forte confluência técnica e fluxo"}'
-        mock_instance.models.generate_content.return_value = mock_response
+        mock_interaction = MagicMock()
+        mock_interaction.output_text = '{"direction": "BUY", "confidence": 0.82, "rationale": "Forte confluência técnica e fluxo"}'
+        mock_instance.interactions.create.return_value = mock_interaction
 
-        asst_mocked = ChatGPTAssistant(provider="gemini", model="gemini-3.8-flash", enabled=True, api_key="test_key")
+        asst_mocked = ChatGPTAssistant(provider="gemini", model="gemini-4-hydrogen", enabled=True, api_key="test_key")
         res = await asst_mocked.analyze_async("Analise ETH")
 
         assert res["direction"] == "BUY"
         assert res["confidence"] == 0.82
+        assert res["fallback"] is False
         assert "confluência" in res["rationale"]
+        mock_instance.interactions.create.assert_called_once()

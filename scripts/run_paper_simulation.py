@@ -42,10 +42,17 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(BASE_DIR, ".env"), override=False)
+except ImportError:
+    pass
+
 import joblib
 import numpy as np
 import pandas as pd
 
+from db_conn import connect as _db_connect
 from data.data_loader import DataLoader
 from data.feature_engineering import FeatureEngineer
 from data.live_context_enricher import LiveContextEnricher
@@ -61,10 +68,11 @@ from data.swing_4h_strategy import (
     should_exit_swing_4h_channel,
 )
 from agents.golden_pot_agent import GoldenPotAgent, GP_QUOTE_SUFFIXES, NON_CRYPTO_BASE_EXCLUSIONS
+from agents.regime_classifier import MarketRegimeClassifier
 from agents.tape_reading_agent import MICROSTRUCTURE_DB, TapeReadingAgent
 from agents.technical_agent import TechnicalAgent, _disable_estimator_parallelism
 from signal_generator import TradeSignal
-from chatgpt_assistant import ChatGPTAssistant
+from chatgpt_assistant import ChatGPTAssistant, DEFAULT_GEMINI_MODEL
 from smart_trade import (PaperTradingEngine, NON_CLOSING_TRADE_ACTIONS, STRATEGY_PROFILES,
                          FUNDING_INTERVAL_MS, DIRECTIONAL_BAR_MS, INTRADAY_BAR_MS,
                          SCALP_BAR_MS, GOLDEN_POT_BAR_MS)
@@ -330,23 +338,26 @@ class PaperTradingDaemon:
         if risk_per_trade_pct is not None:
             self.engine.risk_per_trade_pct = risk_per_trade_pct
         if hasattr(self.engine, "core") and self.engine.core:
-            # Desempate Semântico via Gemini Flash ou GPU Local (Ollama / RTX 3060)
+            # Árbitro semântico exclusivamente via Gemini Interactions API (sem fallback para Ollama local)
+            judge = getattr(self.engine.core, "consensus_judge", None)
+            if judge is not None:
+                judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 4.5) or 4.5), 4.5)
             if hasattr(self.engine.core, "llm_assistant") and not getattr(self.engine.core.llm_assistant, "enabled", False):
-                gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+                gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
+                arbiter_model = (os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+                self.engine.core.llm_assistant = ChatGPTAssistant(
+                    enabled=True,
+                    provider="gemini",
+                    model=arbiter_model,
+                    api_key=gemini_key,
+                    timeout=4.0,
+                )
                 if gemini_key:
-                    self.engine.core.llm_assistant = ChatGPTAssistant(
-                        enabled=True,
-                        provider="gemini",
-                        model="gemini-3.8-flash",
-                        api_key=gemini_key,
-                        timeout=5.0,
-                    )
+                    logger.info(f"🤖 Árbitro LLM configurado via Gemini API ({arbiter_model}, timeout=4.0s).")
                 else:
-                    self.engine.core.llm_assistant = ChatGPTAssistant(
-                        enabled=True,
-                        provider="ollama",
-                        model="llama3.1:latest",
-                        timeout=8.5,
+                    logger.info(
+                        f"🤖 Árbitro LLM configurado em modo Gemini ({arbiter_model}, timeout=4.0s) — "
+                        "aguardando GEMINI_API_KEY no .env (fallback determinístico ativo)."
                     )
         self.loader = loader or DataLoader()
         self.fe = fe or FeatureEngineer()
@@ -362,6 +373,11 @@ class PaperTradingDaemon:
         self._swing_4h_entered_bars: Set[Tuple[str, int]] = set()
         self._last_breaker_log_ts: Dict[str, float] = {}
         is_fake_loader = (type(self.loader).__name__ == "FakeLoader")
+        self._btc_regime_classifier = MarketRegimeClassifier(
+            db_path=None if is_fake_loader else self.engine.db_path,
+            min_persist_interval_s=300.0,
+        )
+        self._last_ml_retrain_check_s: float = self._load_last_ml_retrain_check_s()
         self.enable_live_context_enrichment: bool = not is_fake_loader
         micro_db = getattr(self.tape_agent, "db_path", MICROSTRUCTURE_DB)
         self.context_enricher = LiveContextEnricher(cache_db_path=self.engine.db_path, micro_db_path=micro_db)
@@ -787,32 +803,53 @@ class PaperTradingDaemon:
         """True se já houve `max_per_bar` entradas com ação `prefix` nesta vela (delegado ao PaperTradingEngine)."""
         return self.engine.has_entered_bar(prefix, bar_id, max_per_bar, bar_ms)
 
-    def _in_cooldown(self, symbol: str, bar_id: int, cooldown_bars: int, bar_ms: int = GP_BAR_MS) -> bool:
-        """True se o símbolo teve fechamento (qualquer saída total) há < cooldown_bars velas (delegado ao PaperTradingEngine)."""
-        return self.engine.is_in_cooldown(symbol, bar_id, cooldown_bars, bar_ms)
+    def _in_cooldown(
+        self,
+        symbol: str,
+        bar_id: int,
+        cooldown_bars: int,
+        bar_ms: int = GP_BAR_MS,
+        strategy_type: Optional[str] = None,
+    ) -> bool:
+        """True se o símbolo (na estratégia informada) teve fechamento total há < cooldown_bars velas."""
+        return self.engine.is_in_cooldown(symbol, bar_id, cooldown_bars, bar_ms, strategy_type=strategy_type)
 
     def _gp_entered_bar(self, bar_id: int) -> bool:
         return self._entered_bar("OPEN_GOLDEN_POT_", bar_id, GP_MAX_ENTRIES_PER_BAR, GP_BAR_MS)
 
     def _gp_in_cooldown(self, symbol: str, bar_id: int) -> bool:
-        return self._in_cooldown(symbol, bar_id, GP_COOLDOWN_BARS, GP_BAR_MS)
+        return self._in_cooldown(symbol, bar_id, GP_COOLDOWN_BARS, GP_BAR_MS, strategy_type="GOLDEN_POT")
 
     def _scalp_entered_bar(self, bar_id: int) -> bool:
         return self._entered_bar("OPEN_SCALP_", bar_id, SCALP_MAX_ENTRIES_PER_BAR, SCALP_BAR_MS)
 
-    def _has_consecutive_stops(self, symbol: str, min_streak: int = 2) -> bool:
-        """True se os últimos `min_streak` fechamentos totais do símbolo foram STOP_LOSS."""
-        closing_actions = [
-            t.action for t in self.engine.trade_history
-            if t.symbol == symbol and not t.action.startswith("OPEN_") and t.action not in NON_CLOSING_TRADE_ACTIONS
-        ]
+    def _has_consecutive_stops(
+        self,
+        symbol: str,
+        min_streak: int = 2,
+        strategy_type: Optional[str] = None,
+    ) -> bool:
+        """True se os últimos `min_streak` fechamentos totais do símbolo (da estratégia) foram STOP_LOSS."""
+        closing_actions = []
+        for t in self.engine.trade_history:
+            if t.symbol != symbol or t.action.startswith("OPEN_") or t.action in NON_CLOSING_TRADE_ACTIONS:
+                continue
+            if strategy_type is not None:
+                t_strat = self.engine.get_trade_strategy_type(t)
+                if t_strat is not None and t_strat != strategy_type:
+                    continue
+            closing_actions.append(t.action)
         if len(closing_actions) < min_streak:
             return False
         return all(act == "STOP_LOSS" for act in closing_actions[-min_streak:])
 
     def _scalp_in_cooldown(self, symbol: str, bar_id: int) -> bool:
-        bars = SCALP_STREAK_STOP_COOLDOWN_BARS if self._has_consecutive_stops(symbol, 2) else SCALP_COOLDOWN_BARS
-        return self._in_cooldown(symbol, bar_id, bars, SCALP_BAR_MS)
+        bars = (
+            SCALP_STREAK_STOP_COOLDOWN_BARS
+            if self._has_consecutive_stops(symbol, 2, strategy_type="SCALP")
+            else SCALP_COOLDOWN_BARS
+        )
+        return self._in_cooldown(symbol, bar_id, bars, SCALP_BAR_MS, strategy_type="SCALP")
 
     def _swing_entered_bar(self, symbol: str, bar_id: int) -> bool:
         """True se o símbolo já realizou entrada DIRECTIONAL nesta vela de 1h (lê ledger persistido)."""
@@ -831,9 +868,60 @@ class PaperTradingDaemon:
         )
 
     def _swing_in_cooldown(self, symbol: str, bar_id: int) -> bool:
-        """True se o símbolo teve fechamento total de posição nos últimos SWING_COOLDOWN_BARS (1h, ou 2h após 2 stops)."""
-        bars = SWING_STREAK_STOP_COOLDOWN_BARS if self._has_consecutive_stops(symbol, 2) else 1
-        return self._in_cooldown(symbol, bar_id, bars, SWING_BAR_MS)
+        """True se o símbolo teve fechamento total DIRECTIONAL nos últimos SWING_COOLDOWN_BARS (1h, ou 2h após 2 stops)."""
+        bars = (
+            SWING_STREAK_STOP_COOLDOWN_BARS
+            if self._has_consecutive_stops(symbol, 2, strategy_type="DIRECTIONAL")
+            else 1
+        )
+        return self._in_cooldown(symbol, bar_id, bars, SWING_BAR_MS, strategy_type="DIRECTIONAL")
+
+    def _update_last_tick_bar_ts_on_open(self, sym: str, pos: Any) -> None:
+        """Evita pular velas fechadas de uma posição aberta mais antiga quando outra estratégia entra no mesmo par."""
+        if any(
+            p.symbol == sym and p.status == "OPEN" and p.position_id != pos.position_id
+            for p in self.engine.positions.values()
+        ):
+            return
+        entry_ms = int(PaperTradingEngine._ts_ms(pos.entry_timestamp))
+        self._last_tick_bar_ts[sym] = max(self._last_tick_bar_ts.get(sym, 0), entry_ms - 1)
+
+    def _load_last_ml_retrain_check_s(self) -> float:
+        """Carrega o timestamp (epoch s) do último ciclo diário de verificação/retreino ML."""
+        db_path = getattr(self.engine, "db_path", None)
+        if not db_path or not os.path.exists(db_path):
+            return 0.0
+        try:
+            with _db_connect(db_path, timeout=5.0) as con:
+                row = con.execute(
+                    "SELECT value FROM simulation_settings WHERE key = 'last_ml_retrain_check_s'"
+                ).fetchone()
+            if row and row[0] is not None:
+                val = float(row[0])
+                if np.isfinite(val) and val > 0.0:
+                    return val
+        except Exception as exc:  # noqa: BLE001
+            logger.debug(f"Aviso ao carregar last_ml_retrain_check_s: {exc}")
+        return 0.0
+
+    def _save_last_ml_retrain_check_s(self, ts_s: float) -> None:
+        """Persiste o timestamp (epoch s) do último ciclo de ML em simulation_settings."""
+        db_path = getattr(self.engine, "db_path", None)
+        if not db_path:
+            return
+        try:
+            with _db_connect(db_path, timeout=5.0) as con:
+                con.execute(
+                    """
+                    INSERT INTO simulation_settings (key, value, updated_at)
+                    VALUES ('last_ml_retrain_check_s', ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
+                    """,
+                    (str(float(ts_s)),),
+                )
+                con.commit()
+        except Exception as exc:  # noqa: BLE001
+            logger.debug(f"Aviso ao salvar last_ml_retrain_check_s: {exc}")
 
     @staticmethod
     def gp_falling_knife_blocked(direction: str, df_feat: pd.DataFrame) -> Optional[str]:
@@ -1253,8 +1341,8 @@ class PaperTradingDaemon:
                 self._fr(GPN, sym, nom, "breaker" if "Circuit Breaker" in _reason else "quota")
                 break
 
-            # Se já há posição aberta neste par, pula
-            if any(p.symbol == sym and p.status == "OPEN" for p in self.engine.positions.values()):
+            # Se já há posição GOLDEN_POT aberta neste par, pula
+            if any(p.symbol == sym and p.strategy_type == "GOLDEN_POT" and p.status == "OPEN" for p in self.engine.positions.values()):
                 self._fr(GPN, sym, nom, "margin")
                 continue
 
@@ -1375,7 +1463,7 @@ class PaperTradingDaemon:
                 if not pos:
                     self._fr_open(GPN, sym, ts)
                 if pos:
-                    self._last_tick_bar_ts[sym] = max(self._last_tick_bar_ts.get(sym, 0), pos.entry_timestamp - 1)
+                    self._update_last_tick_bar_ts_on_open(sym, pos)
                     self._fi(GPN, sym, ts, "executed")
                     logger.info(
                         f"[{sym}] 🌟 GOLDEN POT v3 DISPARADO: {direction} @ ${close:,.2f} | "
@@ -1430,8 +1518,8 @@ class PaperTradingDaemon:
                 self._fr(SCN, sym, nom, "breaker" if "Circuit Breaker" in _reason else "quota")
                 break
 
-            # Se já há posição aberta no par, pula
-            if any(p.symbol == sym and p.status == "OPEN" for p in self.engine.positions.values()):
+            # Se já há posição SCALP aberta no par, pula
+            if any(p.symbol == sym and p.strategy_type == "SCALP" and p.status == "OPEN" for p in self.engine.positions.values()):
                 self._fr(SCN, sym, nom, "margin")
                 continue
 
@@ -1565,7 +1653,7 @@ class PaperTradingDaemon:
                 if not pos:
                     self._fr_open(SCN, sym, ts)
                 if pos:
-                    self._last_tick_bar_ts[sym] = max(self._last_tick_bar_ts.get(sym, 0), pos.entry_timestamp - 1)
+                    self._update_last_tick_bar_ts_on_open(sym, pos)
                     self._fi(SCN, sym, ts, "executed")
                     logger.info(
                         f"[{sym}] ⚡ SCALP (comitê) DISPARADO: {direction} @ ${close:,.2f} | "
@@ -1586,7 +1674,7 @@ class PaperTradingDaemon:
         for sym in self.core_symbols:
             nom = self._nominal_bar(int(time.time() * 1000), SWING_BAR_MS)
             bar_ref = nom
-            if any(p.symbol == sym and p.status == "OPEN" for p in self.engine.positions.values()):
+            if any(p.symbol == sym and p.strategy_type == "DIRECTIONAL" and p.status == "OPEN" for p in self.engine.positions.values()):
                 self._fr(DTN, sym, nom, "margin")
                 continue
 
@@ -1608,6 +1696,12 @@ class PaperTradingDaemon:
                     logger.debug(f"[{sym}] Swing ignorado: features inválidas (sma_200 ausente/zero).")
                     self._fr(DTN, sym, nom, "no_data")
                     continue
+
+                if sym == "BTCUSDT" and self._btc_regime_classifier is not None:
+                    try:
+                        self._btc_regime_classifier.classify_from_df(df_feat, symbol="BTCUSDT")
+                    except Exception as exc:  # noqa: BLE001
+                        logger.debug(f"Aviso ao persistir regime BTCUSDT: {exc}")
 
                 latest = df_feat.iloc[-1]
                 close = float(latest["close"])
@@ -1685,7 +1779,7 @@ class PaperTradingDaemon:
                             self._fr_open(DTN, sym, ts)
                         if pos:
                             self._swing_entered_bars.add((sym, bar_id))
-                            self._last_tick_bar_ts[sym] = max(self._last_tick_bar_ts.get(sym, 0), pos.entry_timestamp - 1)
+                            self._update_last_tick_bar_ts_on_open(sym, pos)
                             self._fi(DTN, sym, ts, "executed")
                             logger.info(f"[{sym}] SWING TRADE DISPARADO: {sig.direction} @ ${close:,.2f}")
                     else:
@@ -1750,7 +1844,7 @@ class PaperTradingDaemon:
         for sym in self.core_symbols:
             bar_ref = nom
             try:
-                if any(p.symbol == sym and p.status == "OPEN" for p in self.engine.positions.values()):
+                if any(p.symbol == sym and p.strategy_type == "SWING_4H" and p.status == "OPEN" for p in self.engine.positions.values()):
                     self._fr(S4N, sym, nom, "margin")
                     continue
                 open_count = len([p for p in self.engine.positions.values() if p.status == "OPEN"])
@@ -1793,7 +1887,9 @@ class PaperTradingDaemon:
                 if (sym, bar_id) in self._swing_4h_entered_bars or self._swing_4h_entered_bar(sym, bar_id):
                     self._fr(S4N, sym, ts, "bar_limit")
                     continue
-                if self.engine.is_in_cooldown(sym, bar_id, SWING_4H_COOLDOWN_BARS, SWING_4H_BAR_MS):
+                if self.engine.is_in_cooldown(
+                    sym, bar_id, SWING_4H_COOLDOWN_BARS, SWING_4H_BAR_MS, strategy_type="SWING_4H"
+                ):
                     self._fr(S4N, sym, ts, "cooldown")
                     continue
 
@@ -1895,7 +1991,7 @@ class PaperTradingDaemon:
                     self._fr_open(S4N, sym, ts)
                 else:
                     self._swing_4h_entered_bars.add((sym, bar_id))
-                    self._last_tick_bar_ts[sym] = max(self._last_tick_bar_ts.get(sym, 0), pos.entry_timestamp - 1)
+                    self._update_last_tick_bar_ts_on_open(sym, pos)
                     self._fi(S4N, sym, ts, "executed")
                     logger.info(
                         f"[{sym}] SWING_4H DISPARADO: {direction} @ ${close:,.2f} | "
@@ -1922,6 +2018,7 @@ class PaperTradingDaemon:
             and type(self.loader).__name__ != "FakeLoader"
         )
         rt_task: Optional[asyncio.Task] = None
+        loop_start_mono = time.monotonic()
 
         cycle = 0
         try:
@@ -1953,7 +2050,11 @@ class PaperTradingDaemon:
                 await self.evaluate_swing_opportunities()
                 await self.evaluate_swing_4h_opportunities()
 
-                # 5. Registra métricas e snapshot no banco
+                # 5. Registra métricas e snapshot periódico (heartbeat garantido a cada 300s mesmo ocioso)
+                try:
+                    self.engine._record_portfolio_snapshot(int(time.time() * 1000), force=False)
+                except Exception as exc:  # noqa: BLE001
+                    logger.debug(f"Aviso ao gravar heartbeat de portfólio: {exc}")
                 m = self.engine.get_summary_metrics()
                 scalp_stat = self.engine.get_daily_scalp_status()
                 logger.info(
@@ -1974,12 +2075,18 @@ class PaperTradingDaemon:
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"Aviso no funnel_flush de ciclo: {e}")
 
-                # 6. Check diário (24h) de evolução Champion-Challenger do modelo ML em background
+                # 6. Check diário (24h) de evolução Champion-Challenger persistido entre restarts
                 now_s = time.time()
                 last_retrain = getattr(self, "_last_ml_retrain_check_s", 0.0)
-                if max_cycles == 0 and (last_retrain == 0.0 or (now_s - last_retrain) >= 86400.0):
-                    self._last_ml_retrain_check_s = now_s
-                    if last_retrain > 0.0:  # Não bloqueia o boot inicial; roda a cada 24h de uptime
+                if max_cycles == 0:
+                    if last_retrain <= 0.0:
+                        lgbm_path = os.path.join(BASE_DIR, "models", "lgbm_model_v1.joblib")
+                        init_ts = os.path.getmtime(lgbm_path) if os.path.exists(lgbm_path) else now_s
+                        self._last_ml_retrain_check_s = float(init_ts)
+                        self._save_last_ml_retrain_check_s(self._last_ml_retrain_check_s)
+                    elif (now_s - last_retrain) >= 86400.0 and (time.monotonic() - loop_start_mono) >= 60.0:
+                        self._last_ml_retrain_check_s = now_s
+                        self._save_last_ml_retrain_check_s(now_s)
                         try:
                             from learning_tracker import ModelEvolutionManager
                             mgr = ModelEvolutionManager(db_path=self.engine.db_path)

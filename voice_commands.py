@@ -177,7 +177,7 @@ class VoiceCommandDispatcher:
         try:
             import pandas as pd
             from agents.regime_classifier import MarketRegimeClassifier
-            classifier = MarketRegimeClassifier(db_path=self.db_path)
+            classifier = MarketRegimeClassifier(db_path=None)
             df_btc = pd.DataFrame()
             if os.path.exists(self.db_path):
                 uri = f"file:{os.path.abspath(self.db_path)}?mode=ro"

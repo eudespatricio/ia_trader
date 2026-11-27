@@ -4,6 +4,46 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.17] - 2026-11-27 - Patch S6 (Onda 4): Solidificação Operacional, Árbitro Gemini Interactions API & Estratégias Paralelas com Cooldown Independente
+
+### Added
+- **Suíte TDD Independente (`tests/test_patch_s6_onda4.py`, `75` testes via `claude-sonnet-5-5-high`):** Contratos comportamentais cobrindo persistência canônica `BTCUSDT` com throttle em `market_regime`, `/api/regime` e `voice_commands` read-only, compressão `60s` + heartbeat `300s` em `paper_portfolio`/`performance_snapshots`, `ChatGPTAssistant` via `google-genai` Interactions API com fallback não-bloqueante em `ConsensusJudge`, posições paralelas `(symbol, strategy_type)`, `get_trade_strategy_type()`, cooldowns/stop-streaks isolados por estratégia, proteção de `_last_tick_bar_ts[sym]`, persistência de `last_ml_retrain_check_s` (`EPOCH_KEYS` em `pilot_report.py`) e calendário macro atualizado (`2026-12-09` + Q1 `2027`).
+
+### Changed
+- **Árbitro Semântico via Gemini Interactions API (`chatgpt_assistant.py`, `consensus_judge.py`, `scripts/run_paper_simulation.py`):** Migrado `_call_gemini()` para `client.interactions.create` (`model="gemini-4-hydrogen"`, `store=False`, `response_format` JSON Schema, `generation_config={"max_output_tokens": 256}`, cache de cliente por API key e upgrade automático de prefixos legados `gemini-2.5/2.0/1.5`). Timeout padrão elevado em `ConsensusJudge` (`1.0s -> 4.5s`); fallback de Ollama removido em favor do árbitro Gemini com `load_dotenv(..., override=False)`.
+- **Execução Paralela & Cooldown Independente por Estratégia (`smart_trade.py`, `scripts/run_paper_simulation.py`):** Bloqueio de colisão alterado para `(symbol, strategy_type)` mantendo tetos globais de margem/posições; `is_in_cooldown(..., strategy_type=...)`, `get_trade_strategy_type()`, `_has_consecutive_stops()` e os 4 loops de estratégias agora operam isoladamente por estratégia com guarda `_update_last_tick_bar_ts_on_open()`.
+- **Saneamento de Snapshots, Regime, Retreino & Calendário (`smart_trade.py`, `agents/regime_classifier.py`, `flask_interface.py`, `voice_commands.py`, `scripts/pilot_report.py`, `scripts/fetch_phase4_aux_history.py`):** Throttle de `60s` para pequenas variações de equity + heartbeat obrigatório de `300s` no `run_loop` mesmo com `0` posições; persistência exclusiva de `BTCUSDT` em `market_regime` (throttle `300s`) e sentinel `_UNSET` (`db_path=None/""` no-write em testes, `/api/regime` e voz); `last_ml_retrain_check_s` persistido e excluído do critério `A10`; FOMC `2026-12-16` corrigido para `2026-12-09` + datas oficiais Q1 `2027`.
+
+### Fixed
+- **Veto Silencioso por Falha de LLM (`chatgpt_assistant.py`, `consensus_judge.py`):** Respostas de erro/timeout/chave ausente agora carregam `fallback: True` e preservam integralmente `base_decision` (`llm_arbitrated=False`).
+- **Bloat no `datasets/market_cache.db`:** Expurgo transacional + `VACUUM` (com backup online prévio) reduziu `market_regime` (`440.388 -> 35.113`) e `paper_portfolio` (`151.511 -> 6.536`), economizando **`129,33 MB`** (`415,04 MB -> 285,71 MB`) mantendo `MaxDD=19,4755%` e ledger `Δ=$0,0000`.
+
+### Verified
+- Revisão cruzada imparcial (`reviewer-s64`, `claude-opus-5-5-high`): **`VERDICT: APPROVE`** (`0×P0/P1`). Suíte não-UI: **`1026 passed, 1 skipped, 6 xfailed`**.
+
+---
+
+## [1.0.16] - 2026-11-27 - Correção de Viés Somente-Venda no Comitê (`consensus_judge.py`)
+
+### Fixed
+- Exclusão de `HOLD` não-veto de `veto_only_agents` (`RiskSentinelAgent`) do denominador de consenso, teto proporcional `max_contextual_weight_ratio=0.35`, confirmação técnica primária (`require_technical_confirmation=True`), bloqueio de oposição primária (`block_primary_opposition=True`) e proibição de inversão `BUY <-> SELL` pelo árbitro LLM (`tests/test_consensus_bias_fix.py`: `38 passed`).
+
+---
+
+## [1.0.15] - 2026-11-25 - Hotfix P0 Catch-up Pós-Restart & `close_map` / `-wal` Race (`data/data_loader.py`, `smart_trade.py`, `scripts/run_paper_simulation.py`, `flask_interface.py`)
+
+### Fixed
+- Proteção contra velas antigas pós-restart antes de `TP1` (`last_event_ts_ms` monotônico, corte de gaps desconexos e início do monitor real-time após ciclo 1), filtro de eventos parciais/funding em `close_map` e guarda `FileNotFoundError` no `-wal` (`tests/test_hotfix_restart_catchup_and_ui.py`).
+
+---
+
+## [1.0.14] - 2026-11-25 - Patch S6 (Onda 3): Fallback REST no `TapeReadingAgent`, Cobertura Top-6 GP & OOS Majors `T11`
+
+### Added & Changed
+- Fallback REST Binance ao vivo no `TapeReadingAgent` para majors/altcoins sem L2 recente, cobertura top-6 automática do `GOLDEN_POT` no `microstructure_collector.py`, backfill `T11` em 5 majors candidatos e validação zero-leakage (`TRIAL_0196..0202`) mantendo produção em `BTC/ETH/SOL` (`tests/test_patch_s6_onda3_*.py`).
+
+---
+
 ## [1.0.13] - 2026-11-24 - Patch S6 (Onda 2): Anti-Deadlock de Calibração Época+`72h` & Baseline ML Multi-Symbol `Platt`
 
 ### Added

@@ -2627,7 +2627,7 @@ def api_regime():
     try:
         import pandas as pd
         from agents.regime_classifier import MarketRegimeClassifier
-        clf = MarketRegimeClassifier(db_path=DB_PATH)
+        clf = MarketRegimeClassifier(db_path=None)
         df_btc = pd.DataFrame()
         if os.path.exists(DB_PATH):
             uri = f"file:{os.path.abspath(DB_PATH)}?mode=ro"

@@ -4,7 +4,7 @@ Agrega os votos ponderados dos agentes especialistas em uma decisão unificada.
 Garante:
 1. Precedência absoluta de VETO do RiskSentinelAgent.
 2. Ponderação matemática configurada a priori ou otimizada estritamente no treino.
-3. Timeout estrito de 2.5s para árbitro LLM com fallback determinístico local imediato.
+3. Timeout estrito de 4.5s para árbitro LLM com fallback determinístico local imediato.
 4. Isolamento estrito: LLM desativada por padrão e 100% ausente no backtesting.
 """
 
@@ -48,7 +48,7 @@ class ConsensusJudge:
         self,
         min_consensus_threshold: float = 0.30,
         default_weights: Optional[Dict[str, float]] = None,
-        llm_timeout_seconds: float = 1.0,
+        llm_timeout_seconds: float = 4.5,
         allow_contextual_abstain: bool = True,
         contextual_agents: Optional[set] = None,
         min_directional_agents: int = 2,
@@ -396,7 +396,7 @@ class ConsensusJudge:
         if not has_discordance and not is_borderline:
             return base_decision
 
-        # Tentativa de arbitragem LLM com timeout rigoroso de 2.5s
+        # Tentativa de arbitragem LLM com timeout rigoroso
         try:
             prompt = (
                 f"Você é o Juiz de Consenso do Comitê IA Trader. Analise os sinais conflitantes e emita uma decisão final.\n"
@@ -408,6 +408,13 @@ class ConsensusJudge:
                 llm_assistant.analyze_async(prompt),
                 timeout=self.llm_timeout_seconds,
             )
+            if isinstance(llm_resp, dict) and llm_resp.get("fallback"):
+                logger.warning(
+                    "Árbitro LLM retornou fallback (%s). Mantendo decisão determinística '%s'.",
+                    llm_resp.get("rationale", "sem detalhe"),
+                    base_decision.direction,
+                )
+                return base_decision
             if llm_resp and isinstance(llm_resp, dict) and "direction" in llm_resp:
                 direction = str(llm_resp["direction"]).upper()
                 if direction not in ("BUY", "SELL", "HOLD"):
