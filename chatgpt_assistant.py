@@ -217,7 +217,7 @@ class ChatGPTAssistant:
                         "mime_type": "application/json",
                         "schema": ARBITER_RESPONSE_SCHEMA,
                     },
-                    generation_config={"max_output_tokens": 256},
+                    generation_config={"max_output_tokens": 1024, "thinking_level": "low"},
                     timeout=self.timeout,
                 )
                 text = getattr(interaction, "output_text", None)

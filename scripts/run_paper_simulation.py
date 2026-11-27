@@ -341,7 +341,7 @@ class PaperTradingDaemon:
             # Árbitro semântico exclusivamente via Gemini Interactions API (sem fallback para Ollama local)
             judge = getattr(self.engine.core, "consensus_judge", None)
             if judge is not None:
-                judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 4.5) or 4.5), 4.5)
+                judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 5.5) or 5.5), 5.5)
             if hasattr(self.engine.core, "llm_assistant") and not getattr(self.engine.core.llm_assistant, "enabled", False):
                 gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
                 arbiter_model = (os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
@@ -350,13 +350,13 @@ class PaperTradingDaemon:
                     provider="gemini",
                     model=arbiter_model,
                     api_key=gemini_key,
-                    timeout=4.0,
+                    timeout=5.0,
                 )
                 if gemini_key:
-                    logger.info(f"🤖 Árbitro LLM configurado via Gemini API ({arbiter_model}, timeout=4.0s).")
+                    logger.info(f"🤖 Árbitro LLM configurado via Gemini API ({arbiter_model}, timeout=5.0s).")
                 else:
                     logger.info(
-                        f"🤖 Árbitro LLM configurado em modo Gemini ({arbiter_model}, timeout=4.0s) — "
+                        f"🤖 Árbitro LLM configurado em modo Gemini ({arbiter_model}, timeout=5.0s) — "
                         "aguardando GEMINI_API_KEY no .env (fallback determinístico ativo)."
                     )
         self.loader = loader or DataLoader()
