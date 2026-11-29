@@ -81,9 +81,11 @@
             50% { opacity: 0.4; transform: scale(1.15); }
         }
         .glass-panel {
-            background: rgba(13, 17, 26, 0.75);
-            backdrop-filter: blur(12px);
+            background: rgba(13, 17, 26, 0.92);
             border: 1px solid rgba(30, 41, 59, 0.8);
+        }
+        .perf-contain {
+            contain: layout style;
         }
     </style>
 </head>
@@ -93,7 +95,7 @@
     <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- TOP INSTITUTIONAL NAVIGATION BAR -->
-    <header class="sticky top-0 z-40 border-b border-dark-600/70 bg-[#0A0E17]/90 backdrop-blur-md px-4 py-2.5">
+    <header class="sticky top-0 z-40 border-b border-dark-600/70 bg-[#0A0E17]/95 px-4 py-2.5">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             
             <!-- Logo & Brand -->
@@ -491,9 +493,9 @@
             </div>
 
             <!-- Plotly Interactive Canvas Container + TradingView HUD Overlays -->
-            <div id="chartWrapper" class="relative w-full">
+            <div id="chartWrapper" class="relative w-full perf-contain">
                 <!-- TradingView Top-Left Floating OHLCV & Indicators Status HUD (Non-blocking) -->
-                <div id="tvChartHud" class="pointer-events-none select-none absolute top-2 left-3 right-20 z-10 flex flex-col gap-0.5 bg-[#0A0E17]/80 backdrop-blur-[2px] px-2.5 py-1 rounded border border-slate-800/80 text-[11px] font-mono">
+                <div id="tvChartHud" class="pointer-events-none select-none absolute top-2 left-3 right-20 z-10 flex flex-col gap-0.5 bg-[#0A0E17]/90 px-2.5 py-1 rounded border border-slate-800/80 text-[11px] font-mono">
                     <div id="tvHudRowOhlcv" class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-slate-300">
                         <span id="tvHudSymbol" class="font-bold text-white">BTCUSDT · 1h</span>
                         <span id="tvHudTime" class="text-slate-400 text-[10px]">--</span>
@@ -509,7 +511,7 @@
                 </div>
 
                 <!-- Interactive Measure / Ruler Floating Box (Shift+Click or Régua button) -->
-                <div id="tvMeasureOverlay" class="hidden pointer-events-none select-none absolute z-20 border border-cyan-400/80 bg-cyan-500/15 rounded backdrop-blur-[1px]">
+                <div id="tvMeasureOverlay" class="hidden pointer-events-none select-none absolute z-20 border border-cyan-400/80 bg-cyan-500/15 rounded">
                     <div id="tvMeasureLabel" class="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded bg-dark-900/95 border border-cyan-500/60 text-[11px] font-mono font-semibold text-white shadow-lg"></div>
                 </div>
 
@@ -525,7 +527,7 @@
 
                 <div id="chartContainer" class="w-full h-[540px] rounded-lg relative overflow-hidden bg-[#0A0E17]">
                     <div id="tvChartMount" class="w-full h-full"></div>
-                    <div id="chartLoader" class="absolute inset-0 bg-[#0A0E17]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2 z-10">
+                    <div id="chartLoader" class="absolute inset-0 bg-[#0A0E17]/90 flex flex-col items-center justify-center gap-2 z-10">
                         <i data-lucide="loader-2" class="h-7 w-7 text-cyan-400 animate-spin"></i>
                         <span class="text-xs text-slate-400">Carregando dados da série temporal...</span>
                     </div>
@@ -589,13 +591,14 @@
                         <span>Frequência: <strong id="brainFreqText" class="text-cyan-300">14.8 Hz</strong></span>
                         <span>Neurônios: <strong class="text-emerald-400">6 + 1 Gate</strong></span>
                         <span class="hidden sm:inline">Neuroplasticidade: <strong class="text-indigo-300">Adaptativa</strong></span>
+                        <button id="btnToggleBrainAnim" type="button" onclick="toggleNeuralBrainAnim()" title="Pausar ou retomar animação sináptica" class="px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 border border-cyan-500/30 text-cyan-300 hover:text-white text-[10px] font-mono transition-colors">Pausar</button>
                     </div>
                 </div>
 
                 <!-- Canvas da Rede Neural do Cérebro -->
                 <div class="relative w-full h-[220px] sm:h-[260px] flex items-center justify-center mt-1">
                     <canvas id="neuralBrainCanvas" class="w-full h-full cursor-pointer"></canvas>
-                    <div id="brainTooltip" class="absolute pointer-events-none hidden px-3 py-2 rounded-lg bg-dark-950/95 border border-cyan-500/70 text-xs shadow-2xl backdrop-blur-md z-20">
+                    <div id="brainTooltip" class="absolute pointer-events-none hidden px-3 py-2 rounded-lg bg-dark-950/95 border border-cyan-500/70 text-xs shadow-2xl z-20">
                         <div id="brainTooltipTitle" class="font-bold text-white text-[11px] flex items-center gap-1.5"></div>
                         <div id="brainTooltipBias" class="text-[10px] font-mono my-0.5"></div>
                         <div id="brainTooltipDesc" class="text-[10px] text-slate-300 max-w-[200px] leading-tight"></div>
@@ -610,7 +613,7 @@
             </div>
 
             <!-- Agent Cards Grid (3 Columns on Desktop, 2 on Tablet, 1 on Mobile) -->
-            <div id="agentsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div id="agentsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 perf-contain">
                 <!-- Populated via Javascript -->
             </div>
         </div>
@@ -723,7 +726,7 @@
                             <th class="py-2 px-2 sm:px-3 font-medium text-right hidden sm:table-cell">Status</th>
                         </tr>
                     </thead>
-                    <tbody id="paperPositionsTableBody" class="divide-y divide-dark-600/30 text-slate-300">
+                    <tbody id="paperPositionsTableBody" class="divide-y divide-dark-600/30 text-slate-300 perf-contain">
                         <tr>
                             <td colspan="9" class="py-4 text-center text-slate-500">
                                 Carregando posições de simulação...
@@ -749,7 +752,7 @@
                             <th class="py-2 px-2 sm:px-3 font-medium text-right hidden sm:table-cell">Taxa</th>
                         </tr>
                     </thead>
-                    <tbody id="paperTradesTableBody" class="divide-y divide-dark-600/30 text-slate-300">
+                    <tbody id="paperTradesTableBody" class="divide-y divide-dark-600/30 text-slate-300 perf-contain">
                         <tr>
                             <td colspan="8" class="py-4 text-center text-slate-500">
                                 Carregando histórico de trades...
@@ -1379,7 +1382,7 @@
     </footer>
 
     <!-- SETTINGS & API KEYS MODAL (ÁREA DO USUÁRIO) -->
-    <div id="settingsModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="settingsModal" class="fixed inset-0 z-50 bg-black/80 hidden items-center justify-center p-4">
         <div class="glass-panel w-full max-w-2xl rounded-2xl border border-dark-600 shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto">
             
             <!-- Modal Header -->
@@ -1510,7 +1513,7 @@
     </div>
 
     <!-- MODAL DE LIMITES & PARÂMETROS OPERACIONAIS -->
-    <div id="limitsModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="limitsModal" class="fixed inset-0 z-50 bg-black/80 hidden items-center justify-center p-4">
         <div class="glass-panel w-full max-w-lg rounded-2xl border border-dark-600 shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto">
             
             <div class="flex items-center justify-between pb-4 border-b border-dark-600/80 mb-5">
@@ -1635,7 +1638,7 @@
     </div>
 
     <!-- MODAL DO GLOSSÁRIO QUANTITATIVO (FASE 9) -->
-    <div id="glossaryModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="glossaryModal" class="fixed inset-0 z-50 bg-black/80 hidden items-center justify-center p-4">
         <div class="glass-panel w-full max-w-3xl rounded-2xl border border-dark-600 shadow-2xl p-6 relative max-h-[85vh] flex flex-col">
             <!-- Header -->
             <div class="flex items-center justify-between pb-3 border-b border-dark-600/80 mb-4">
@@ -1685,6 +1688,24 @@
         window._refreshAllInFlight = false;
         window._lastLiveTickTradeRowid = null;
         window._lastLiveTickPosIds = null;
+        window._lastFullChartFetchMs = 0;
+
+        // Helpers de DOM diffing para evitar reflows/MutationObserver da Tailwind CDN a cada 1s/15s
+        const SVG_CROSSHAIR_SM = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-crosshair h-3 w-3 text-cyan-400/60 group-hover:text-cyan-300 transition-all"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>';
+
+        function setHtmlIfChanged(el, html) {
+            if (!el) return false;
+            if (el._lastHtml === html) return false;
+            el.innerHTML = html;
+            el._lastHtml = html;
+            return true;
+        }
+
+        function refreshIconsIn(el) {
+            if (!window.lucide) return;
+            if (el && !el.querySelector("[data-lucide]")) return;
+            try { lucide.createIcons(); } catch (_) {}
+        }
         let activeIndicators = {
             sma: true,
             ema: false,
@@ -1850,6 +1871,14 @@
                 if (window._tvTimeIndexMap) {
                     window._tvTimeIndexMap.set(liveTime, cachedCandles.length - 1);
                 }
+                // Nova barra aberta: recalcula SMA/EMA/BB/RSI uma vez
+                if (!window._newBarReloadScheduled) {
+                    window._newBarReloadScheduled = true;
+                    setTimeout(() => {
+                        window._newBarReloadScheduled = false;
+                        loadChartData(true);
+                    }, 300);
+                }
             }
             if (data.summary) {
                 data.summary.last_price = cl;
@@ -1862,7 +1891,7 @@
         }
 
         async function pollLiveTick() {
-            if (!isAutoRefreshActive || window._liveTickInFlight) return;
+            if (!isAutoRefreshActive || document.hidden || window._liveTickInFlight) return;
             window._liveTickInFlight = true;
             const reqSym = currentSymbol;
             const reqTf = currentTimeframe;
@@ -1953,7 +1982,7 @@
         function startLiveTickLoop() {
             if (liveTickInterval) clearInterval(liveTickInterval);
             liveTickInterval = setInterval(() => {
-                if (isAutoRefreshActive) {
+                if (isAutoRefreshActive && !document.hidden) {
                     pollLiveTick();
                 }
             }, 1000);
@@ -1962,11 +1991,17 @@
         function startAutoRefresh() {
             if (autoRefreshInterval) clearInterval(autoRefreshInterval);
             autoRefreshInterval = setInterval(() => {
-                if (isAutoRefreshActive && !window._refreshAllInFlight) {
+                if (isAutoRefreshActive && !document.hidden && !window._refreshAllInFlight) {
                     refreshAllData(true);
                 }
             }, 15000);
         }
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && isAutoRefreshActive) {
+                pollLiveTick();
+            }
+        });
 
         function toggleAutoRefresh() {
             isAutoRefreshActive = !isAutoRefreshActive;
@@ -2135,17 +2170,24 @@
         document.addEventListener("DOMContentLoaded", initSignalFunnelControls);
 
         function refreshAllData(silent = false) {
-            if (silent && window._refreshAllInFlight) return;
+            if (silent && (document.hidden || window._refreshAllInFlight)) return;
             window._refreshAllInFlight = true;
             const icon = document.getElementById("refreshIcon");
             if (icon) icon.classList.add("animate-spin");
             if (funnelProjectVisible()) loadSignalFunnel();
             if (evolutionTabVisible()) loadEvolutionDashboard(true);
 
+            const skipRedundantChartFetch = Boolean(
+                silent
+                && window._tvChartInstance
+                && _isCachedChartCurrent()
+                && (Date.now() - (window._lastFullChartFetchMs || 0) < 60000)
+            );
+
             Promise.all([
                 loadStatus(),
                 loadSupervisorStatus(),
-                loadChartData(silent),
+                skipRedundantChartFetch ? Promise.resolve() : loadChartData(silent),
                 loadPaperTradingData(),
                 loadGoldenPotsData(),
                 loadMarketRegime(),
@@ -2219,7 +2261,7 @@
                 if (data.phases) {
                     const pbody = document.getElementById("phasesTableBody");
                     if (pbody) {
-                        pbody.innerHTML = data.phases.map(ph => {
+                        const phasesHtml = data.phases.map(ph => {
                             let dotColor = "bg-slate-500";
                             let statusText = ph.status;
                             if (ph.status === "CONCLUIDO" || ph.status === "HOMOLOGADO") {
@@ -2244,6 +2286,7 @@
                                 </tr>
                             `;
                         }).join("");
+                        setHtmlIfChanged(pbody, phasesHtml);
                     }
                 }
 
@@ -2257,18 +2300,17 @@
                     // Update Cache Table
                     const tbody = document.getElementById("cacheTableBody");
                     if (tbody) {
-                        if (data.database.pairs && data.database.pairs.length > 0) {
-                            tbody.innerHTML = data.database.pairs.map(p => `
+                        const cacheHtml = (data.database.pairs && data.database.pairs.length > 0)
+                            ? data.database.pairs.map(p => `
                                 <tr class="hover:bg-dark-700/40 transition-colors">
                                     <td class="py-1.5 px-2 font-medium text-white">${escapeHtml(p.symbol)}</td>
                                     <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded bg-dark-700 text-slate-300 text-[10px]">${escapeHtml(p.timeframe)}</span></td>
                                     <td class="py-1.5 px-2">${p.count}</td>
                                     <td class="py-1.5 px-2 text-right text-slate-400 text-[11px]">${escapeHtml(p.latest_datetime || 'N/A')}</td>
                                 </tr>
-                            `).join('');
-                        } else {
-                            tbody.innerHTML = `<tr><td colspan="4" class="py-3 text-center text-slate-500">Nenhuma série persistida ainda.</td></tr>`;
-                        }
+                            `).join('')
+                            : `<tr><td colspan="4" class="py-3 text-center text-slate-500">Nenhuma série persistida ainda.</td></tr>`;
+                        setHtmlIfChanged(tbody, cacheHtml);
                     }
                 }
 
@@ -2287,7 +2329,7 @@
 
                     const listEl = document.getElementById("connectorsList");
                     if (listEl) {
-                        listEl.innerHTML = data.connectors.map(c => `
+                        const connHtml = data.connectors.map(c => `
                             <div class="flex items-center justify-between p-2 rounded-lg bg-dark-800/80 border border-dark-600/50 text-xs">
                                 <div class="flex items-center gap-2">
                                     <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
@@ -2302,14 +2344,16 @@
                                 </div>
                             </div>
                         `).join('');
+                        setHtmlIfChanged(listEl, connHtml);
                     }
                 }
 
                 // Update Agents Deliberation Panel
                 if (data.agents) {
                     const gridEl = document.getElementById("agentsGrid");
+                    let agentsChanged = false;
                     if (gridEl) {
-                        gridEl.innerHTML = data.agents.map(a => {
+                        const agentsHtml = data.agents.map(a => {
                             let biasBadge = "bg-slate-800 text-slate-300 border-slate-700";
                             if (a.bias === "BULLISH") biasBadge = "bg-emerald-950 text-emerald-400 border-emerald-800";
                             if (a.bias === "BEARISH") biasBadge = "bg-rose-950 text-rose-400 border-rose-800";
@@ -2380,6 +2424,7 @@
                                 </div>
                             `;
                         }).join('');
+                        agentsChanged = setHtmlIfChanged(gridEl, agentsHtml);
                     }
 
                     // Update Consensus Banner
@@ -2413,7 +2458,7 @@
                         updateNeuralBrain(data.agents, data.consensus);
                     }
 
-                    lucide.createIcons();
+                    if (agentsChanged) refreshIconsIn(gridEl);
                 }
 
             } catch (err) {
@@ -2421,37 +2466,38 @@
                 notifyApiError("Falha de conexão com a API local: " + err.message);
 
                 const agentsEl = document.getElementById("agentsGrid");
+                let errIconsChanged = false;
                 if (agentsEl) {
-                    agentsEl.innerHTML = `
+                    if (setHtmlIfChanged(agentsEl, `
                         <div class="col-span-full p-4 rounded-lg bg-rose-950/30 border border-rose-800/50 text-center text-xs text-rose-300">
                             <i data-lucide="wifi-off" class="h-5 w-5 mx-auto mb-1 text-rose-400"></i>
                             <strong>Falha de conexão com o servidor local.</strong> Não foi possível obter o comitê de agentes.
                         </div>
-                    `;
+                    `)) errIconsChanged = true;
                 }
 
                 const connEl = document.getElementById("connectorsList");
                 if (connEl) {
-                    connEl.innerHTML = `
+                    if (setHtmlIfChanged(connEl, `
                         <div class="p-3 rounded-lg bg-rose-950/30 border border-rose-800/50 text-center text-xs text-rose-300">
                             <i data-lucide="wifi-off" class="h-4 w-4 mx-auto mb-1 text-rose-400"></i>
                             Telemetria de conectores indisponível. Servidor offline.
                         </div>
-                    `;
+                    `)) errIconsChanged = true;
                 }
 
                 const tbody = document.getElementById("cacheTableBody");
                 if (tbody) {
-                    tbody.innerHTML = `
+                    setHtmlIfChanged(tbody, `
                         <tr><td colspan="4" class="py-4 text-center text-rose-400 text-xs">Erro ao consultar cache SQLite: servidor offline.</td></tr>
-                    `;
+                    `);
                 }
 
                 const pbody = document.getElementById("phasesTableBody");
                 if (pbody) {
-                    pbody.innerHTML = `
+                    setHtmlIfChanged(pbody, `
                         <tr><td colspan="5" class="py-4 text-center text-rose-400 text-xs">Não foi possível carregar o ciclo de vida do projeto: API offline.</td></tr>
-                    `;
+                    `);
                 }
 
                 const elCandles = document.getElementById("metricTotalCandles");
@@ -2459,7 +2505,7 @@
                 const elDbSize = document.getElementById("metricDbSize");
                 if (elDbSize) elDbSize.innerText = "OFFLINE";
 
-                lucide.createIcons();
+                if (errIconsChanged && window.lucide) { try { lucide.createIcons(); } catch (_) {} }
             }
         }
 
@@ -2502,10 +2548,12 @@
             if (tab === "project") {
                 paneProject.classList.remove("hidden");
                 if (btnProject) btnProject.className = activeCls;
+                if (typeof stopNeuralBrainLoop === "function") stopNeuralBrainLoop();
                 loadSignalFunnel();
             } else if (tab === "evolution" && paneEvolution) {
                 paneEvolution.classList.remove("hidden");
                 if (btnEvolution) btnEvolution.className = activeCls;
+                if (typeof stopNeuralBrainLoop === "function") stopNeuralBrainLoop();
                 loadEvolutionDashboard();
                 if (typeof Plotly !== "undefined") {
                     setTimeout(() => {
@@ -2518,8 +2566,9 @@
             } else {
                 paneTrading.classList.remove("hidden");
                 if (btnTrading) btnTrading.className = activeCls;
+                if (typeof syncNeuralBrainLoop === "function") syncNeuralBrainLoop();
                 const container = document.getElementById('chartContainer');
-                if (container && typeof Plotly !== "undefined") {
+                if (container && typeof Plotly !== "undefined" && !window._tvChartInstance) {
                     setTimeout(() => Plotly.Plots.resize(container), 50);
                 }
             }
@@ -2537,14 +2586,65 @@
         }
 
         function _evoNum(v, dec = 2, fallback = "--") {
+            if (v === null || v === undefined || v === "") return fallback;
             const n = Number(v);
             return Number.isFinite(n) ? n.toFixed(dec) : fallback;
         }
 
         function _evoSignedUsd(v) {
+            if (v === null || v === undefined || v === "") return "--";
             const n = Number(v);
             if (!Number.isFinite(n)) return "--";
             return (n >= 0 ? "+$" : "-$") + Math.abs(n).toFixed(2);
+        }
+
+        function _evoFormatPf(val, wins = 0, losses = 0) {
+            if (val === null || val === undefined || val === "") {
+                const w = Number(wins || 0);
+                const l = Number(losses || 0);
+                if (w > 0 && l === 0) {
+                    return {
+                        text: "∞",
+                        cls: "text-emerald-400",
+                        title: `Sem perdas no período (${w}W / 0L — Profit Factor tende a infinito)`,
+                    };
+                }
+                return {
+                    text: "--",
+                    cls: "text-slate-400",
+                    title: "Sem trades fechados ou sem perdas/ganhos no período",
+                };
+            }
+            const n = Number(val);
+            if (!Number.isFinite(n)) {
+                return { text: "--", cls: "text-slate-400", title: "" };
+            }
+            const cls = n >= 1.2 ? "text-emerald-400" : n >= 1.0 ? "text-amber-300" : "text-rose-400";
+            return { text: n.toFixed(2), cls, title: "" };
+        }
+
+        function _evoFormatPayoff(val, wins = 0, losses = 0) {
+            if (val === null || val === undefined || val === "") {
+                const w = Number(wins || 0);
+                const l = Number(losses || 0);
+                if (w > 0 && l === 0) {
+                    return {
+                        text: "--",
+                        cls: "text-slate-400",
+                        title: `Sem perdas no período (${w}W / 0L — Avg Loss = $0.00)`,
+                    };
+                }
+                return {
+                    text: "--",
+                    cls: "text-slate-400",
+                    title: "Sem amostra suficiente de ganhos/perdas",
+                };
+            }
+            const n = Number(val);
+            if (!Number.isFinite(n)) {
+                return { text: "--", cls: "text-slate-400", title: "" };
+            }
+            return { text: `${n.toFixed(2)}x`, cls: "", title: "" };
         }
 
         function setEvolutionMode(mode) {
@@ -2643,13 +2743,21 @@
             const pfLatEl = document.getElementById("evoKpiPfLatest");
             const pfBaseEl = document.getElementById("evoKpiPfBase");
             const pfGlobEl = document.getElementById("evoKpiPfGlobal");
+            const latW = s.latest_week_wins !== undefined ? s.latest_week_wins : (lastRow ? lastRow.wins : 0);
+            const latL = s.latest_week_losses !== undefined ? s.latest_week_losses : (lastRow ? lastRow.losses : 0);
+            const pfLat = _evoFormatPf(s.latest_week_pf, latW, latL);
+            const pfBase = _evoFormatPf(s.baseline_pf, s.baseline_wins, s.baseline_losses);
+            const pfGlob = _evoFormatPf(s.profit_factor, s.winning_trades, s.losing_trades);
             if (pfLatEl) {
-                const pfv = Number(s.latest_week_pf);
-                pfLatEl.textContent = _evoNum(pfv, 2);
-                pfLatEl.className = "text-xl font-bold num-font " + (pfv >= 1.2 ? "text-emerald-400" : pfv >= 1.0 ? "text-amber-400" : "text-rose-400");
+                pfLatEl.textContent = pfLat.text;
+                pfLatEl.className = "text-xl font-bold num-font " + pfLat.cls + (pfLat.title ? " cursor-help" : "");
+                pfLatEl.title = pfLat.title;
             }
-            if (pfBaseEl) pfBaseEl.textContent = `S0: ${_evoNum(s.baseline_pf, 2)}`;
-            if (pfGlobEl) pfGlobEl.textContent = `Global: ${_evoNum(s.profit_factor, 2)} | Taxas: $${_evoNum(s.total_fees_usd, 2)}`;
+            if (pfBaseEl) {
+                pfBaseEl.textContent = `S0: ${pfBase.text}`;
+                pfBaseEl.title = pfBase.title;
+            }
+            if (pfGlobEl) pfGlobEl.textContent = `Global: ${pfGlob.text} | Taxas: $${_evoNum(s.total_fees_usd, 2)}`;
 
             const expEl = document.getElementById("evoKpiExp");
             const payEl = document.getElementById("evoKpiPayoff");
@@ -2658,7 +2766,11 @@
                 expEl.textContent = _evoSignedUsd(ex);
                 expEl.className = "text-xl font-bold num-font " + (ex >= 0 ? "text-emerald-400" : "text-rose-400");
             }
-            if (payEl) payEl.textContent = `Payoff: ${_evoNum(s.payoff_ratio, 2)}x | Trades: ${s.total_trades || 0}`;
+            if (payEl) {
+                const payGlob = _evoFormatPayoff(s.payoff_ratio, s.winning_trades, s.losing_trades);
+                payEl.textContent = `Payoff: ${payGlob.text} | Trades: ${s.total_trades || 0}`;
+                payEl.title = payGlob.title;
+            }
 
             const commAccEl = document.getElementById("evoKpiCommAcc");
             const commGapEl = document.getElementById("evoKpiCommGap");
@@ -2668,13 +2780,21 @@
             const badge = document.getElementById("evoTradesCountBadge");
             if (badge) badge.textContent = `${s.total_trades || 0} trades fechados (${s.winning_trades || 0}W / ${s.losing_trades || 0}L)`;
 
-            renderEvolutionEquityChart(data);
-            renderEvolutionMetricsChart(rows);
-            renderEvolutionRollingChart(data);
-            renderEvolutionStrategyChart(rows);
+            const port = data.portfolio_series || [];
+            const lastPortTs = port.length ? port[port.length - 1].ts : 0;
+            const evoSig = `${evolutionMode}|${s.total_trades || 0}|${s.cum_pnl_usd || 0}|${lastPortTs}|${rows.length}`;
+            const skipCharts = (window._lastEvoRenderSig === evoSig);
+            window._lastEvoRenderSig = evoSig;
+
+            if (!skipCharts) {
+                renderEvolutionEquityChart(data);
+                renderEvolutionMetricsChart(rows);
+                renderEvolutionRollingChart(data);
+                renderEvolutionStrategyChart(rows);
+            }
             renderEvolutionScorecard(rows);
             renderEvolutionPatchCards(data);
-            if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
+            refreshIconsIn(document.getElementById("evolutionPatchesGrid"));
         }
 
         function _evoBaseLayout(extra = {}) {
@@ -2780,7 +2900,7 @@
                 shapes,
                 annotations,
             });
-            Plotly.newPlot(el, traces, layout, { responsive: true, displayModeBar: false });
+            Plotly.react(el, traces, layout, { responsive: true, displayModeBar: false });
         }
 
         function renderEvolutionMetricsChart(rows) {
@@ -2826,7 +2946,7 @@
                 yaxis: { title: "PnL ($)", gridcolor: "rgba(51,65,85,0.35)", zeroline: true, zerolinecolor: "rgba(148,163,184,0.4)", tickprefix: "$" },
                 yaxis2: { title: "Taxa / DD (%)", overlaying: "y", side: "right", range: [0, 100], showgrid: false, ticksuffix: "%" },
             });
-            Plotly.newPlot(el, traces, layout, { responsive: true, displayModeBar: false });
+            Plotly.react(el, traces, layout, { responsive: true, displayModeBar: false });
         }
 
         function renderEvolutionRollingChart(data) {
@@ -2834,7 +2954,7 @@
             if (!el || typeof Plotly === "undefined") return;
             const trades = data.trade_series || [];
             if (!trades.length) {
-                Plotly.newPlot(el, [], _evoBaseLayout({ annotations: [{ text: "Sem trades fechados", showarrow: false, font: { color: "#64748b" } }] }), { responsive: true, displayModeBar: false });
+                Plotly.react(el, [], _evoBaseLayout({ annotations: [{ text: "Sem trades fechados", showarrow: false, font: { color: "#64748b" } }] }), { responsive: true, displayModeBar: false });
                 return;
             }
             const x = trades.map(t => `#${t.idx} (${t.date.slice(5)})`);
@@ -2856,7 +2976,7 @@
                 yaxis: { title: "Acurácia (%)", range: [0, 100], gridcolor: "rgba(51,65,85,0.35)", ticksuffix: "%" },
                 shapes: [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: 50, y1: 50, line: { color: "rgba(148,163,184,0.35)", dash: "dot", width: 1 } }],
             });
-            Plotly.newPlot(el, traces, layout, { responsive: true, displayModeBar: false });
+            Plotly.react(el, traces, layout, { responsive: true, displayModeBar: false });
         }
 
         function renderEvolutionStrategyChart(rows) {
@@ -2891,7 +3011,7 @@
                 xaxis: { gridcolor: "rgba(51,65,85,0.3)" },
                 yaxis: { title: "PnL ($)", gridcolor: "rgba(51,65,85,0.35)", zeroline: true, zerolinecolor: "rgba(148,163,184,0.4)", tickprefix: "$" },
             });
-            Plotly.newPlot(el, traces, layout, { responsive: true, displayModeBar: false });
+            Plotly.react(el, traces, layout, { responsive: true, displayModeBar: false });
         }
 
         function renderEvolutionScorecard(rows) {
@@ -2905,9 +3025,12 @@
                 const pnl = Number(r.pnl_usd || 0);
                 const cum = Number(r.cum_pnl_usd || 0);
                 const acc = Number(r.accuracy_pct || 0);
-                const pf = Number(r.profit_factor || 0);
+                const pfFmt = _evoFormatPf(r.profit_factor, r.wins, r.losses);
+                const payFmt = _evoFormatPayoff(r.payoff_ratio, r.wins, r.losses);
                 const exp = Number(r.expectancy_usd || 0);
                 const comm = r.committee_accuracy_pct !== null && r.committee_accuracy_pct !== undefined ? `${_evoNum(r.committee_accuracy_pct, 1)}% (${r.committee_n})` : "--";
+                const pfTitleAttr = pfFmt.title ? ` title="${escapeHtml(pfFmt.title)}"` : "";
+                const payTitleAttr = payFmt.title ? ` title="${escapeHtml(payFmt.title)}"` : "";
                 return `<tr class="hover:bg-dark-800/50 transition-colors">
                     <td class="py-2 px-2 font-semibold text-white whitespace-nowrap">${escapeHtml(r.label)}</td>
                     <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] bg-indigo-950/80 text-indigo-300 border border-indigo-800/60">${escapeHtml(r.meta || "--")}</span></td>
@@ -2917,8 +3040,8 @@
                     <td class="py-2 px-2 text-right font-semibold ${pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${_evoSignedUsd(pnl)}</td>
                     <td class="py-2 px-2 text-right ${cum >= 0 ? "text-emerald-300" : "text-rose-300"}">${_evoSignedUsd(cum)}</td>
                     <td class="py-2 px-2 text-right text-amber-400">${_evoNum(r.max_drawdown_pct, 2)}%</td>
-                    <td class="py-2 px-2 text-right font-semibold ${pf >= 1.2 ? "text-emerald-400" : pf >= 1.0 ? "text-amber-300" : "text-rose-400"}">${_evoNum(pf, 2)}</td>
-                    <td class="py-2 px-2 text-right">${_evoNum(r.payoff_ratio, 2)}x</td>
+                    <td class="py-2 px-2 text-right font-semibold ${pfFmt.cls}${pfFmt.title ? " cursor-help" : ""}"${pfTitleAttr}>${pfFmt.text}</td>
+                    <td class="py-2 px-2 text-right ${payFmt.cls}${payFmt.title ? " cursor-help" : ""}"${payTitleAttr}>${payFmt.text}</td>
                     <td class="py-2 px-2 text-right ${exp >= 0 ? "text-emerald-400" : "text-rose-400"}">${_evoSignedUsd(exp)}</td>
                     <td class="py-2 px-2 text-right text-slate-400">$${_evoNum(r.fees_usd, 2)}</td>
                     <td class="py-2 px-2 text-right text-indigo-300">${comm}</td>
@@ -2938,7 +3061,8 @@
                 const pnl = m ? Number(m.pnl_usd || 0) : 0;
                 const acc = m ? _evoNum(m.accuracy_pct, 1) + "%" : "--";
                 const dd = m ? _evoNum(m.max_drawdown_pct, 2) + "%" : "--";
-                const pf = m ? _evoNum(m.profit_factor, 2) : "--";
+                const pfFmt = m ? _evoFormatPf(m.profit_factor, m.wins, m.losses) : { text: "--", cls: "text-slate-200", title: "" };
+                const pfTitleAttr = pfFmt.title ? ` title="${escapeHtml(pfFmt.title)}"` : "";
                 const trades = m ? (m.trades || 0) : 0;
                 const pnlCls = !m ? "text-slate-400" : pnl >= 0 ? "text-emerald-400" : "text-rose-400";
                 return `<div class="p-3 rounded-xl bg-dark-900/70 border border-dark-600/80 space-y-2 flex flex-col justify-between">
@@ -2954,7 +3078,7 @@
                         <div><span class="text-slate-500">Acc:</span> <strong class="text-cyan-400">${acc}</strong></div>
                         <div><span class="text-slate-500">PnL:</span> <strong class="${pnlCls}">${m ? _evoSignedUsd(pnl) : "--"}</strong></div>
                         <div><span class="text-slate-500">Max DD:</span> <strong class="text-amber-400">${dd}</strong></div>
-                        <div><span class="text-slate-500">PF:</span> <strong class="text-slate-200">${pf}</strong> <span class="text-[10px] text-slate-500">(${trades}T)</span></div>
+                        <div><span class="text-slate-500">PF:</span> <strong class="${m ? pfFmt.cls : "text-slate-200"}${pfFmt.title ? " cursor-help" : ""}"${pfTitleAttr}>${pfFmt.text}</strong> <span class="text-[10px] text-slate-500">(${trades}T)</span></div>
                     </div>
                 </div>`;
             }).join("");
@@ -3304,6 +3428,67 @@
             return num.toFixed(1);
         }
 
+        let _tvHudRefs = null;
+        let _lastTvHudKey = "";
+        let _tvHudRafId = 0;
+        let _tvHudPending = null;
+
+        function _getTvHudRefs() {
+            if (_tvHudRefs) return _tvHudRefs;
+            const indRow = document.getElementById("tvHudRowIndicators");
+            let indSpans = null;
+            if (indRow) {
+                indRow.innerHTML = "";
+                const makeSpan = (cls) => {
+                    const sp = document.createElement("span");
+                    sp.className = cls + " hidden";
+                    const b = document.createElement("b");
+                    sp.appendChild(document.createTextNode(""));
+                    sp.appendChild(b);
+                    indRow.appendChild(sp);
+                    return { sp, b };
+                };
+                indSpans = {
+                    sma20: makeSpan("text-cyan-400"),
+                    sma50: makeSpan("text-amber-400"),
+                    ema9: makeSpan("text-pink-400"),
+                    ema21: makeSpan("text-violet-400"),
+                    bb: makeSpan("text-sky-400"),
+                    rsi: makeSpan("text-indigo-400"),
+                };
+                indSpans.sma20.sp.firstChild.nodeValue = "SMA20: ";
+                indSpans.sma50.sp.firstChild.nodeValue = "SMA50: ";
+                indSpans.ema9.sp.firstChild.nodeValue = "EMA9: ";
+                indSpans.ema21.sp.firstChild.nodeValue = "EMA21: ";
+                indSpans.bb.sp.firstChild.nodeValue = "BB: ";
+                indSpans.rsi.sp.firstChild.nodeValue = "RSI(14): ";
+            }
+            _tvHudRefs = {
+                symEl: document.getElementById("tvHudSymbol"),
+                timeEl: document.getElementById("tvHudTime"),
+                oEl: document.getElementById("tvHudOpen"),
+                hEl: document.getElementById("tvHudHigh"),
+                lEl: document.getElementById("tvHudLow"),
+                cEl: document.getElementById("tvHudClose"),
+                chgEl: document.getElementById("tvHudChange"),
+                rngEl: document.getElementById("tvHudRange"),
+                volEl: document.getElementById("tvHudVol"),
+                indSpans,
+            };
+            return _tvHudRefs;
+        }
+
+        function scheduleTvChartHud(data, index = null) {
+            _tvHudPending = { data, index };
+            if (_tvHudRafId) return;
+            _tvHudRafId = requestAnimationFrame(() => {
+                _tvHudRafId = 0;
+                const p = _tvHudPending;
+                _tvHudPending = null;
+                if (p) updateTvChartHud(p.data, p.index);
+            });
+        }
+
         function updateTvChartHud(data, index = null) {
             if (!data || !Array.isArray(data.close) || data.close.length === 0) return;
             const n = data.close.length;
@@ -3313,62 +3498,60 @@
             const l = Number(data.low[idx]);
             const c = Number(data.close[idx]);
             const v = Number(data.volume[idx]);
+            const indFlags = `${activeIndicators.sma?1:0}${activeIndicators.ema?1:0}${activeIndicators.bb?1:0}${activeIndicators.rsi?1:0}`;
+            const hudKey = `${currentSymbol}|${currentTimeframe}|${idx}|${o}|${h}|${l}|${c}|${v}|${indFlags}`;
+            if (_lastTvHudKey === hudKey) return;
+            _lastTvHudKey = hudKey;
+
             const dt = (data.datetimes && data.datetimes[idx]) ? data.datetimes[idx] : "--";
             const isUp = c >= o;
             const colorCls = isUp ? "text-emerald-400" : "text-rose-400";
             const chg = o > 0 ? ((c - o) / o) * 100 : 0;
             const amp = l > 0 ? ((h - l) / l) * 100 : 0;
 
-            const symEl = document.getElementById("tvHudSymbol");
-            const timeEl = document.getElementById("tvHudTime");
-            const oEl = document.getElementById("tvHudOpen");
-            const hEl = document.getElementById("tvHudHigh");
-            const lEl = document.getElementById("tvHudLow");
-            const cEl = document.getElementById("tvHudClose");
-            const chgEl = document.getElementById("tvHudChange");
-            const rngEl = document.getElementById("tvHudRange");
-            const volEl = document.getElementById("tvHudVol");
-
-            if (symEl) symEl.innerText = `${currentSymbol} · ${currentTimeframe}`;
-            if (timeEl) timeEl.innerText = dt;
-            if (oEl) { oEl.innerText = fmtChartPrice(o); oEl.className = colorCls; }
-            if (hEl) { hEl.innerText = fmtChartPrice(h); hEl.className = colorCls; }
-            if (lEl) { lEl.innerText = fmtChartPrice(l); lEl.className = colorCls; }
-            if (cEl) { cEl.innerText = fmtChartPrice(c); cEl.className = colorCls; }
-            if (chgEl) {
+            const refs = _getTvHudRefs();
+            if (refs.symEl) refs.symEl.textContent = `${currentSymbol} · ${currentTimeframe}`;
+            if (refs.timeEl) refs.timeEl.textContent = dt;
+            if (refs.oEl) { refs.oEl.textContent = fmtChartPrice(o); refs.oEl.className = colorCls; }
+            if (refs.hEl) { refs.hEl.textContent = fmtChartPrice(h); refs.hEl.className = colorCls; }
+            if (refs.lEl) { refs.lEl.textContent = fmtChartPrice(l); refs.lEl.className = colorCls; }
+            if (refs.cEl) { refs.cEl.textContent = fmtChartPrice(c); refs.cEl.className = colorCls; }
+            if (refs.chgEl) {
                 const sign = chg >= 0 ? "+" : "";
-                chgEl.innerText = `${sign}${(c - o).toFixed(c < 1 ? 4 : 2)} (${sign}${chg.toFixed(2)}%)`;
-                chgEl.className = `font-semibold ${colorCls}`;
+                refs.chgEl.textContent = `${sign}${(c - o).toFixed(c < 1 ? 4 : 2)} (${sign}${chg.toFixed(2)}%)`;
+                refs.chgEl.className = `font-semibold ${colorCls}`;
             }
-            if (rngEl) rngEl.innerText = `${amp.toFixed(2)}%`;
-            if (volEl) volEl.innerText = fmtChartVol(v);
+            if (refs.rngEl) refs.rngEl.textContent = `${amp.toFixed(2)}%`;
+            if (refs.volEl) refs.volEl.textContent = fmtChartVol(v);
 
-            const indRow = document.getElementById("tvHudRowIndicators");
-            if (indRow && data.indicators) {
-                const parts = [];
+            if (refs.indSpans && data.indicators) {
                 const ind = data.indicators;
-                if (activeIndicators.sma) {
-                    const s20 = (ind.sma20 || [])[idx];
-                    const s50 = (ind.sma50 || [])[idx];
-                    if (Number.isFinite(Number(s20)) && s20 !== null) parts.push(`<span class="text-cyan-400">SMA20: <b>${fmtChartPrice(s20)}</b></span>`);
-                    if (Number.isFinite(Number(s50)) && s50 !== null) parts.push(`<span class="text-amber-400">SMA50: <b>${fmtChartPrice(s50)}</b></span>`);
-                }
-                if (activeIndicators.ema) {
-                    const e9 = (ind.ema9 || [])[idx];
-                    const e21 = (ind.ema21 || [])[idx];
-                    if (Number.isFinite(Number(e9)) && e9 !== null) parts.push(`<span class="text-pink-400">EMA9: <b>${fmtChartPrice(e9)}</b></span>`);
-                    if (Number.isFinite(Number(e21)) && e21 !== null) parts.push(`<span class="text-violet-400">EMA21: <b>${fmtChartPrice(e21)}</b></span>`);
-                }
-                if (activeIndicators.bb) {
-                    const bbu = (ind.bb_upper || [])[idx];
-                    const bbl = (ind.bb_lower || [])[idx];
-                    if (Number.isFinite(Number(bbu)) && bbu !== null) parts.push(`<span class="text-sky-400">BB: <b>${fmtChartPrice(bbl)} – ${fmtChartPrice(bbu)}</b></span>`);
-                }
-                if (activeIndicators.rsi) {
-                    const r = (ind.rsi || [])[idx];
-                    if (Number.isFinite(Number(r)) && r !== null) parts.push(`<span class="text-indigo-400">RSI(14): <b>${Number(r).toFixed(1)}</b></span>`);
-                }
-                indRow.innerHTML = parts.join("");
+                const sp = refs.indSpans;
+                const setInd = (slot, show, text) => {
+                    if (!slot) return;
+                    if (show) {
+                        slot.b.textContent = text;
+                        slot.sp.classList.remove("hidden");
+                    } else {
+                        slot.sp.classList.add("hidden");
+                    }
+                };
+                const s20 = (ind.sma20 || [])[idx];
+                const s50 = (ind.sma50 || [])[idx];
+                setInd(sp.sma20, activeIndicators.sma && s20 !== null && s20 !== undefined && Number.isFinite(Number(s20)), fmtChartPrice(s20));
+                setInd(sp.sma50, activeIndicators.sma && s50 !== null && s50 !== undefined && Number.isFinite(Number(s50)), fmtChartPrice(s50));
+
+                const e9 = (ind.ema9 || [])[idx];
+                const e21 = (ind.ema21 || [])[idx];
+                setInd(sp.ema9, activeIndicators.ema && e9 !== null && e9 !== undefined && Number.isFinite(Number(e9)), fmtChartPrice(e9));
+                setInd(sp.ema21, activeIndicators.ema && e21 !== null && e21 !== undefined && Number.isFinite(Number(e21)), fmtChartPrice(e21));
+
+                const bbu = (ind.bb_upper || [])[idx];
+                const bbl = (ind.bb_lower || [])[idx];
+                setInd(sp.bb, activeIndicators.bb && bbu !== null && bbu !== undefined && Number.isFinite(Number(bbu)), `${fmtChartPrice(bbl)} – ${fmtChartPrice(bbu)}`);
+
+                const r = (ind.rsi || [])[idx];
+                setInd(sp.rsi, activeIndicators.rsi && r !== null && r !== undefined && Number.isFinite(Number(r)), Number(r).toFixed(1));
             }
         }
 
@@ -3591,11 +3774,12 @@
             });
 
             container.addEventListener("mousemove", (e) => {
+                if (window._tvChartInstance && !chartMeasureStart) return;
                 const data = window._cachedChartData;
                 if (!data || !data.datetimes || data.datetimes.length === 0) return;
                 const coords = _mapMouseToChartCoords(container, e.clientX, e.clientY);
                 if (!coords) return;
-                updateTvChartHud(data, coords.barIdx);
+                if (!window._tvChartInstance) scheduleTvChartHud(data, coords.barIdx);
 
                 if (chartMeasureStart) {
                     const box = document.getElementById("tvMeasureOverlay");
@@ -3615,19 +3799,21 @@
                         const pct = p0 > 0 ? (diff / p0) * 100 : 0;
                         const bars = Math.abs(coords.barIdx - chartMeasureStart.barIdx);
                         const sign = diff >= 0 ? "+" : "";
-                        box.className = `pointer-events-none select-none absolute z-20 rounded backdrop-blur-[1px] border ${diff >= 0 ? 'border-emerald-400/80 bg-emerald-500/15' : 'border-rose-400/80 bg-rose-500/15'}`;
+                        box.className = `pointer-events-none select-none absolute z-20 rounded border ${diff >= 0 ? 'border-emerald-400/80 bg-emerald-500/15' : 'border-rose-400/80 bg-rose-500/15'}`;
                         lbl.innerHTML = `<span class="${diff >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${sign}${pct.toFixed(2)}% (${sign}$${fmtChartPrice(diff)})</span> &bull; <span class="text-cyan-300">${bars} velas</span>`;
                     }
                 }
             });
 
             container.addEventListener("mouseleave", () => {
-                if (window._cachedChartData) updateTvChartHud(window._cachedChartData, null);
+                if (window._tvChartInstance) return;
+                if (window._cachedChartData) scheduleTvChartHud(window._cachedChartData, null);
             });
 
             window.addEventListener("mouseup", () => {
                 if (!isUserDraggingCanvas) return;
                 isUserDraggingCanvas = false;
+                if (window._tvChartInstance) return;
                 if (!window._cachedChartData || !window._cachedChartData.datetimes) return;
                 setTimeout(() => {
                     const [x0, x1] = _getChartXRange(container);
@@ -3674,6 +3860,7 @@
                 if (reqId !== chartReqSeq) return; // resposta obsoleta (troca rápida de par/timeframe)
 
                 window._cachedChartData = data;
+                window._lastFullChartFetchMs = Date.now();
                 if (loader) loader.classList.add("hidden");
 
                 // Update Ticker Summary
@@ -3808,15 +3995,15 @@
                     bb_lower: chart.addLineSeries({ color: 'rgba(56, 189, 248, 0.5)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false }),
                 };
 
-                // Crosshair HUD update subscription (60fps native callback)
+                // Crosshair HUD update subscription (coalesced via rAF)
                 chart.subscribeCrosshairMove(param => {
                     if (!param || !param.time || !window._cachedChartData) {
-                        updateTvChartHud(window._cachedChartData, null);
+                        scheduleTvChartHud(window._cachedChartData, null);
                         return;
                     }
                     const map = window._tvTimeIndexMap;
                     if (map && map.has(param.time)) {
-                        updateTvChartHud(window._cachedChartData, map.get(param.time));
+                        scheduleTvChartHud(window._cachedChartData, map.get(param.time));
                     }
                 });
 
@@ -4800,17 +4987,17 @@
         function renderSummaryLine(elId, summary, label) {
             const el = document.getElementById(elId);
             if (!el) return;
-            if (!summary) { el.innerHTML = ""; return; }
+            if (!summary) { setHtmlIfChanged(el, ""); return; }
             const cap = window._initialCapital || 10000;
             const pnl = Number(summary.total_pnl || 0);
             const pct = Number.isFinite(Number(summary.total_pnl_pct_initial)) ? Number(summary.total_pnl_pct_initial) : (pnl / cap * 100);
             const recPnl = Number(summary.realized_pnl || 0);
             const hasRec = Math.abs(recPnl) > 0.0001;
             const recHtml = hasRec ? ` <span class="text-xs text-emerald-400 font-semibold" title="Lucro de saídas parciais (TP1/TP2) já creditado no saldo">(Garantido TP: +$${recPnl.toFixed(2)} | Total: ${fmtUsdSigned(pnl + recPnl)})</span>` : "";
-            el.innerHTML = `
+            setHtmlIfChanged(el, `
                 <span class="px-2 py-0.5 rounded bg-dark-900 border border-dark-600 text-slate-300">${label}: <strong class="text-white num-font">${Number(summary.count || 0)}</strong></span>
                 <span class="px-2 py-0.5 rounded bg-dark-900 border border-dark-600 text-slate-300">PnL: <strong class="num-font ${pctColor(pnl)}">${fmtUsdSigned(pnl)}</strong>${recHtml} <span class="num-font ${pctColor(pnl)}">(${fmtPct(pct)} do saldo inicial)</span></span>
-                <span class="px-2 py-0.5 rounded bg-dark-900 border border-dark-600 text-slate-300" title="Win rate por position_id (não por parcial)">Win rate: <strong class="num-font text-white">${Number(summary.win_rate_pct || 0).toFixed(1)}%</strong> <span class="num-font text-slate-500">(${Number(summary.wins || 0)}V/${Number(summary.losses || 0)}D)</span></span>`;
+                <span class="px-2 py-0.5 rounded bg-dark-900 border border-dark-600 text-slate-300" title="Win rate por position_id (não por parcial)">Win rate: <strong class="num-font text-white">${Number(summary.win_rate_pct || 0).toFixed(1)}%</strong> <span class="num-font text-slate-500">(${Number(summary.wins || 0)}V/${Number(summary.losses || 0)}D)</span></span>`);
         }
 
         function renderOpenPositionsTable() {
@@ -4819,16 +5006,16 @@
             const positions = window._openPositions || [];
             renderSummaryLine("positionsSummary", window._openSummary || null, "Abertas");
             if (positions.length === 0) {
-                pBody.innerHTML = `
+                setHtmlIfChanged(pBody, `
                     <tr>
                         <td colspan="9" class="py-4 text-center text-slate-500 text-xs">
                             Nenhuma posição aberta no momento. O motor iniciará entradas conforme sinais de Carry, Swing ou Scalp.
                         </td>
                     </tr>
-                `;
+                `);
                 return;
             }
-            pBody.innerHTML = positions.map(pos => {
+            const openHtml = positions.map(pos => {
                 const strat = escapeHtml(pos.strategy_type || "SCALP");
                 let stratBadge = "bg-amber-950 text-amber-300 border-amber-800/60";
                 if (strat.toUpperCase() === "SWING") stratBadge = "bg-indigo-950 text-indigo-300 border-indigo-800/60";
@@ -4857,7 +5044,7 @@
                                     <span class="font-semibold text-white num-font group-hover:text-cyan-300 transition-colors">${escapeHtml(pos.symbol)}</span>
                                     <span class="font-bold text-[11px] ${sideColor}">${side}</span>
                                     <span class="text-[10px] text-slate-400 num-font" title="${escapeHtml(estTip)}">${fmtLevX(pos.leverage_effective)} · ${marTxt}</span>
-                                    <i data-lucide="crosshair" class="h-3 w-3 text-cyan-400/60 group-hover:text-cyan-300 transition-all"></i>
+                                    ${SVG_CROSSHAIR_SM}
                                 </div>
                                 <div class="text-right num-font whitespace-nowrap">
                                     <div class="flex items-center justify-end gap-1.5 flex-wrap">
@@ -4904,7 +5091,7 @@
                     </tr>
                 `;
             }).join("");
-            if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
+            setHtmlIfChanged(pBody, openHtml);
         }
 
         function renderClosedPositionsTable() {
@@ -4913,16 +5100,16 @@
             const list = window._closedPositions || [];
             renderSummaryLine("tradesSummary", window._closedSummary || null, "Fechadas");
             if (list.length === 0) {
-                tBody.innerHTML = `
+                setHtmlIfChanged(tBody, `
                     <tr>
                         <td colspan="8" class="py-4 text-center text-slate-500 text-xs">
                             Nenhum trade encerrado ainda. Aguardando oportunidades de mercado.
                         </td>
                     </tr>
-                `;
+                `);
                 return;
             }
-            tBody.innerHTML = list.map(pos => {
+            const closedHtml = list.map(pos => {
                 const net = Number(pos.net_pnl ?? pos.realized_pnl ?? 0);
                 const side = escapeHtml(pos.side || "LONG");
                 const sideColor = side.toUpperCase() === "LONG" ? "text-emerald-400" : "text-rose-400";
@@ -4942,7 +5129,7 @@
                                     <span class="font-semibold text-white num-font group-hover:text-cyan-300 transition-colors">${escapeHtml(pos.symbol)}</span>
                                     <span class="font-bold text-[11px] ${sideColor}">${side}</span>
                                     <span class="text-[10px] text-slate-400 num-font">${fmtLevX(pos.leverage_effective)} · ${marTxt}</span>
-                                    <i data-lucide="crosshair" class="h-3 w-3 text-cyan-400/60 group-hover:text-cyan-300 transition-all"></i>
+                                    ${SVG_CROSSHAIR_SM}
                                 </div>
                                 <div class="text-right num-font whitespace-nowrap">
                                     <span class="font-semibold ${pctColor(net)}">${fmtUsdSigned(net)}</span>
@@ -4963,6 +5150,7 @@
                     </tr>
                 `;
             }).join("");
+            setHtmlIfChanged(tBody, closedHtml);
         }
 
         function applyPaperStatusToDom(resStatus) {
@@ -4985,7 +5173,10 @@
             const gpMax = Number(resStatus.max_daily_golden_pots || 3);
             const elGpCounter = document.getElementById("goldenPotsCounterText");
             if (elGpCounter) {
-                elGpCounter.innerHTML = `<span>🌟 Golden Pots: ${gpCount} / ${gpMax}</span> <span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">Cota Exclusiva</span>`;
+                setHtmlIfChanged(
+                    elGpCounter,
+                    `<span>🌟 Golden Pots: ${gpCount} / ${gpMax}</span> <span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">Cota Exclusiva</span>`
+                );
             }
             const elTopPot = document.getElementById("metricPotQuotaToday");
             if (elTopPot) elTopPot.innerText = `${gpCount}/${gpMax}`;
@@ -5147,7 +5338,6 @@
                     window._initialCapital = Number(resClosed.initial_capital || 10000);
                     renderClosedPositionsTable();
                 }
-                if (window.lucide) lucide.createIcons();
 
             } catch (err) {
                 console.warn("Erro ao buscar dados de Paper Trading:", err);
@@ -5172,14 +5362,13 @@
                 const scalpsContainer = document.getElementById("goldenPotsScalpsList");
                 if (scalpsContainer) {
                     const scalps = data.top_scalps || [];
-                    if (scalps.length === 0) {
-                        scalpsContainer.innerHTML = `
+                    const scalpsHtml = scalps.length === 0
+                        ? `
                             <div class="p-3 rounded-lg bg-dark-900/60 border border-dark-700/50 text-xs text-slate-500 text-center">
                                 Nenhum desvio extremo de VWAP no momento. Oportunidades surgirão sob choque de volume.
                             </div>
-                        `;
-                    } else {
-                        scalpsContainer.innerHTML = scalps.map(s => {
+                        `
+                        : scalps.map(s => {
                             const dir = escapeHtml(s.direction || "BUY");
                             const isBuy = dir.toUpperCase() === "BUY";
                             const dirClass = isBuy ? "bg-emerald-950 text-emerald-300 border-emerald-800" : "bg-rose-950 text-rose-300 border-rose-800";
@@ -5206,21 +5395,20 @@
                                 </div>
                             `;
                         }).join("");
-                    }
+                    setHtmlIfChanged(scalpsContainer, scalpsHtml);
                 }
 
                 // Render Swings
                 const swingsContainer = document.getElementById("goldenPotsSwingsList");
                 if (swingsContainer) {
                     const swings = data.top_swings || [];
-                    if (swings.length === 0) {
-                        swingsContainer.innerHTML = `
+                    const swingsHtml = swings.length === 0
+                        ? `
                             <div class="p-3 rounded-lg bg-dark-900/60 border border-dark-700/50 text-xs text-slate-500 text-center">
                                 Nenhum rompimento de 24h com expansão de volume detectado no momento.
                             </div>
-                        `;
-                    } else {
-                        swingsContainer.innerHTML = swings.map(sw => {
+                        `
+                        : swings.map(sw => {
                             const dir = escapeHtml(sw.direction || "BUY");
                             const isBuy = dir.toUpperCase() === "BUY";
                             const dirClass = isBuy ? "bg-emerald-950 text-emerald-300 border-emerald-800" : "bg-rose-950 text-rose-300 border-rose-800";
@@ -5247,10 +5435,8 @@
                                 </div>
                             `;
                         }).join("");
-                    }
+                    setHtmlIfChanged(swingsContainer, swingsHtml);
                 }
-
-                if (window.lucide) lucide.createIcons();
             } catch (err) {
                 console.warn("Erro ao buscar Golden Pots:", err);
             }
@@ -5916,6 +6102,28 @@
         // ==========================================
         let brainAnimFrame = null;
         let brainHoveredNode = null;
+        let brainUserPaused = (function () {
+            try {
+                const stored = localStorage.getItem("ia_trader_brain_anim");
+                if (stored === "paused") return true;
+                if (stored === "playing") return false;
+                return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+            } catch (_) {
+                return false;
+            }
+        })();
+        let brainInViewport = true;
+        let brainWidth = 0;
+        let brainHeight = 0;
+        let brainDpr = 1;
+        let brainStaticCanvas = null;
+        let brainTime = 0;
+        let brainLastFrameMs = 0;
+        let brainFreqEl = null;
+        let brainLastFreqTs = 0;
+        let brainStaticDrawPending = false;
+        const BRAIN_FRAME_INTERVAL_MS = 42; // ~24 FPS suaves com metade do custo de CPU/GPU
+
         const brainNodes = [
             { id: "technical", label: "TÉC", name: "Agente Técnico", lobe: "Córtex Frontal", role: "Momentum, EMAs, ATR", rx: 0.24, ry: 0.32, bias: "BEARISH", conf: 65, summary: "", color: "#EF4444", r: 16, phase: 0 },
             { id: "flow", label: "FLX", name: "Agente de Fluxo & Book", lobe: "Córtex Parietal", role: "L2 Book & Absorção", rx: 0.40, ry: 0.20, bias: "BULLISH", conf: 66, summary: "", color: "#10B981", r: 16, phase: 1.2 },
@@ -5957,19 +6165,283 @@
             });
         }
 
+        function syncBrainAnimToggleBtn() {
+            const btn = document.getElementById("btnToggleBrainAnim");
+            if (!btn) return;
+            btn.textContent = brainUserPaused ? "Animar" : "Pausar";
+            btn.setAttribute("aria-pressed", brainUserPaused ? "true" : "false");
+            btn.className = brainUserPaused
+                ? "px-2 py-0.5 rounded bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/60 text-cyan-200 text-[10px] font-mono transition-colors"
+                : "px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 border border-cyan-500/30 text-cyan-300 hover:text-white text-[10px] font-mono transition-colors";
+        }
+
+        function rebuildBrainStaticLayer() {
+            if (brainWidth <= 0 || brainHeight <= 0) return;
+            if (!brainStaticCanvas) brainStaticCanvas = document.createElement("canvas");
+            const pxW = Math.max(1, Math.floor(brainWidth * brainDpr));
+            const pxH = Math.max(1, Math.floor(brainHeight * brainDpr));
+            brainStaticCanvas.width = pxW;
+            brainStaticCanvas.height = pxH;
+            const sctx = brainStaticCanvas.getContext("2d");
+            if (!sctx) return;
+
+            const w = brainWidth;
+            const h = brainHeight;
+            sctx.save();
+            sctx.scale(brainDpr, brainDpr);
+
+            // 1. Holographic Brain Silhouette (Bezier contours)
+            sctx.strokeStyle = "rgba(6, 182, 212, 0.14)";
+            sctx.lineWidth = 1.4;
+            sctx.beginPath();
+            sctx.moveTo(w * 0.50, h * 0.12);
+            sctx.bezierCurveTo(w * 0.32, h * 0.08, w * 0.12, h * 0.22, w * 0.14, h * 0.45);
+            sctx.bezierCurveTo(w * 0.15, h * 0.62, w * 0.26, h * 0.74, w * 0.40, h * 0.82);
+            sctx.bezierCurveTo(w * 0.46, h * 0.86, w * 0.48, h * 0.94, w * 0.50, h * 0.96);
+            sctx.bezierCurveTo(w * 0.52, h * 0.94, w * 0.54, h * 0.86, w * 0.60, h * 0.82);
+            sctx.bezierCurveTo(w * 0.74, h * 0.74, w * 0.85, h * 0.62, w * 0.86, h * 0.45);
+            sctx.bezierCurveTo(w * 0.88, h * 0.22, w * 0.68, h * 0.08, w * 0.50, h * 0.12);
+            sctx.stroke();
+
+            // Inner biological sulci (cerebral fold lines)
+            sctx.strokeStyle = "rgba(99, 102, 241, 0.09)";
+            sctx.lineWidth = 1.0;
+            sctx.beginPath();
+            sctx.moveTo(w * 0.50, h * 0.14);
+            sctx.quadraticCurveTo(w * 0.48, h * 0.50, w * 0.50, h * 0.82);
+            sctx.moveTo(w * 0.28, h * 0.22);
+            sctx.bezierCurveTo(w * 0.22, h * 0.38, w * 0.34, h * 0.46, w * 0.28, h * 0.60);
+            sctx.moveTo(w * 0.72, h * 0.22);
+            sctx.bezierCurveTo(w * 0.78, h * 0.38, w * 0.66, h * 0.46, w * 0.72, h * 0.60);
+            sctx.stroke();
+
+            // 2. Base Synaptic Axons (batched in single path)
+            sctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+            sctx.lineWidth = 1.0;
+            sctx.beginPath();
+            for (let i = 0; i < brainEdges.length; i++) {
+                const edge = brainEdges[i];
+                const fromNode = brainNodes[edge.from];
+                const toNode = brainNodes[edge.to];
+                sctx.moveTo(fromNode.rx * w, fromNode.ry * h);
+                sctx.lineTo(toNode.rx * w, toNode.ry * h);
+            }
+            sctx.stroke();
+            sctx.restore();
+        }
+
+        function drawBrainFrame(dtMs, animateParticles) {
+            const canvas = document.getElementById("neuralBrainCanvas");
+            if (!canvas || brainWidth <= 0 || brainHeight <= 0) return;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return;
+
+            const w = brainWidth;
+            const h = brainHeight;
+            const stepScale = animateParticles ? Math.min(Math.max(dtMs, 1), 100) / 16.6667 : 0;
+            if (animateParticles) {
+                brainTime += 0.02 * stepScale;
+            }
+
+            ctx.setTransform(brainDpr, 0, 0, brainDpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Blit pre-rendered brain silhouette, sulci & base edges
+            if (brainStaticCanvas && brainStaticCanvas.width > 0) {
+                ctx.drawImage(brainStaticCanvas, 0, 0, w, h);
+            }
+
+            // 2. Draw highlighted edges only when hovering a node (no shadowBlur)
+            if (brainHoveredNode) {
+                ctx.strokeStyle = "rgba(6, 182, 212, 0.75)";
+                ctx.lineWidth = 2.0;
+                ctx.beginPath();
+                for (let i = 0; i < brainEdges.length; i++) {
+                    const edge = brainEdges[i];
+                    const fromNode = brainNodes[edge.from];
+                    const toNode = brainNodes[edge.to];
+                    if (brainHoveredNode === fromNode || brainHoveredNode === toNode) {
+                        ctx.moveTo(fromNode.rx * w, fromNode.ry * h);
+                        ctx.lineTo(toNode.rx * w, toNode.ry * h);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            // 3. Draw Synaptic Action Potential Particles (soft halo via alpha, zero shadowBlur)
+            for (let i = 0; i < brainParticles.length; i++) {
+                const p = brainParticles[i];
+                if (animateParticles) {
+                    p.progress += p.speed * stepScale;
+                    if (p.progress >= 1.0) p.progress -= 1.0;
+                }
+                const edge = brainEdges[p.edgeIdx];
+                const fromNode = p.direction === 1 ? brainNodes[edge.from] : brainNodes[edge.to];
+                const toNode = p.direction === 1 ? brainNodes[edge.to] : brainNodes[edge.from];
+                const fx = fromNode.rx * w;
+                const fy = fromNode.ry * h;
+                const px = fx + (toNode.rx * w - fx) * p.progress;
+                const py = fy + (toNode.ry * h - fy) * p.progress;
+
+                ctx.fillStyle = fromNode.color;
+                ctx.globalAlpha = 0.24;
+                ctx.beginPath();
+                ctx.arc(px, py, p.size * 2.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.globalAlpha = 0.95;
+                ctx.beginPath();
+                ctx.arc(px, py, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // 4. Draw Neuron Nodes (zero shadowBlur)
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            for (let i = 0; i < brainNodes.length; i++) {
+                const node = brainNodes[i];
+                const nx = node.rx * w;
+                const ny = node.ry * h;
+                const isHovered = (brainHoveredNode === node);
+                const pulse = Math.sin(brainTime * 3 + node.phase) * 1.5;
+                const currentR = node.r + (isHovered ? 4 : 0) + (node.isCore ? pulse * 1.2 : pulse * 0.8);
+
+                // Outer Halo / Aura
+                const haloR = currentR + (node.isCore ? 9 : 6);
+                ctx.beginPath();
+                ctx.arc(nx, ny, haloR, 0, Math.PI * 2);
+                ctx.strokeStyle = node.color;
+                ctx.lineWidth = isHovered ? 2.5 : 1.3;
+                ctx.globalAlpha = isHovered ? 0.8 : 0.32 + Math.sin(brainTime * 2 + node.phase) * 0.14;
+                ctx.stroke();
+
+                // Pulso de confirmação (gate Tape confirma a direção do consenso)
+                if (node.confirms && !node.noData) {
+                    const ph = (brainTime * 1.2) % 1;
+                    ctx.beginPath();
+                    ctx.arc(nx, ny, currentR + 8 + ph * 16, 0, Math.PI * 2);
+                    ctx.strokeStyle = node.color;
+                    ctx.globalAlpha = 0.7 * (1 - ph);
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+
+                // Inner Core
+                ctx.globalAlpha = 1;
+                ctx.beginPath();
+                ctx.arc(nx, ny, currentR, 0, Math.PI * 2);
+                ctx.fillStyle = node.isCore ? "#0b1329" : "#080e1a";
+                ctx.fill();
+                ctx.strokeStyle = node.color;
+                ctx.lineWidth = isHovered ? 2.5 : 1.6;
+                ctx.stroke();
+
+                // Text Inside Node
+                ctx.fillStyle = "#ffffff";
+                ctx.font = `bold ${node.isCore ? 10 : 9}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+                ctx.fillText(node.label, nx, ny);
+
+                // Mini Bias Text Underneath
+                ctx.font = "bold 8px ui-monospace, monospace";
+                ctx.fillStyle = node.color;
+                ctx.fillText(node.noData ? "S/ DADOS" : `${node.bias.substring(0, 4)} ${node.conf}%`, nx, ny + currentR + 10);
+            }
+
+            // Dynamic Brainwave frequency counter (throttled to ~1.2s)
+            if (animateParticles) {
+                const nowMs = performance.now();
+                if (nowMs - brainLastFreqTs > 1200) {
+                    brainLastFreqTs = nowMs;
+                    if (!brainFreqEl) brainFreqEl = document.getElementById("brainFreqText");
+                    if (brainFreqEl) {
+                        const f = (14.2 + Math.sin(brainTime) * 1.2).toFixed(1);
+                        brainFreqEl.textContent = `${f} Hz`;
+                    }
+                }
+            }
+        }
+
+        function scheduleStaticBrainDraw() {
+            if (brainAnimFrame || brainStaticDrawPending) return;
+            brainStaticDrawPending = true;
+            requestAnimationFrame(() => {
+                brainStaticDrawPending = false;
+                drawBrainFrame(0, false);
+            });
+        }
+
+        function stopNeuralBrainLoop() {
+            if (brainAnimFrame) {
+                cancelAnimationFrame(brainAnimFrame);
+                brainAnimFrame = null;
+            }
+        }
+
+        function shouldAnimateNeuralBrain() {
+            const paneTrading = document.getElementById("mainTabTrading");
+            const tabVisible = !paneTrading || !paneTrading.classList.contains("hidden");
+            return !brainUserPaused && brainInViewport && !document.hidden && tabVisible && brainWidth > 0 && brainHeight > 0;
+        }
+
+        function syncNeuralBrainLoop() {
+            syncBrainAnimToggleBtn();
+            if (shouldAnimateNeuralBrain()) {
+                if (!brainAnimFrame) startNeuralBrainLoop();
+            } else {
+                stopNeuralBrainLoop();
+                if (brainWidth > 0 && brainHeight > 0) scheduleStaticBrainDraw();
+            }
+        }
+
+        function toggleNeuralBrainAnim() {
+            brainUserPaused = !brainUserPaused;
+            try {
+                localStorage.setItem("ia_trader_brain_anim", brainUserPaused ? "paused" : "playing");
+            } catch (_) {}
+            syncNeuralBrainLoop();
+        }
+
         function initNeuralBrainCanvas() {
             const canvas = document.getElementById("neuralBrainCanvas");
             if (!canvas) return;
+            brainFreqEl = document.getElementById("brainFreqText");
+            syncBrainAnimToggleBtn();
 
             function resize() {
                 const rect = canvas.getBoundingClientRect();
-                const dpr = window.devicePixelRatio || 1;
-                canvas.width = Math.floor(rect.width * dpr);
-                canvas.height = Math.floor(rect.height * dpr);
+                const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+                brainWidth = rect.width;
+                brainHeight = rect.height;
+                brainDpr = dpr;
+                if (brainWidth > 0 && brainHeight > 0) {
+                    const targetW = Math.floor(brainWidth * dpr);
+                    const targetH = Math.floor(brainHeight * dpr);
+                    if (canvas.width !== targetW || canvas.height !== targetH) {
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                    }
+                    rebuildBrainStaticLayer();
+                    drawBrainFrame(0, false);
+                }
             }
 
             resize();
             window.addEventListener("resize", resize);
+            if (window.ResizeObserver) {
+                new ResizeObserver(() => resize()).observe(canvas);
+            }
+            if (window.IntersectionObserver) {
+                new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.target === canvas) {
+                            brainInViewport = entry.isIntersecting;
+                            syncNeuralBrainLoop();
+                        }
+                    }
+                }, { threshold: 0.05 }).observe(canvas);
+            }
+            document.addEventListener("visibilitychange", () => syncNeuralBrainLoop());
 
             // Mouse hover listener
             canvas.addEventListener("mousemove", (ev) => {
@@ -5989,7 +6461,9 @@
                         break;
                     }
                 }
+                const hoverChanged = (brainHoveredNode !== hovered);
                 brainHoveredNode = hovered;
+                if (hoverChanged && !brainAnimFrame) scheduleStaticBrainDraw();
 
                 const tooltip = document.getElementById("brainTooltip");
                 if (tooltip) {
@@ -5999,7 +6473,7 @@
                         const biasEl = document.getElementById("brainTooltipBias");
                         const descEl = document.getElementById("brainTooltipDesc");
 
-                        if (titleEl) titleEl.innerHTML = `<span class="h-2 w-2 rounded-full" style="background:${hovered.color}"></span> ${hovered.name} <span class="text-slate-400 font-normal font-mono text-[9px]">(${hovered.lobe})</span>`;
+                        if (titleEl) titleEl.innerHTML = `<span class="h-2 w-2 rounded-full" style="background:${hovered.color}"></span> ${escapeHtml(hovered.name)} <span class="text-slate-400 font-normal font-mono text-[9px]">(${escapeHtml(hovered.lobe)})</span>`;
                         if (biasEl) {
                             const bColor = hovered.noData ? "text-slate-400" : hovered.bias === "BULLISH" ? "text-emerald-400" : (hovered.bias === "BEARISH" ? "text-rose-400" : "text-amber-400");
                             biasEl.className = `text-[10px] font-mono my-0.5 ${bColor}`;
@@ -6021,7 +6495,10 @@
             });
 
             canvas.addEventListener("mouseleave", () => {
-                brainHoveredNode = null;
+                if (brainHoveredNode !== null) {
+                    brainHoveredNode = null;
+                    if (!brainAnimFrame) scheduleStaticBrainDraw();
+                }
                 const tooltip = document.getElementById("brainTooltip");
                 if (tooltip) tooltip.classList.add("hidden");
             });
@@ -6038,7 +6515,7 @@
                 }
             });
 
-            startNeuralBrainLoop();
+            syncNeuralBrainLoop();
         }
 
         function updateNeuralBrain(agents, consensus) {
@@ -6076,193 +6553,35 @@
                     coreNode.color = consensus.direction === "BUY" ? "#10B981" : (consensus.direction === "SELL" ? "#EF4444" : "#06B6D4");
                 }
             }
+            if (!brainAnimFrame && brainWidth > 0 && brainHeight > 0) {
+                scheduleStaticBrainDraw();
+            }
         }
 
         function startNeuralBrainLoop() {
             if (brainAnimFrame) cancelAnimationFrame(brainAnimFrame);
             const canvas = document.getElementById("neuralBrainCanvas");
-            if (!canvas) return;
-            const ctx = canvas.getContext("2d");
+            if (!canvas || !shouldAnimateNeuralBrain()) {
+                brainAnimFrame = null;
+                return;
+            }
+            brainLastFrameMs = performance.now();
 
-            let time = 0;
-
-            function draw() {
-                time += 0.02;
-                const rect = canvas.getBoundingClientRect();
-                const dpr = window.devicePixelRatio || 1;
-                const w = rect.width;
-                const h = rect.height;
-
-                if (w === 0 || h === 0) {
-                    brainAnimFrame = requestAnimationFrame(draw);
+            function draw(nowMs) {
+                if (!shouldAnimateNeuralBrain()) {
+                    brainAnimFrame = null;
                     return;
                 }
-
-                // Sync canvas size if element resized
-                if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-                    canvas.width = Math.floor(w * dpr);
-                    canvas.height = Math.floor(h * dpr);
+                const dt = nowMs - brainLastFrameMs;
+                if (dt >= BRAIN_FRAME_INTERVAL_MS) {
+                    brainLastFrameMs = nowMs - (dt % BRAIN_FRAME_INTERVAL_MS);
+                    drawBrainFrame(dt, true);
                 }
-
-                ctx.save();
-                ctx.scale(dpr, dpr);
-                ctx.clearRect(0, 0, w, h);
-
-                // 1. Draw Holographic Brain Silhouette (Bezier contours)
-                ctx.save();
-                ctx.strokeStyle = "rgba(6, 182, 212, 0.12)";
-                ctx.lineWidth = 1.4;
-                ctx.beginPath();
-                // Left Hemisphere Silhouette
-                ctx.moveTo(w * 0.50, h * 0.12);
-                ctx.bezierCurveTo(w * 0.32, h * 0.08, w * 0.12, h * 0.22, w * 0.14, h * 0.45);
-                ctx.bezierCurveTo(w * 0.15, h * 0.62, w * 0.26, h * 0.74, w * 0.40, h * 0.82);
-                ctx.bezierCurveTo(w * 0.46, h * 0.86, w * 0.48, h * 0.94, w * 0.50, h * 0.96);
-                // Right Hemisphere Silhouette
-                ctx.bezierCurveTo(w * 0.52, h * 0.94, w * 0.54, h * 0.86, w * 0.60, h * 0.82);
-                ctx.bezierCurveTo(w * 0.74, h * 0.74, w * 0.85, h * 0.62, w * 0.86, h * 0.45);
-                ctx.bezierCurveTo(w * 0.88, h * 0.22, w * 0.68, h * 0.08, w * 0.50, h * 0.12);
-                ctx.stroke();
-
-                // Inner biological sulci (cerebral fold lines)
-                ctx.strokeStyle = "rgba(99, 102, 241, 0.08)";
-                ctx.lineWidth = 1.0;
-                ctx.beginPath();
-                ctx.moveTo(w * 0.50, h * 0.14);
-                ctx.quadraticCurveTo(w * 0.48, h * 0.50, w * 0.50, h * 0.82);
-                // Frontal folds
-                ctx.moveTo(w * 0.28, h * 0.22);
-                ctx.bezierCurveTo(w * 0.22, h * 0.38, w * 0.34, h * 0.46, w * 0.28, h * 0.60);
-                // Occipital/temporal folds
-                ctx.moveTo(w * 0.72, h * 0.22);
-                ctx.bezierCurveTo(w * 0.78, h * 0.38, w * 0.66, h * 0.46, w * 0.72, h * 0.60);
-                ctx.stroke();
-                ctx.restore();
-
-                // 2. Draw Synaptic Axons (Fibers connecting nodes)
-                for (let i = 0; i < brainEdges.length; i++) {
-                    const edge = brainEdges[i];
-                    const fromNode = brainNodes[edge.from];
-                    const toNode = brainNodes[edge.to];
-                    const x1 = fromNode.rx * w;
-                    const y1 = fromNode.ry * h;
-                    const x2 = toNode.rx * w;
-                    const y2 = toNode.ry * h;
-
-                    const isHovered = (brainHoveredNode === fromNode || brainHoveredNode === toNode);
-
-                    ctx.save();
-                    if (isHovered) {
-                        ctx.strokeStyle = "rgba(6, 182, 212, 0.65)";
-                        ctx.lineWidth = 2.0;
-                        ctx.shadowColor = "#06B6D4";
-                        ctx.shadowBlur = 6;
-                    } else {
-                        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-                        ctx.lineWidth = 1.0;
-                    }
-                    ctx.beginPath();
-                    ctx.moveTo(x1, y1);
-                    ctx.lineTo(x2, y2);
-                    ctx.stroke();
-                    ctx.restore();
-                }
-
-                // 3. Draw Synaptic Action Potential Particles
-                for (const p of brainParticles) {
-                    p.progress += p.speed;
-                    if (p.progress >= 1.0) p.progress = 0.0;
-
-                    const edge = brainEdges[p.edgeIdx];
-                    const fromNode = p.direction === 1 ? brainNodes[edge.from] : brainNodes[edge.to];
-                    const toNode = p.direction === 1 ? brainNodes[edge.to] : brainNodes[edge.from];
-
-                    const px = fromNode.rx * w + (toNode.rx * w - fromNode.rx * w) * p.progress;
-                    const py = fromNode.ry * h + (toNode.ry * h - fromNode.ry * h) * p.progress;
-
-                    ctx.save();
-                    ctx.fillStyle = fromNode.color;
-                    ctx.shadowColor = fromNode.color;
-                    ctx.shadowBlur = 7;
-                    ctx.beginPath();
-                    ctx.arc(px, py, p.size, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                }
-
-                // 4. Draw Neuron Nodes
-                for (const node of brainNodes) {
-                    const nx = node.rx * w;
-                    const ny = node.ry * h;
-                    const isHovered = (brainHoveredNode === node);
-                    const pulse = Math.sin(time * 3 + node.phase) * 1.5;
-                    const currentR = (node.r + (isHovered ? 4 : 0) + (node.isCore ? pulse * 1.2 : pulse * 0.8));
-
-                    // Outer Halo / Aura
-                    ctx.save();
-                    const haloR = currentR + (node.isCore ? 9 : 6);
-                    ctx.beginPath();
-                    ctx.arc(nx, ny, haloR, 0, Math.PI * 2);
-                    ctx.strokeStyle = node.color;
-                    ctx.lineWidth = isHovered ? 2.5 : 1.2;
-                    ctx.globalAlpha = isHovered ? 0.8 : 0.35 + Math.sin(time * 2 + node.phase) * 0.15;
-                    ctx.shadowColor = node.color;
-                    ctx.shadowBlur = isHovered ? 14 : 8;
-                    ctx.stroke();
-                    ctx.restore();
-
-                    // Pulso de confirmação (gate Tape confirma a direção do consenso)
-                    if (node.confirms && !node.noData) {
-                        const ph = (time * 1.2) % 1;
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.arc(nx, ny, currentR + 8 + ph * 16, 0, Math.PI * 2);
-                        ctx.strokeStyle = node.color;
-                        ctx.globalAlpha = 0.7 * (1 - ph);
-                        ctx.lineWidth = 2;
-                        ctx.stroke();
-                        ctx.restore();
-                    }
-
-                    // Inner Core
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.arc(nx, ny, currentR, 0, Math.PI * 2);
-                    ctx.fillStyle = node.isCore ? "#0b1329" : "#080e1a";
-                    ctx.fill();
-                    ctx.strokeStyle = node.color;
-                    ctx.lineWidth = isHovered ? 2.5 : 1.6;
-                    ctx.shadowColor = node.color;
-                    ctx.shadowBlur = 6;
-                    ctx.stroke();
-
-                    // Text Inside Node
-                    ctx.fillStyle = "#ffffff";
-                    ctx.font = `bold ${node.isCore ? 10 : 9}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-                    ctx.textAlign = "center";
-                    ctx.textBaseline = "middle";
-                    ctx.fillText(node.label, nx, ny);
-
-                    // Mini Bias Text Underneath
-                    ctx.font = `bold 8px ui-monospace, monospace`;
-                    ctx.fillStyle = node.color;
-                    ctx.fillText(node.noData ? "S/ DADOS" : `${node.bias.substring(0, 4)} ${node.conf}%`, nx, ny + currentR + 10);
-
-                    ctx.restore();
-                }
-
-                // Dynamic Brainwave frequency counter animation
-                const freqEl = document.getElementById("brainFreqText");
-                if (freqEl && Math.random() < 0.05) {
-                    const f = (14.2 + Math.sin(time) * 1.2).toFixed(1);
-                    freqEl.innerText = `${f} Hz`;
-                }
-
-                ctx.restore();
                 brainAnimFrame = requestAnimationFrame(draw);
             }
 
-            draw();
+            drawBrainFrame(0, false);
+            brainAnimFrame = requestAnimationFrame(draw);
         }
 
         // ==========================================

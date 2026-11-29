@@ -26,9 +26,12 @@ body {
 }
 
 .glass-panel {
-    background: rgba(13, 17, 26, 0.85);
-    backdrop-filter: blur(12px);
+    background: rgba(13, 17, 26, 0.92);
     border: 1px solid rgba(30, 41, 59, 0.8);
+}
+
+.perf-contain {
+    contain: layout style;
 }
 
 .pulse-dot {

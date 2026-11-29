@@ -33,10 +33,12 @@ SEED_ENV = "# comentario\nBITGET_API_KEY=abcd1234SECRETKEYwxyz\nBITGET_API_SECRE
 
 def _seed(db_path):
     conn = sqlite3.connect(db_path)
-    conn.execute("""CREATE TABLE candles (symbol TEXT NOT NULL, timeframe TEXT NOT NULL, timestamp INTEGER NOT NULL,
+    conn.execute("""CREATE TABLE candles (
+        exchange TEXT NOT NULL DEFAULT 'binance',
+        symbol TEXT NOT NULL, timeframe TEXT NOT NULL, timestamp INTEGER NOT NULL,
         open REAL NOT NULL, high REAL NOT NULL, low REAL NOT NULL, close REAL NOT NULL, volume REAL NOT NULL,
         quote_volume REAL NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (symbol, timeframe, timestamp))""")
+        PRIMARY KEY (exchange, symbol, timeframe, timestamp))""")
     step = {"15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
     base = {"BTCUSDT": 65000.0, "ETHUSDT": 3200.0}
     rnd = random.Random(42)
@@ -120,8 +122,11 @@ def make_page(browser_, server):
             pg.route(pattern, handler)
         pg.goto(server["url"] + url_path, wait_until="load")
         if wait_chart:
-            pg.wait_for_selector(".js-plotly-plot", timeout=20000)
-            pg.wait_for_function("document.querySelectorAll('#chartContainer .trace').length > 0", timeout=20000)
+            pg.wait_for_selector("#chartLoader.hidden", state="attached", timeout=20000)
+            pg.wait_for_function(
+                "document.querySelectorAll('#tvChartMount canvas, #chartContainer .trace').length > 0",
+                timeout=20000,
+            )
         return wrapper
 
     yield _make

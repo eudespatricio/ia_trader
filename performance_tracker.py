@@ -454,10 +454,10 @@ class PerformanceTracker:
     ) -> Dict[str, Dict[str, Any]]:
         """Decompõe métricas agrupando por coluna estruturada strategy_type de paper_positions."""
         breakdown = {
-            "SCALP": {"trades": 0, "wins": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
-            "GOLDEN_POT": {"trades": 0, "wins": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
-            "DIRECTIONAL": {"trades": 0, "wins": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
-            "CARRY": {"trades": 0, "wins": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
+            "SCALP": {"trades": 0, "wins": 0, "losses": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
+            "GOLDEN_POT": {"trades": 0, "wins": 0, "losses": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
+            "DIRECTIONAL": {"trades": 0, "wins": 0, "losses": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
+            "CARRY": {"trades": 0, "wins": 0, "losses": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0},
         }
 
         pos_strategies = pos_strategies or {}
@@ -478,7 +478,7 @@ class PerformanceTracker:
                     stype = "SCALP"
 
             if stype not in breakdown:
-                breakdown[stype] = {"trades": 0, "wins": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0}
+                breakdown[stype] = {"trades": 0, "wins": 0, "losses": 0, "pnl": 0.0, "win_rate": 0.0, "profit_factor": 0.0}
                 gp_gl[stype] = [0.0, 0.0]
 
             pnl = float(t.get("pnl", 0.0))
@@ -489,13 +489,14 @@ class PerformanceTracker:
                 entry["wins"] += 1
                 gp_gl[stype][0] += pnl
             elif pnl < 0:
+                entry["losses"] += 1
                 gp_gl[stype][1] += abs(pnl)
 
         for stype, data in breakdown.items():
             if data["trades"] > 0:
                 data["win_rate"] = (data["wins"] / data["trades"]) * 100.0
                 gp, gl = gp_gl.get(stype, [0.0, 0.0])
-                data["profit_factor"] = round(gp / gl, 2) if gl > 0 else (99.0 if gp > 0 else 0.0)
+                data["profit_factor"] = round(gp / gl, 2) if gl > 0 else None
 
         return breakdown
 
@@ -609,11 +610,31 @@ class PerformanceTracker:
             "id": "S5_PATCH",
             "short": "Patch S5",
             "label": "Patch S5 — Comitê 6-Agentes D-1, WS & P0",
-            "version": "v1.0.8",
+            "version": "v1.0.8–v1.0.11",
             "start_date": "2026-11-20",
-            "end_date": None,
+            "end_date": "2026-11-22",
             "marker_date": "2026-11-20",
             "summary": "Gate Sweep macro/vol, Rollback rolling 15T, 6 agentes D-1 causais, WS Binance e Maker-First opt-in.",
+        },
+        {
+            "id": "S6_PATCH",
+            "short": "Patch S6",
+            "label": "Patch S6 — Ondas 1–4, TradFi GP & Árbitro Gemini",
+            "version": "v1.0.12–v1.0.17",
+            "start_date": "2026-11-23",
+            "end_date": "2026-11-28",
+            "marker_date": "2026-11-23",
+            "summary": "Filtro TradFi GP, anti-deadlock 72h, fallback REST Tape, Top-6 GP, consenso sem viés e árbitro Gemini.",
+        },
+        {
+            "id": "S7_PATCH",
+            "short": "Patch S7",
+            "label": "Patch S7 — Promoções OOS (Scalp 6M, ML 8M & Meta 4H)",
+            "version": "v1.0.18",
+            "start_date": "2026-11-29",
+            "end_date": None,
+            "marker_date": "2026-11-29",
+            "summary": "SCALP M3_SUBSET (6 majors), ML 1h Platt 8M, Swing4HMetaSizer ativo 8M e GP G4 (sem macro BTC, trail 1.2x).",
         },
     ]
 
@@ -665,7 +686,7 @@ class PerformanceTracker:
 
     @classmethod
     def _stitch_portfolio_series(
-        cls, port_rows: List[Dict[str, Any]], initial_capital: float
+        cls, port_rows: List[Any], initial_capital: float
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
         Constrói série contínua de equity ajustada através de resets de banca,
@@ -678,46 +699,82 @@ class PerformanceTracker:
         resets: List[Dict[str, Any]] = []
         series: List[Dict[str, Any]] = []
         peak = -float("inf")
+        prev_realized = 0.0
+        prev_eq = 0.0
+        tz_brt = cls._TZ_BRT
+        ts_to_dt = datetime.datetime.fromtimestamp
+        isfinite = math.isfinite
+        utc_offset_s = int(tz_brt.utcoffset(None).total_seconds())
+        day_cache: Dict[int, str] = {}
+        last_min_key: Optional[int] = None
+        last_dt_str = ""
+        last_date_str = ""
 
         for i, row in enumerate(port_rows):
-            ts = int(row["timestamp"])
-            raw_eq = float(row["equity"])
-            bal = float(row.get("balance", raw_eq))
-            realized_cum = float(row.get("realized_pnl_cum", 0.0))
+            if isinstance(row, dict):
+                ts = int(row["timestamp"])
+                raw_eq = float(row["equity"])
+                bal = float(row.get("balance", raw_eq))
+                realized_cum = float(row.get("realized_pnl_cum", 0.0))
+            else:
+                ts = int(row[0])
+                raw_eq = float(row[1])
+                bal = float(row[2]) if len(row) > 2 and row[2] is not None else raw_eq
+                realized_cum = float(row[3]) if len(row) > 3 and row[3] is not None else 0.0
+
+            if ts >= 0:
+                local_sec = (ts // 1000) + utc_offset_s
+                min_key = local_sec // 60
+                if min_key == last_min_key:
+                    dt_str = last_dt_str
+                    date_str = last_date_str
+                else:
+                    day_idx = local_sec // 86400
+                    date_str = day_cache.get(day_idx)
+                    if date_str is None:
+                        date_str = ts_to_dt(day_idx * 86400 - utc_offset_s, tz=tz_brt).date().isoformat()
+                        day_cache[day_idx] = date_str
+                    rem = local_sec % 86400
+                    dt_str = f"{date_str} {rem // 3600:02d}:{(rem % 3600) // 60:02d}"
+                    last_min_key = min_key
+                    last_dt_str = dt_str
+                    last_date_str = date_str
+            else:
+                dt_local = ts_to_dt(float(ts) / 1000.0, tz=tz_brt)
+                dt_str = dt_local.strftime("%Y-%m-%d %H:%M")
+                date_str = dt_local.date().isoformat()
 
             if i > 0:
-                prev = port_rows[i - 1]
-                prev_realized = float(prev.get("realized_pnl_cum", 0.0))
                 if (
                     abs(prev_realized) > 1.0
                     and abs(realized_cum) < 1e-6
                     and abs(bal - initial_capital) < 5.0
                 ):
-                    prev_eq = float(prev["equity"])
                     offset += prev_eq - raw_eq
-                    dt_local = cls._ts_to_local_dt(ts)
                     resets.append({
                         "ts": ts,
-                        "dt": dt_local.strftime("%Y-%m-%d %H:%M"),
-                        "date": dt_local.date().isoformat(),
+                        "dt": dt_str,
+                        "date": date_str,
                         "prev_equity": round(prev_eq, 2),
                         "new_equity": round(raw_eq, 2),
                         "offset_applied": round(offset, 2),
                     })
 
+            prev_realized = realized_cum
+            prev_eq = raw_eq
+
             adj_eq = raw_eq + offset
             if adj_eq > peak:
                 peak = adj_eq
             dd_pct = ((peak - adj_eq) / (peak + 1e-12) * 100.0) if peak > 0 else 0.0
-            dt_local = cls._ts_to_local_dt(ts)
             series.append({
                 "ts": ts,
-                "dt": dt_local.strftime("%Y-%m-%d %H:%M"),
-                "date": dt_local.date().isoformat(),
-                "adj_equity": cls._safe_float(adj_eq, initial_capital, 2),
-                "raw_equity": cls._safe_float(raw_eq, initial_capital, 2),
-                "cum_pnl": cls._safe_float(adj_eq - initial_capital, 0.0, 2),
-                "dd_pct": cls._safe_float(dd_pct, 0.0, 2),
+                "dt": dt_str,
+                "date": date_str,
+                "adj_equity": round(adj_eq, 2) if isfinite(adj_eq) else initial_capital,
+                "raw_equity": round(raw_eq, 2) if isfinite(raw_eq) else initial_capital,
+                "cum_pnl": round(adj_eq - initial_capital, 2) if isfinite(adj_eq) else 0.0,
+                "dd_pct": round(dd_pct, 2) if isfinite(dd_pct) else 0.0,
             })
 
         return series, resets
@@ -759,10 +816,11 @@ class PerformanceTracker:
         net_pnl = sum(pnls)
         gp = sum(p for p in pnls if p > 0)
         gl = abs(sum(p for p in pnls if p < 0))
-        pf = (gp / gl) if gl > 0 else (99.0 if gp > 0 else 0.0)
+        # Sem perdas (gl == 0) não há razão finita: retorna None em vez de sentinela 99.0
+        pf: Optional[float] = (gp / gl) if gl > 0 else None
         avg_win = (gp / wins) if wins > 0 else 0.0
         avg_loss = (gl / losses) if losses > 0 else 0.0
-        payoff = (avg_win / avg_loss) if avg_loss > 0 else 0.0
+        payoff: Optional[float] = (avg_win / avg_loss) if avg_loss > 0 else None
         expectancy = (net_pnl / n_trades) if n_trades > 0 else 0.0
 
         # Max DD prioritariamente na série de equity do portfólio; fallback na curva de PnL por trade
@@ -792,9 +850,10 @@ class PerformanceTracker:
             k: {
                 "trades": int(v["trades"]),
                 "wins": int(v["wins"]),
+                "losses": int(v.get("losses", 0)),
                 "accuracy_pct": self._safe_float(v["win_rate"], 0.0, 1),
                 "pnl_usd": self._safe_float(v["pnl"], 0.0, 2),
-                "profit_factor": self._safe_float(v["profit_factor"], 0.0, 2),
+                "profit_factor": self._safe_float(v["profit_factor"], 0.0, 2) if v["profit_factor"] is not None else None,
             }
             for k, v in strat_raw.items()
             if v["trades"] > 0
@@ -849,8 +908,8 @@ class PerformanceTracker:
             "pnl_usd": self._safe_float(net_pnl, 0.0, 2),
             "pnl_pct": self._safe_float(pnl_pct, 0.0, 2),
             "max_drawdown_pct": self._safe_float(max_dd, 0.0, 2),
-            "profit_factor": self._safe_float(pf, 0.0, 2),
-            "payoff_ratio": self._safe_float(payoff, 0.0, 2),
+            "profit_factor": self._safe_float(pf, 0.0, 2) if pf is not None else None,
+            "payoff_ratio": self._safe_float(payoff, 0.0, 2) if payoff is not None else None,
             "expectancy_usd": self._safe_float(expectancy, 0.0, 2),
             "avg_win_usd": self._safe_float(avg_win, 0.0, 2),
             "avg_loss_usd": self._safe_float(avg_loss, 0.0, 2),
@@ -873,11 +932,13 @@ class PerformanceTracker:
     ) -> List[Dict[str, Any]]:
         """Agrupa trades, equity e memória de aprendizado em coortes ordenadas (semanas, patches ou dias)."""
         buckets: Dict[str, Dict[str, Any]] = {}
+        date_bucket_cache: Dict[str, Dict[str, Any]] = {}
 
         def _ensure(d: datetime.date) -> Dict[str, Any]:
             sort_k, label, date_range, meta = key_fn(d)
-            if sort_k not in buckets:
-                buckets[sort_k] = {
+            b = buckets.get(sort_k)
+            if b is None:
+                b = {
                     "key": sort_k,
                     "label": label,
                     "date_range": date_range,
@@ -886,17 +947,23 @@ class PerformanceTracker:
                     "eq_vals": [],
                     "alm": [],
                 }
-            return buckets[sort_k]
+                buckets[sort_k] = b
+            return b
+
+        def _ensure_iso(date_str: str) -> Dict[str, Any]:
+            b = date_bucket_cache.get(date_str)
+            if b is None:
+                b = _ensure(datetime.date.fromisoformat(date_str))
+                date_bucket_cache[date_str] = b
+            return b
 
         for pt in portfolio_series:
-            d = datetime.date.fromisoformat(pt["date"])
-            _ensure(d)["eq_vals"].append(pt["adj_equity"])
+            _ensure_iso(pt["date"])["eq_vals"].append(pt["adj_equity"])
         for t in closed_trades:
-            d = datetime.date.fromisoformat(t["date"])
-            _ensure(d)["trades"].append(t)
+            _ensure_iso(t["date"])["trades"].append(t)
         for a in alm_rows:
             d = self._ts_to_local_dt(int(a["timestamp"])).date()
-            _ensure(d)["alm"].append(a)
+            _ensure_iso(d.isoformat())["alm"].append(a)
 
         out: List[Dict[str, Any]] = []
         cum_pnl = 0.0
@@ -926,11 +993,13 @@ class PerformanceTracker:
                 "total_trades": 0, "winning_trades": 0, "losing_trades": 0,
                 "accuracy_pct": 0.0, "cum_pnl_usd": 0.0, "cum_pnl_pct": 0.0,
                 "current_epoch_pnl_usd": 0.0, "current_epoch_equity": self.initial_capital,
-                "max_drawdown_pct": 0.0, "profit_factor": 0.0, "expectancy_usd": 0.0,
-                "payoff_ratio": 0.0, "total_fees_usd": 0.0,
+                "max_drawdown_pct": 0.0, "profit_factor": None, "expectancy_usd": 0.0,
+                "payoff_ratio": None, "total_fees_usd": 0.0,
                 "latest_week_label": "--", "latest_week_accuracy_pct": 0.0,
                 "baseline_accuracy_pct": 0.0, "accuracy_delta_pp": 0.0,
-                "latest_week_pf": 0.0, "baseline_pf": 0.0,
+                "latest_week_pf": None, "baseline_pf": None,
+                "latest_week_wins": 0, "latest_week_losses": 0,
+                "baseline_wins": 0, "baseline_losses": 0,
                 "committee_accuracy_pct": None, "calibration_gap_pct": None,
             },
             "patches": self.PATCH_MILESTONES,
@@ -958,13 +1027,15 @@ class PerformanceTracker:
                 r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
             }
 
-            port_rows: List[Dict[str, Any]] = []
+            port_rows: List[Any] = []
             if "paper_portfolio" in tables:
-                port_rows = [
-                    dict(r) for r in conn.execute(
+                raw_conn = _db_connect(f"file:{os.path.abspath(self.db_path)}?mode=ro", uri=True, timeout=10.0)
+                try:
+                    port_rows = raw_conn.execute(
                         "SELECT timestamp, equity, balance, realized_pnl_cum FROM paper_portfolio ORDER BY timestamp ASC"
                     ).fetchall()
-                ]
+                finally:
+                    raw_conn.close()
 
             pos_strategies: Dict[str, str] = {}
             pos_sides: Dict[str, str] = {}
@@ -1121,8 +1192,12 @@ class PerformanceTracker:
         last_bucket = next((b for b in reversed(ref_list) if b["trades"] > 0), None)
         base_acc = base_bucket["accuracy_pct"] if base_bucket else 0.0
         last_acc = last_bucket["accuracy_pct"] if last_bucket else 0.0
-        base_pf = base_bucket["profit_factor"] if base_bucket else 0.0
-        last_pf = last_bucket["profit_factor"] if last_bucket else 0.0
+        base_pf = base_bucket["profit_factor"] if base_bucket else None
+        last_pf = last_bucket["profit_factor"] if last_bucket else None
+        base_wins = base_bucket["wins"] if base_bucket else 0
+        base_losses = base_bucket["losses"] if base_bucket else 0
+        last_wins = last_bucket["wins"] if last_bucket else 0
+        last_losses = last_bucket["losses"] if last_bucket else 0
 
         summary = {
             "total_trades": global_kpis["trades"],
@@ -1145,6 +1220,10 @@ class PerformanceTracker:
             "accuracy_delta_pp": self._safe_float(last_acc - base_acc, 0.0, 1),
             "latest_week_pf": last_pf,
             "baseline_pf": base_pf,
+            "latest_week_wins": last_wins,
+            "latest_week_losses": last_losses,
+            "baseline_wins": base_wins,
+            "baseline_losses": base_losses,
             "committee_accuracy_pct": global_kpis["committee_accuracy_pct"],
             "calibration_gap_pct": global_kpis["calibration_gap_pct"],
         }

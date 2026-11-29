@@ -845,7 +845,7 @@ def test_evolution_tab_renders_charts_and_switches_mode(make_page):
 
     # Switch to Por Patch mode
     p.page.click("button[data-evo-mode='patch']")
-    p.page.wait_for_function("document.getElementById('evoModeSubtitle').innerText === 'Por Patch'")
+    p.page.wait_for_function("document.getElementById('evoModeSubtitle').textContent === 'Por Patch'")
     assert "Patch S3" in p.page.inner_text("#evolutionScorecardBody")
 
     body = p.page.inner_text("body")
@@ -857,6 +857,7 @@ def test_evolution_empty_state(make_page):
     p = make_page()
     p.page.click("#tabNavEvolution")
     p.page.wait_for_selector("#evolutionEmpty:not(.hidden)")
+    p.page.wait_for_function("document.getElementById('evolutionEmpty').innerText.includes('Sem histórico')")
     assert "Sem histórico" in p.page.inner_text("#evolutionEmpty")
     assert p.page_errors == [] and p.console_errors == []
 
@@ -878,4 +879,105 @@ def test_evolution_no_overflow(make_page, vp):
         };
     }""")
     assert over["doc"] <= 0 and over["sec"] <= 0, over
+
+
+def _mock_evolution_zero_loss_payload():
+    return {
+        "has_data": True,
+        "initial_capital": 10000.0,
+        "summary": {
+            "total_trades": 30, "winning_trades": 20, "losing_trades": 10,
+            "accuracy_pct": 66.7, "cum_pnl_usd": 920.5, "cum_pnl_pct": 9.21,
+            "trade_sum_pnl_usd": 920.5, "current_epoch_equity": 10920.5,
+            "current_epoch_pnl_usd": 920.5, "max_drawdown_pct": 3.2,
+            "profit_factor": 1.85, "expectancy_usd": 30.68, "payoff_ratio": 1.45,
+            "total_fees_usd": 45.0, "latest_week_label": "Sem 5 (30/11–06/12)",
+            "latest_week_accuracy_pct": 100.0, "latest_week_wins": 5, "latest_week_losses": 0,
+            "baseline_accuracy_pct": 25.0, "accuracy_delta_pp": 75.0,
+            "latest_week_pf": None, "baseline_pf": 0.25,
+            "committee_accuracy_pct": 70.0, "calibration_gap_pct": 5.0,
+        },
+        "patches": [
+            {"id": "S0", "short": "S0", "label": "S0 — Piloto Limpo", "version": "v1.0.0", "start_date": "2026-10-15", "end_date": "2026-11-19", "marker_date": "2026-10-16", "summary": "Baseline inicial."},
+            {"id": "S5_PATCH", "short": "Patch S5", "label": "Patch S5 — Zero Loss", "version": "v1.0.7", "start_date": "2026-11-20", "end_date": None, "marker_date": "2026-11-20", "summary": "Semana sem perdas."},
+        ],
+        "resets": [],
+        "portfolio_series": [
+            {"ts": 1, "dt": "2026-11-02 10:00", "date": "2026-11-02", "adj_equity": 10000.0, "raw_equity": 10000.0, "cum_pnl": 0.0, "dd_pct": 0.0},
+            {"ts": 2, "dt": "2026-11-10 10:00", "date": "2026-11-10", "adj_equity": 10420.5, "raw_equity": 10420.5, "cum_pnl": 420.5, "dd_pct": 1.2},
+            {"ts": 3, "dt": "2026-11-30 10:00", "date": "2026-11-30", "adj_equity": 10920.5, "raw_equity": 10920.5, "cum_pnl": 920.5, "dd_pct": 0.0},
+        ],
+        "trade_series": [
+            {"idx": 1, "ts": 2, "dt": "2026-11-10 12:00", "date": "2026-11-10", "symbol": "BTCUSDT", "strategy": "SCALP", "pnl": 420.5, "cum_pnl": 420.5, "rolling_acc_pct": 60.0, "cum_acc_pct": 60.0},
+            {"idx": 2, "ts": 3, "dt": "2026-11-30 12:00", "date": "2026-11-30", "symbol": "ETHUSDT", "strategy": "SCALP", "pnl": 500.0, "cum_pnl": 920.5, "rolling_acc_pct": 100.0, "cum_acc_pct": 66.7},
+        ],
+        "by_week": [
+            {"key": "W00", "label": "Sem 0 (02–08/Nov)", "date_range": "02–08/Nov", "meta": "S0", "trades": 0, "wins": 0, "losses": 0, "accuracy_pct": 0.0, "pnl_usd": 0.0, "cum_pnl_usd": 0.0, "max_drawdown_pct": 0.0, "profit_factor": None, "payoff_ratio": None, "expectancy_usd": 0.0, "fees_usd": 0.0, "committee_n": 0, "committee_accuracy_pct": None, "strategies": {}},
+            {"key": "W02", "label": "Sem 2 (09–15/Nov)", "date_range": "09–15/Nov", "meta": "S0", "trades": 25, "wins": 15, "losses": 10, "accuracy_pct": 60.0, "pnl_usd": 420.5, "cum_pnl_usd": 420.5, "max_drawdown_pct": 3.2, "profit_factor": 1.4, "payoff_ratio": 1.2, "expectancy_usd": 16.82, "fees_usd": 35.0, "committee_n": 15, "committee_accuracy_pct": 60.0, "strategies": {"SCALP": {"trades": 25, "wins": 15, "losses": 10, "accuracy_pct": 60.0, "pnl_usd": 420.5, "profit_factor": 1.4}}},
+            {"key": "W05", "label": "Sem 5 (30/11–06/12)", "date_range": "30/11–06/12", "meta": "Patch S5", "trades": 5, "wins": 5, "losses": 0, "accuracy_pct": 100.0, "pnl_usd": 500.0, "cum_pnl_usd": 920.5, "max_drawdown_pct": 0.0, "profit_factor": None, "payoff_ratio": None, "expectancy_usd": 100.0, "fees_usd": 10.0, "committee_n": 5, "committee_accuracy_pct": 100.0, "strategies": {"SCALP": {"trades": 5, "wins": 5, "losses": 0, "accuracy_pct": 100.0, "pnl_usd": 500.0, "profit_factor": None}}},
+        ],
+        "by_patch": [
+            {"key": "P00_S0", "label": "S0", "date_range": "10-15 → 11-19", "meta": "v1.0.0", "trades": 25, "wins": 15, "losses": 10, "accuracy_pct": 60.0, "pnl_usd": 420.5, "cum_pnl_usd": 420.5, "max_drawdown_pct": 3.2, "profit_factor": 1.4, "payoff_ratio": 1.2, "expectancy_usd": 16.82, "fees_usd": 35.0, "committee_n": 15, "committee_accuracy_pct": 60.0, "strategies": {}},
+            {"key": "P05_S5_PATCH", "label": "Patch S5", "date_range": "11-20 → Atual", "meta": "v1.0.7", "trades": 5, "wins": 5, "losses": 0, "accuracy_pct": 100.0, "pnl_usd": 500.0, "cum_pnl_usd": 920.5, "max_drawdown_pct": 0.0, "profit_factor": None, "payoff_ratio": None, "expectancy_usd": 100.0, "fees_usd": 10.0, "committee_n": 5, "committee_accuracy_pct": 100.0, "strategies": {}},
+        ],
+        "by_day": [],
+    }
+
+
+def test_evolution_zero_loss_and_zero_trade_rendering(make_page):
+    p = make_page(routes=[
+        ("**/api/telemetry/evolution*", lambda r: r.fulfill(
+            status=200, content_type="application/json", body=json.dumps(_mock_evolution_zero_loss_payload())
+        ))
+    ])
+    p.page.click("#tabNavEvolution")
+    p.page.wait_for_selector("#evolutionBody:not(.hidden)")
+    p.page.wait_for_function("document.querySelectorAll('#evolutionScorecardBody tr').length === 3")
+
+    # KPI card for latest week PF (5W / 0L -> ∞)
+    kpi_pf = p.page.locator("#evoKpiPfLatest")
+    kpi_text = kpi_pf.inner_text().strip()
+    kpi_class = kpi_pf.get_attribute("class") or ""
+    kpi_title = kpi_pf.get_attribute("title") or ""
+    assert "∞" in kpi_text
+    assert "99.00" not in kpi_text and "0.00" not in kpi_text
+    assert "text-emerald-400" in kpi_class
+    assert len(kpi_title.strip()) > 0
+
+    # Resolve PF & Payoff column indices from table headers
+    headers = p.page.evaluate("""() => {
+        const tbody = document.getElementById('evolutionScorecardBody');
+        const ths = tbody.closest('table').querySelectorAll('thead th');
+        return Array.from(ths).map(th => th.innerText.trim().toLowerCase());
+    }""")
+    pf_idx = next(i for i, h in enumerate(headers) if "pf" in h or "profit factor" in h)
+    payoff_idx = next(i for i, h in enumerate(headers) if "payoff" in h)
+
+    # Scorecard row for 5W / 0L week -> PF = ∞, Payoff = --
+    row_5w = p.page.locator("#evolutionScorecardBody tr", has_text="Sem 5")
+    row_5w_cells = [c.strip() for c in row_5w.locator("td").all_inner_texts()]
+    assert "∞" in row_5w_cells[pf_idx]
+    assert "99.00" not in row_5w_cells[pf_idx] and "0.00" not in row_5w_cells[pf_idx]
+    assert row_5w_cells[payoff_idx] == "--"
+    assert "0.00x" not in row_5w_cells[payoff_idx] and "--x" not in row_5w_cells[payoff_idx]
+
+    # Scorecard row for 0-trade week -> PF = --, Payoff = --
+    row_0t = p.page.locator("#evolutionScorecardBody tr", has_text="Sem 0")
+    row_0t_cells = [c.strip() for c in row_0t.locator("td").all_inner_texts()]
+    assert row_0t_cells[pf_idx] == "--"
+    assert "∞" not in row_0t_cells[pf_idx] and "0.00" not in row_0t_cells[pf_idx]
+    assert row_0t_cells[payoff_idx] == "--"
+    assert "∞" not in row_0t_cells[payoff_idx] and "0.00" not in row_0t_cells[payoff_idx]
+
+    # Patch card in #evolutionPatchesGrid for 5W / 0L patch -> PF shows ∞, never 99.00 or 0.00
+    patch_card = p.page.locator("#evolutionPatchesGrid > div", has_text="Patch S5")
+    patch_txt = patch_card.inner_text()
+    pf_lines = [line for line in patch_txt.splitlines() if "PF:" in line]
+    assert len(pf_lines) == 1
+    assert "∞" in pf_lines[0]
+    assert "99.00" not in pf_lines[0] and "0.00" not in pf_lines[0]
+
+    body = p.page.inner_text("body")
+    assert "NaN" not in body and "undefined" not in body and "null" not in body.lower().replace("nullable", "")
+    assert p.page_errors == [] and p.console_errors == []
 

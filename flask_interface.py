@@ -12,6 +12,7 @@ import secrets
 import sys
 import re
 import time
+import threading
 import urllib.request
 import sqlite3
 from db_conn import connect as _closing_connect
@@ -51,6 +52,34 @@ jwt = JWTManager(app)
 
 # Caminho do banco SQLite de cache de mercado
 DB_PATH = os.getenv("MARKET_CACHE_DB", os.path.join(BASE_DIR, "datasets", "market_cache.db"))
+
+# Caches leves em memória para evitar reconsultas pesadas em bancos grandes de produção
+_PERF_CACHE_LOCK = threading.Lock()
+_SQLITE_METRICS_CACHE: Optional[Tuple[Tuple[Any, ...], float, Dict[str, Any]]] = None
+_DELIB_CACHE: Dict[Tuple[Tuple[Any, ...], str], Tuple[float, Dict[str, Any]]] = {}
+_EVO_CACHE: Optional[Tuple[Tuple[Any, ...], float, Dict[str, Any]]] = None
+_CHART_STRUCTURE_CACHE: Dict[Tuple[str, str, str, int, int], Dict[str, Any]] = {}
+
+
+def _file_stat_sig(path: str) -> Tuple[str, int, int]:
+    try:
+        st = os.stat(path)
+        return (os.path.abspath(path), int(st.st_size), int(st.st_mtime_ns))
+    except OSError:
+        return (os.path.abspath(path), -1, -1)
+
+
+def _db_cache_fingerprint(include_micro: bool = False) -> Tuple[Tuple[Any, ...], bool]:
+    """Retorna (assinatura, is_large_prod_db). DBs pequenos (<5 MB, ex. testes) invalidam a cada mudança de stat."""
+    main_sig = _file_stat_sig(DB_PATH)
+    wal_sig = _file_stat_sig(f"{DB_PATH}-wal")
+    is_large = main_sig[1] >= 5 * 1024 * 1024
+    if include_micro:
+        micro_path = globals().get("MICRO_DB_PATH", "")
+        micro_sig = _file_stat_sig(micro_path) if micro_path else ("", -1, -1)
+        micro_wal_sig = _file_stat_sig(f"{micro_path}-wal") if micro_path else ("", -1, -1)
+        return ((main_sig, wal_sig, micro_sig, micro_wal_sig), is_large)
+    return ((main_sig, wal_sig), is_large)
 
 def load_login_users() -> Dict[str, str]:
     """Credenciais de /login vindas só do ambiente (nunca hardcoded).
@@ -212,6 +241,7 @@ def get_db_connection(read_only: bool = True) -> sqlite3.Connection:
 
 def get_sqlite_metrics() -> Dict[str, Any]:
     """Coleta métricas detalhadas de tamanho, integridade e volume do banco SQLite."""
+    global _SQLITE_METRICS_CACHE
     if not os.path.exists(DB_PATH):
         return {
             "status": "NOT_FOUND",
@@ -223,6 +253,18 @@ def get_sqlite_metrics() -> Dict[str, Any]:
             "low_freq_cache_count": 0,
             "pairs": []
         }
+
+    fp, is_large = _db_cache_fingerprint()
+    now_m = time.monotonic()
+    with _PERF_CACHE_LOCK:
+        cached = _SQLITE_METRICS_CACHE
+        if cached is not None:
+            c_fp, c_ts, c_val = cached
+            if is_large:
+                if c_fp[0][0] == fp[0][0] and (now_m - c_ts) < 30.0:
+                    return dict(c_val)
+            elif c_fp == fp:
+                return dict(c_val)
 
     size_bytes = os.path.getsize(DB_PATH)
     wal_path = f"{DB_PATH}-wal"
@@ -293,6 +335,10 @@ def get_sqlite_metrics() -> Dict[str, Any]:
                 metrics["latest_candle_time"] = datetime.fromtimestamp(max_ts / 1000).strftime("%Y-%m-%d %H:%M:%S")
     except Exception as e:
         metrics["error"] = str(e)
+
+    if "error" not in metrics:
+        with _PERF_CACHE_LOCK:
+            _SQLITE_METRICS_CACHE = (fp, time.monotonic(), dict(metrics))
 
     return metrics
 
@@ -697,6 +743,16 @@ def get_live_agents_deliberation(symbol: str = "BTCUSDT") -> Dict[str, Any]:
     (preços, médias, volume, order book proxy, sentimento e risco).
     """
     sym = (symbol or "BTCUSDT").upper()
+    use_cache = not bool(app.config.get("TESTING"))
+    fp, is_large = _db_cache_fingerprint(include_micro=True)
+    now_m = time.monotonic()
+    cache_key = ((fp[0][0], fp[2][0]), sym) if is_large else (fp, sym)
+    if use_cache:
+        with _PERF_CACHE_LOCK:
+            hit = _DELIB_CACHE.get(cache_key)
+            if hit and (now_m - hit[0]) < 10.0:
+                return hit[1]
+
     try:
         import pandas as pd
         from agents.technical_agent import TechnicalAgent
@@ -862,7 +918,7 @@ def get_live_agents_deliberation(symbol: str = "BTCUSDT") -> Dict[str, Any]:
         # Tape Reading é GATE pós-comitê: exibido, mas FORA do consenso/score (judge acima não o recebe).
         agents.append(get_tape_agent_card(sym, decision.direction))
 
-        return {
+        res_payload = {
             "agents": agents,
             "consensus": {
                 "direction": decision.direction,
@@ -880,6 +936,12 @@ def get_live_agents_deliberation(symbol: str = "BTCUSDT") -> Dict[str, Any]:
                 "atr": round(atr14, 2)
             }
         }
+        if use_cache:
+            with _PERF_CACHE_LOCK:
+                if len(_DELIB_CACHE) > 64:
+                    _DELIB_CACHE.clear()
+                _DELIB_CACHE[cache_key] = (time.monotonic(), res_payload)
+        return res_payload
     except Exception as e:
         logger.warning(f"Fallback no comitê de agentes: {e}")
         return {
@@ -1381,28 +1443,39 @@ def api_chart(symbol: str, timeframe: str):
 
     # Estrutura de Mercado: Suporte, Resistência, Zonas de Liquidez & POI (SMC)
     structure_data = {"resistances": [], "supports": [], "active_fvgs": [], "active_obs": []}
-    try:
-        import pandas as pd
-        from data.market_structure import MarketStructureDetector
-        ms = MarketStructureDetector()
-        df_chart = pd.DataFrame({
-            "timestamp": timestamps, "open": opens, "high": highs, "low": lows, "close": closes, "volume": volumes
-        })
-        _, _, active_fvgs = ms.detect_fair_value_gaps(df_chart)
-        _, _, active_obs = ms.detect_order_blocks(df_chart)
-        sh, sl = ms.identify_swings(df_chart)
+    last_closed_ts = int(timestamps[-2]) if len(timestamps) >= 2 else int(timestamps[-1])
+    struct_key = (os.path.abspath(DB_PATH), sym, tf, len(records), last_closed_ts)
+    with _PERF_CACHE_LOCK:
+        cached_struct = _CHART_STRUCTURE_CACHE.get(struct_key)
+    if cached_struct is not None:
+        structure_data = cached_struct
+    else:
+        try:
+            import pandas as pd
+            from data.market_structure import MarketStructureDetector
+            ms = MarketStructureDetector()
+            df_chart = pd.DataFrame({
+                "timestamp": timestamps, "open": opens, "high": highs, "low": lows, "close": closes, "volume": volumes
+            })
+            _, _, active_fvgs = ms.detect_fair_value_gaps(df_chart)
+            _, _, active_obs = ms.detect_order_blocks(df_chart)
+            sh, sl = ms.identify_swings(df_chart)
 
-        recent_resistances = [round(float(x), 2) for x in sh.dropna().values[-4:]]
-        recent_supports = [round(float(x), 2) for x in sl.dropna().values[-4:]]
+            recent_resistances = [round(float(x), 2) for x in sh.dropna().values[-4:]]
+            recent_supports = [round(float(x), 2) for x in sl.dropna().values[-4:]]
 
-        structure_data = {
-            "resistances": recent_resistances,
-            "supports": recent_supports,
-            "active_fvgs": [f.to_dict() for f in active_fvgs[-4:]],
-            "active_obs": [o.to_dict() for o in active_obs[-4:]],
-        }
-    except Exception as e:
-        logger.debug(f"Aviso ao calcular structure_data para chart: {e}")
+            structure_data = {
+                "resistances": recent_resistances,
+                "supports": recent_supports,
+                "active_fvgs": [f.to_dict() for f in active_fvgs[-4:]],
+                "active_obs": [o.to_dict() for o in active_obs[-4:]],
+            }
+            with _PERF_CACHE_LOCK:
+                if len(_CHART_STRUCTURE_CACHE) >= 32:
+                    _CHART_STRUCTURE_CACHE.clear()
+                _CHART_STRUCTURE_CACHE[struct_key] = structure_data
+        except Exception as e:
+            logger.debug(f"Aviso ao calcular structure_data para chart: {e}")
 
     return jsonify({
         "symbol": sym,
@@ -2667,10 +2740,48 @@ def api_telemetry_performance():
 @app.route("/api/telemetry/evolution", methods=["GET"])
 def api_telemetry_evolution():
     """Retorna evolução histórica desde a Semana 0 (acurácia, PnL, Max DD e impacto por patch; somente leitura)."""
+    global _EVO_CACHE
     try:
+        evo_key: Tuple[Any, ...] = (os.path.abspath(DB_PATH),)
+        if os.path.exists(DB_PATH):
+            try:
+                uri = f"file:{os.path.abspath(DB_PATH)}?mode=ro"
+                with _closing_connect(uri, uri=True, timeout=3.0) as con:
+                    max_port = 0
+                    max_tr = 0
+                    open_cnt = 0
+                    try:
+                        r = con.execute("SELECT COALESCE(MAX(timestamp), 0) FROM paper_portfolio").fetchone()
+                        max_port = int(r[0] or 0) if r else 0
+                    except sqlite3.OperationalError:
+                        pass
+                    try:
+                        r = con.execute("SELECT COALESCE(MAX(rowid), 0) FROM paper_trades").fetchone()
+                        max_tr = int(r[0] or 0) if r else 0
+                    except sqlite3.OperationalError:
+                        pass
+                    try:
+                        r = con.execute("SELECT COUNT(*) FROM paper_positions WHERE UPPER(status)='OPEN'").fetchone()
+                        open_cnt = int(r[0] or 0) if r else 0
+                    except sqlite3.OperationalError:
+                        pass
+                    evo_key = (os.path.abspath(DB_PATH), max_port, max_tr, open_cnt)
+            except Exception:
+                evo_key = (os.path.abspath(DB_PATH), time.monotonic())
+
+        now_m = time.monotonic()
+        with _PERF_CACHE_LOCK:
+            if _EVO_CACHE is not None:
+                c_key, c_ts, c_val = _EVO_CACHE
+                if c_key == evo_key and (now_m - c_ts) < 15.0:
+                    return jsonify(c_val)
+
         from performance_tracker import PerformanceTracker
         tracker = PerformanceTracker(db_path=DB_PATH, read_only=True)
-        return jsonify(tracker.compute_evolution_from_db())
+        evo_data = tracker.compute_evolution_from_db()
+        with _PERF_CACHE_LOCK:
+            _EVO_CACHE = (evo_key, time.monotonic(), evo_data)
+        return jsonify(evo_data)
     except Exception as e:
         logger.error(f"Erro ao obter evolução histórica do modelo: {e}")
         return jsonify({"has_data": False, "error": str(e)}), 500

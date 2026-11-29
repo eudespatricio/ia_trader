@@ -32,8 +32,24 @@ class TestPatchMilestones:
         assert len(milestones) >= 2
         assert milestones[0]["id"] == "S0"
         assert milestones[0]["start_date"] == "2026-10-15"
-        assert milestones[-1]["id"] == "S5_PATCH"
+        assert milestones[-1]["id"] == "S7_PATCH"
         assert milestones[-1]["end_date"] is None
+
+        by_id = {m["id"]: m for m in milestones}
+        assert "S5_PATCH" in by_id
+        assert by_id["S5_PATCH"]["start_date"] == "2026-11-20"
+        assert by_id["S5_PATCH"]["end_date"] == "2026-11-22"
+
+        assert "S6_PATCH" in by_id
+        assert by_id["S6_PATCH"]["start_date"] == "2026-11-23"
+        assert by_id["S6_PATCH"]["end_date"] == "2026-11-28"
+        assert "1.0.12" in str(by_id["S6_PATCH"]["version"])
+        assert "1.0.17" in str(by_id["S6_PATCH"]["version"])
+
+        assert "S7_PATCH" in by_id
+        assert by_id["S7_PATCH"]["start_date"] == "2026-11-29"
+        assert by_id["S7_PATCH"]["end_date"] is None
+        assert by_id["S7_PATCH"]["version"] == "v1.0.18"
 
         for idx, m in enumerate(milestones):
             start = datetime.date.fromisoformat(m["start_date"])
@@ -53,7 +69,11 @@ class TestPatchMilestones:
             (datetime.date(2026, 11, 15), "S4_2_PATCH"),
             (datetime.date(2026, 11, 19), "S4_2_PATCH"),
             (datetime.date(2026, 11, 20), "S5_PATCH"),
-            (datetime.date(2026, 11, 25), "S5_PATCH"),
+            (datetime.date(2026, 11, 22), "S5_PATCH"),
+            (datetime.date(2026, 11, 23), "S6_PATCH"),
+            (datetime.date(2026, 11, 28), "S6_PATCH"),
+            (datetime.date(2026, 11, 29), "S7_PATCH"),
+            (datetime.date(2026, 12, 5), "S7_PATCH"),
         ],
     )
     def test_resolve_patch_for_date_boundaries(self, target_date, expected_id):
@@ -285,3 +305,169 @@ class TestSoftEpochReset:
         assert evo["has_data"] is True
         assert evo["summary"]["total_trades"] == 1
         assert len(evo["resets"]) == 1
+
+
+class TestProfitFactorAndPayoffEdgeCases:
+    """Contract: zero-loss, all-loss, mixed, zero-trade/breakeven PF & payoff handling."""
+
+    @staticmethod
+    def _init_db(tmp_path, name: str = "pf_edge.db") -> tuple[str, PerformanceTracker]:
+        db_path = str(tmp_path / name)
+        PaperTradingEngine(db_path=db_path, restore=False)
+        LearningTracker(db_path=db_path)
+        tracker = PerformanceTracker(db_path=db_path, initial_capital=10000.0)
+        return db_path, tracker
+
+    @staticmethod
+    def _insert_closed_trade(
+        con: sqlite3.Connection,
+        idx: int,
+        symbol: str,
+        strategy: str,
+        pnl: float,
+        open_ts: int,
+        close_ts: int,
+    ) -> None:
+        pos_id = f"pos_{idx}"
+        con.execute(
+            "INSERT INTO paper_positions (position_id,symbol,side,entry_price,current_price,"
+            "quantity,notional,strategy_type,status) VALUES (?,?,?,?,?,?,?,?,?)",
+            (pos_id, symbol, "LONG", 100.0, 100.0 + pnl, 1.0, 100.0, strategy, "CLOSED"),
+        )
+        con.execute(
+            "INSERT INTO paper_trades VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (f"tr_o_{idx}", pos_id, symbol, f"OPEN_{strategy}_LONG", 100.0, 1.0, 0.0, 0.0, open_ts, "open"),
+        )
+        con.execute(
+            "INSERT INTO paper_trades VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (f"tr_c_{idx}", pos_id, symbol, "CLOSE_TAKE_PROFIT", 100.0 + pnl, 1.0, 0.0, pnl, close_ts, "close"),
+        )
+
+    def test_empty_db_summary_has_none_pf_and_payoff(self, tmp_path):
+        _, tracker = self._init_db(tmp_path, "empty_pf.db")
+        evo = tracker.compute_evolution_from_db()
+        assert evo["has_data"] is False
+        summary = evo["summary"]
+        assert summary["profit_factor"] is None
+        assert summary["payoff_ratio"] is None
+        assert summary["latest_week_pf"] is None
+        assert summary["baseline_pf"] is None
+
+    def test_zero_loss_all_loss_mixed_zero_trade_and_breakeven_buckets(self, tmp_path):
+        db_path, tracker = self._init_db(tmp_path, "buckets.db")
+
+        # Distinct ISO weeks in Nov-Dec 2026:
+        # W1 (Nov 02): portfolio snapshot only -> 0 closed trades
+        # W2 (Nov 09): 0W / 3L -> all-loss
+        # W3 (Nov 16): 2W / 1L -> mixed finite PF (3.0) and payoff (1.5)
+        # W4 (Nov 23): 1 closed trade with $0.00 net PnL -> breakeven
+        # W5 (Nov 30): 5W / 0L in SCALP -> latest week, zero-loss
+        t_w1 = _utc_ms(2026, 11, 2, 15, 0)
+        t_w2 = _utc_ms(2026, 11, 9, 15, 0)
+        t_w3 = _utc_ms(2026, 11, 16, 15, 0)
+        t_w4 = _utc_ms(2026, 11, 23, 15, 0)
+        t_w5 = _utc_ms(2026, 11, 30, 15, 0)
+
+        con = sqlite3.connect(db_path)
+        try:
+            con.executemany(
+                "INSERT INTO paper_portfolio VALUES (?,?,?,?,?,?,?,?)",
+                [
+                    (t_w1, 10000.0, 10000.0, 0.0, 0.0, 0.0, 0.0, 0),
+                    (t_w2 + 3600_000, 9700.0, 9700.0, 0.0, 0.0, -300.0, 0.0, 0),
+                    (t_w3 + 3600_000, 10000.0, 10000.0, 0.0, 0.0, 0.0, 0.0, 0),
+                    (t_w4 + 3600_000, 10000.0, 10000.0, 0.0, 0.0, 0.0, 0.0, 0),
+                    (t_w5 + 3600_000, 10500.0, 10500.0, 0.0, 0.0, 500.0, 0.0, 0),
+                ],
+            )
+
+            idx = 1
+            # W2: 0W / 3L (-100, -50, -150)
+            for loss in (-100.0, -50.0, -150.0):
+                self._insert_closed_trade(
+                    con, idx, "BTCUSDT", "SCALP", loss, t_w2 + idx * 60_000, t_w2 + idx * 60_000 + 30_000
+                )
+                idx += 1
+
+            # W3: 2W (+300, +150 -> gp=450, avg_win=225) / 1L (-150 -> gl=150, avg_loss=150)
+            for pnl in (300.0, 150.0, -150.0):
+                self._insert_closed_trade(
+                    con, idx, "ETHUSDT", "DIRECTIONAL", pnl, t_w3 + idx * 60_000, t_w3 + idx * 60_000 + 30_000
+                )
+                idx += 1
+
+            # W4: $0.00 breakeven trade
+            self._insert_closed_trade(con, idx, "SOLUSDT", "SCALP", 0.0, t_w4 + 60_000, t_w4 + 90_000)
+            idx += 1
+
+            # W5: 5W / 0L in SCALP
+            for w in range(5):
+                self._insert_closed_trade(
+                    con, idx, "BTCUSDT", "SCALP", 100.0, t_w5 + w * 60_000, t_w5 + w * 60_000 + 30_000
+                )
+                idx += 1
+
+            con.commit()
+        finally:
+            con.close()
+
+        evo = tracker.compute_evolution_from_db()
+        assert evo["has_data"] is True
+
+        # 1. Zero-loss positive-win bucket (latest week: 5W / 0L)
+        w5 = next(b for b in evo["by_week"] if b["wins"] == 5 and b["losses"] == 0)
+        assert w5["profit_factor"] is None
+        assert w5["profit_factor"] != 99.0
+        assert w5["payoff_ratio"] is None
+        assert "SCALP" in w5["strategies"]
+        assert w5["strategies"]["SCALP"]["profit_factor"] is None
+        assert w5["strategies"]["SCALP"]["losses"] == 0
+        assert evo["summary"]["latest_week_pf"] is None
+        assert evo["summary"]["latest_week_wins"] == 5
+        assert evo["summary"]["latest_week_losses"] == 0
+
+        # 2. All-loss bucket (0W / 3L)
+        w2 = next(b for b in evo["by_week"] if b["wins"] == 0 and b["losses"] == 3)
+        assert w2["profit_factor"] == 0.0
+        assert w2["payoff_ratio"] == 0.0
+
+        # 3. Mixed wins & losses (2W / 1L -> PF=3.0, payoff=1.5)
+        w3 = next(b for b in evo["by_week"] if b["wins"] == 2 and b["losses"] == 1)
+        assert w3["profit_factor"] == pytest.approx(3.0)
+        assert w3["payoff_ratio"] == pytest.approx(1.5)
+
+        # 4. Zero closed trades & exact $0.00 breakeven buckets
+        zero_trade_weeks = [b for b in evo["by_week"] if b["trades"] == 0]
+        zero_trade_days = [b for b in evo["by_day"] if b["trades"] == 0]
+        assert zero_trade_weeks or zero_trade_days
+        for b in zero_trade_weeks + zero_trade_days:
+            assert b["profit_factor"] is None
+            assert b["payoff_ratio"] is None
+
+        breakeven_week = next(b for b in evo["by_week"] if b["trades"] == 1 and b["wins"] == 0 and b["losses"] == 0)
+        assert breakeven_week["profit_factor"] is None
+        assert breakeven_week["payoff_ratio"] is None
+
+    def test_zero_loss_metrics_snapshot_and_rollback_guard_no_error(self, tmp_path):
+        db_path, tracker = self._init_db(tmp_path, "only_wins.db")
+        t0 = _utc_ms(2026, 11, 20, 15, 0)
+
+        con = sqlite3.connect(db_path)
+        try:
+            con.execute(
+                "INSERT INTO paper_portfolio VALUES (?,?,?,?,?,?,?,?)",
+                (t0, 10500.0, 10500.0, 0.0, 0.0, 500.0, 0.0, 0),
+            )
+            for i in range(5):
+                self._insert_closed_trade(
+                    con, i + 1, "BTCUSDT", "SCALP", 100.0, t0 + i * 60_000, t0 + i * 60_000 + 30_000
+                )
+            con.commit()
+        finally:
+            con.close()
+
+        m = tracker.compute_metrics_from_db()
+        tracker.record_snapshot(m)
+        status = RollbackGuard(db_path=db_path).evaluate_telemetry(m)
+        assert status is not None
+        assert status.state in ("CLEAR", "TRIPPED", "WARNING", "COOLDOWN") or hasattr(status, "is_trading_allowed")
