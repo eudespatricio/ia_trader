@@ -619,22 +619,12 @@ class PerformanceTracker:
         {
             "id": "S6_PATCH",
             "short": "Patch S6",
-            "label": "Patch S6 — Ondas 1–4, TradFi GP & Árbitro Gemini",
-            "version": "v1.0.12–v1.0.17",
+            "label": "Patch S6 — Ondas 1–4 & Promoções OOS (rodando na S7)",
+            "version": "v1.0.12–v1.0.18",
             "start_date": "2026-11-23",
-            "end_date": "2026-11-28",
-            "marker_date": "2026-11-23",
-            "summary": "Filtro TradFi GP, anti-deadlock 72h, fallback REST Tape, Top-6 GP, consenso sem viés e árbitro Gemini.",
-        },
-        {
-            "id": "S7_PATCH",
-            "short": "Patch S7",
-            "label": "Patch S7 — Promoções OOS (Scalp 6M, ML 8M & Meta 4H)",
-            "version": "v1.0.18",
-            "start_date": "2026-11-29",
             "end_date": None,
-            "marker_date": "2026-11-29",
-            "summary": "SCALP M3_SUBSET (6 majors), ML 1h Platt 8M, Swing4HMetaSizer ativo 8M e GP G4 (sem macro BTC, trail 1.2x).",
+            "marker_date": "2026-11-23",
+            "summary": "Ondas 1–4 (TradFi GP, Tape REST, Árbitro Gemini) + Promoções OOS (Scalp 6M, ML 1h Platt 8M, Meta 4H ativo, GP G4 trail 1.2x).",
         },
     ]
 

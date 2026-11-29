@@ -4,7 +4,7 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
-## [1.0.18] - 2026-11-29 - Patch S7: Promoções Validadas OOS (SCALP M3_SUBSET, ML 1h 8 Majors Platt, SWING_4H Meta-Sizer Ativo & GP G4 + Trail 1.2x)
+## [1.0.18] - 2026-11-29 - Patch S6 (Final — rodando na S7): Promoções Validadas OOS (SCALP M3_SUBSET, ML 1h 8 Majors Platt, SWING_4H Meta-Sizer Ativo & GP G4 + Trail 1.2x)
 
 ### Added
 - **Suíte TDD Independente (`tests/test_patch_s7_promotions.py`, `14` testes via `flash` em janela limpa):** Contratos comportamentais cobrindo `SCALP_SYMBOLS` (`M3_SUBSET`), `corr_cap` por estratégia em `SCALP` e `SWING_4H`, `ML_1H_TRAINING_SYMBOLS` (8 majors) + retreino conjunto `lgbm`/`rf`, refresh periódico 4h de `XRP/AAVE` e pré-retreino 8M (`_refresh_training_majors_1h`), `Swing4HMetaSizer` 8 majors com invariância zero-lookahead e escalonamento real de `margin`/`notional` em modo `active` (`risk_per_trade_pct=0.01`), e defaults `GOLDEN_POT` (`enforce_gp_btc_macro=False`, `trail_atr_mult=1.2`) + switches de rollback.
