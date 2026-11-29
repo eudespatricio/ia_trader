@@ -769,6 +769,18 @@ def retrain_daily_models(
     )
 
 
+ML_1H_TRAINING_SYMBOLS: Tuple[str, ...] = (
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "NEARUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    "AAVEUSDT",
+)
+
+
 class ModelEvolutionManager:
     """
     Gerenciador de Evolução e Retreinamento Contínuo dos Modelos de Machine Learning.
@@ -987,7 +999,7 @@ class ModelEvolutionManager:
         if symbols is not None:
             candidate_symbols = tuple(dict.fromkeys(str(s) for s in symbols if s))
         elif symbol == "BTCUSDT":
-            candidate_symbols = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
+            candidate_symbols = ML_1H_TRAINING_SYMBOLS
         else:
             candidate_symbols = (symbol,)
 

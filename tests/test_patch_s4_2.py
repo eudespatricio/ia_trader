@@ -375,14 +375,16 @@ def test_scalp_squeeze_keltner_and_ml15_all_majors_eligible(tmp_path):
         _run(d.evaluate_scalp_opportunities())
         return evaluated, ml_calls, [t for t in d.engine.trade_history if t.action.startswith("OPEN_SCALP_")]
 
+    from scripts.run_paper_simulation import SCALP_SYMBOLS
+
     ev_blk, ml_blk, tr_blk = _run_scalp((0.40, 0.20), only_btc=False, db_name="sc_blk.db")
-    assert set(ev_blk) == {"ETHUSDT", "SOLUSDT", "BTCUSDT"}
-    assert len(ml_blk) == 3   # todas as 3 moedas chegaram no filtro ML 15m e foram barradas (< 0.45)
+    assert set(ev_blk) == set(SCALP_SYMBOLS)
+    assert len(ml_blk) == len(SCALP_SYMBOLS)   # todas as moedas elegíveis chegaram no filtro ML 15m e foram barradas (< 0.45)
     assert tr_blk == []
 
     # Com prob >= 0.45 e apenas BTCUSDT rompendo, BTCUSDT entra normalmente (sem isolamento)
     ev_btc, ml_btc, tr_btc = _run_scalp((0.52, 0.20), only_btc=True, db_name="sc_btc.db")
-    assert set(ev_btc) == {"ETHUSDT", "SOLUSDT", "BTCUSDT"}
+    assert "BTCUSDT" in ev_btc and {"ETHUSDT", "SOLUSDT", "BTCUSDT"}.issubset(set(ev_btc))
     assert len(ml_btc) == 1
     assert len(tr_btc) == 1 and tr_btc[0].symbol == "BTCUSDT"
 

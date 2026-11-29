@@ -1,0 +1,797 @@
+{
+  "metadata": {
+    "split_ts": 1785283200000,
+    "split_utc": "2026-07-29T00:00:00Z",
+    "diagnostic_ts": 1795179600000,
+    "diagnostic_utc": "2026-11-20T13:00:00Z",
+    "is_start_ts": 1759484700000,
+    "end_ts": 1795952700000,
+    "oos_days": 123.48958333333333,
+    "diag_days": 8.947916666666666,
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "bars_15m_valid": {
+      "BTCUSDT": 39890,
+      "ETHUSDT": 31986,
+      "SOLUSDT": 27926
+    },
+    "bars_1h_valid": {
+      "BTCUSDT": 60388,
+      "ETHUSDT": 60388,
+      "SOLUSDT": 54093
+    },
+    "bars_15m_oos": {
+      "BTCUSDT": 11368,
+      "ETHUSDT": 11464,
+      "SOLUSDT": 11404
+    },
+    "prior_trials": 202,
+    "n_trials_dsr": 210,
+    "dsr_variance_of_trials": 5.454652867881124,
+    "purged_15m_train_n": 65521,
+    "purged_1h_train_n": 165461,
+    "committee_evals": 32909,
+    "committee_errors": 0,
+    "directional_candidates": 7248,
+    "runtime_s": 826.2172396183014,
+    "notes": [
+      "Modelos treinados em memoria (sem .joblib). IS e in-sample para os modelos (so OOS e limpo).",
+      "adx_14 (meta-labeler S7) = ADX Wilder causal calculado no script (FeatureEngineer nao o expoe).",
+      "Comite = TradingCore.evaluate_market_deterministic (6 agentes), learning_tracker=None, enrich causal ts+bar.",
+      "Candles: prioridade binance, bitget preenche historico < 2026-10-04 (costura de volume possivel).",
+      "Janelas por ts de entrada; trades_per_day = n / dias da janela; DSR sobre serie diaria de R (365/ano).",
+      "DIRECTIONAL 1h avaliado de IS_START (1a barra 15m valida) ate o fim; trava SCALP = DIRECTIONAL aberto no simbolo em ts+15m.",
+      "S0 e NO-GO por construcao (tpd > proprio tpd e falso)."
+    ]
+  },
+  "directional_1h": {
+    "is": {
+      "n": 1492,
+      "trades_per_day": 4.9967556253270535,
+      "wr_pct": 39.946380697050934,
+      "pf": 0.7661341119370692,
+      "pf_ex_top1": 0.7626723819165365,
+      "sum_r": -246.10590280668512,
+      "avg_r": -0.16495033700179967,
+      "max_dd_r": 250.14617966056235,
+      "sharpe_per_trade": -0.12321781434958401,
+      "dsr": 1.445990867029578e-20,
+      "dsr_passed_95pct": false,
+      "bootstrap_ci95_avg_r": [
+        -0.23114556838062486,
+        -0.09905278671346004
+      ]
+    },
+    "oos": {
+      "n": 581,
+      "trades_per_day": 4.70485027414593,
+      "wr_pct": 38.89845094664372,
+      "pf": 0.8259374880263028,
+      "pf_ex_top1": 0.8166849657812437,
+      "sum_r": -74.55727641856222,
+      "avg_r": -0.12832577696826544,
+      "max_dd_r": 105.18985781204128,
+      "sharpe_per_trade": -0.08845068847886174,
+      "dsr": 5.437524414264421e-08,
+      "dsr_passed_95pct": false,
+      "bootstrap_ci95_avg_r": [
+        -0.24328414989322267,
+        -0.010871732356076642
+      ]
+    }
+  },
+  "variants": {
+    "S0_PROD": {
+      "is_standalone": {
+        "n": 19,
+        "trades_per_day": 0.06363160648874934,
+        "wr_pct": 52.63157894736842,
+        "pf": 1.2917719936118348,
+        "pf_ex_top1": 1.1567118349182615,
+        "sum_r": 3.217804856466308,
+        "avg_r": 0.169358150340332,
+        "max_dd_r": 6.067844428865559,
+        "sharpe_per_trade": 0.12454654504816959,
+        "dsr": 3.107812133952917e-08,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.3957005224419284,
+          0.729515761641914
+        ]
+      },
+      "oos_standalone": {
+        "n": 12,
+        "trades_per_day": 0.09717418810628427,
+        "wr_pct": 75.0,
+        "pf": 3.6692095070283153,
+        "pf_ex_top1": 3.2507643195993996,
+        "sum_r": 9.361799624677559,
+        "avg_r": 0.7801499687231299,
+        "max_dd_r": 1.1906371245951117,
+        "sharpe_per_trade": 0.6635433420408683,
+        "dsr": 0.002176140623097001,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          0.12574237340085578,
+          1.425399186060839
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 4,
+        "trades_per_day": 0.032391396035428094,
+        "wr_pct": 75.0,
+        "pf": 3.607464281847944,
+        "pf_ex_top1": 2.387075498978941,
+        "sum_r": 3.0625158741866505,
+        "avg_r": 0.7656289685466626,
+        "max_dd_r": 1.1745188210272264,
+        "sharpe_per_trade": 0.5918945439270671,
+        "dsr": 0.0008711435016096025,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "diagnostic_4_5d": {
+        "n": 3,
+        "trades_per_day": 0.3352735739231665,
+        "wr_pct": 33.33333333333333,
+        "pf": 0.6291230469148257,
+        "pf_ex_top1": 0.0,
+        "sum_r": -0.8651860472949169,
+        "avg_r": -0.2883953490983056,
+        "max_dd_r": 1.1906371245951122,
+        "sharpe_per_trade": -0.1896150583031895,
+        "dsr": 0.0001625553789729598,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 174,
+          "post_ml": 50,
+          "post_committee": 20
+        },
+        "oos": {
+          "raw_triggers": 109,
+          "post_ml": 31,
+          "post_committee": 13
+        },
+        "diag": {
+          "raw_triggers": 23,
+          "post_ml": 7,
+          "post_committee": 4
+        }
+      },
+      "n_candidates_post_committee": 33,
+      "verdict": "NO-GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": true
+    },
+    "S1_NO_ML15": {
+      "is_standalone": {
+        "n": 76,
+        "trades_per_day": 0.25452642595499736,
+        "wr_pct": 38.15789473684211,
+        "pf": 0.7123878251946996,
+        "pf_ex_top1": 0.6848815397656476,
+        "sum_r": -15.792756651471825,
+        "avg_r": -0.20779942962462927,
+        "max_dd_r": 15.968204485744588,
+        "sharpe_per_trade": -0.16587342226211224,
+        "dsr": 8.071772517701028e-14,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.47452453595971983,
+          0.07514393336797139
+        ]
+      },
+      "oos_standalone": {
+        "n": 44,
+        "trades_per_day": 0.356305356389709,
+        "wr_pct": 52.27272727272727,
+        "pf": 1.2994598154266486,
+        "pf_ex_top1": 1.2412851537280365,
+        "sum_r": 7.5831078585983525,
+        "avg_r": 0.17234336042268983,
+        "max_dd_r": 6.743760596584862,
+        "sharpe_per_trade": 0.12933134819686878,
+        "dsr": 0.00044302296509772515,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.19440375157830117,
+          0.5379429475865535
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 17,
+        "trades_per_day": 0.1376634331505694,
+        "wr_pct": 64.70588235294117,
+        "pf": 2.0224000110535645,
+        "pf_ex_top1": 1.8205732480734689,
+        "sum_r": 7.492380389528954,
+        "avg_r": 0.44072825820758554,
+        "max_dd_r": 2.431473686954945,
+        "sharpe_per_trade": 0.3419945872664221,
+        "dsr": 0.001984959850520648,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.17935562055329815,
+          1.007042288161273
+        ]
+      },
+      "diagnostic_4_5d": {
+        "n": 7,
+        "trades_per_day": 0.7823050058207218,
+        "wr_pct": 14.285714285714285,
+        "pf": 0.2091541411647638,
+        "pf_ex_top1": 0.0,
+        "sum_r": -5.549331037308716,
+        "avg_r": -0.792761576758388,
+        "max_dd_r": 5.874782114608911,
+        "sharpe_per_trade": -0.7949294098456853,
+        "dsr": 1.7798070640442123e-05,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 174,
+          "post_ml": 174,
+          "post_committee": 85
+        },
+        "oos": {
+          "raw_triggers": 109,
+          "post_ml": 109,
+          "post_committee": 60
+        },
+        "diag": {
+          "raw_triggers": 23,
+          "post_ml": 23,
+          "post_committee": 15
+        }
+      },
+      "n_candidates_post_committee": 145,
+      "verdict": "NO-GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": true
+    },
+    "S2_ML15_DIR_ONLY": {
+      "is_standalone": {
+        "n": 54,
+        "trades_per_day": 0.18084772370486657,
+        "wr_pct": 48.148148148148145,
+        "pf": 1.0370977947947797,
+        "pf_ex_top1": 0.9926659776083283,
+        "sum_r": 1.2436477106485506,
+        "avg_r": 0.023030513160158344,
+        "max_dd_r": 8.285657435574816,
+        "sharpe_per_trade": 0.01773297026730483,
+        "dsr": 4.682205386069745e-09,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.32400062894948156,
+          0.36615368475512505
+        ]
+      },
+      "oos_standalone": {
+        "n": 34,
+        "trades_per_day": 0.2753268663011388,
+        "wr_pct": 55.88235294117647,
+        "pf": 1.4396234094350993,
+        "pf_ex_top1": 1.358734092393409,
+        "sum_r": 7.976362760504872,
+        "avg_r": 0.23459890472073153,
+        "max_dd_r": 4.681262347608253,
+        "sharpe_per_trade": 0.17852936377332448,
+        "dsr": 0.000560905751902581,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.20151957140189672,
+          0.6556939271622907
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 11,
+        "trades_per_day": 0.08907633909742725,
+        "wr_pct": 72.72727272727273,
+        "pf": 2.863495286625568,
+        "pf_ex_top1": 2.460486950798913,
+        "sum_r": 6.772597374298774,
+        "avg_r": 0.6156906703907977,
+        "max_dd_r": 1.2359691396962535,
+        "sharpe_per_trade": 0.5084843469640185,
+        "dsr": 0.0010635701757731315,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.10659654195429076,
+          1.236751086438756
+        ]
+      },
+      "diagnostic_4_5d": {
+        "n": 5,
+        "trades_per_day": 0.5587892898719442,
+        "wr_pct": 20.0,
+        "pf": 0.3135581070330129,
+        "pf_ex_top1": 0.0,
+        "sum_r": -3.2129280651499177,
+        "avg_r": -0.6425856130299835,
+        "max_dd_r": 3.538379142450113,
+        "sharpe_per_trade": -0.5444416333404634,
+        "dsr": 1.7374904926665848e-05,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 174,
+          "post_ml": 127,
+          "post_committee": 60
+        },
+        "oos": {
+          "raw_triggers": 109,
+          "post_ml": 76,
+          "post_committee": 42
+        },
+        "diag": {
+          "raw_triggers": 23,
+          "post_ml": 13,
+          "post_committee": 9
+        }
+      },
+      "n_candidates_post_committee": 102,
+      "verdict": "GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": false
+    },
+    "S3_ML15_THR38": {
+      "is_standalone": {
+        "n": 54,
+        "trades_per_day": 0.18084772370486657,
+        "wr_pct": 48.148148148148145,
+        "pf": 1.0370977947947797,
+        "pf_ex_top1": 0.9926659776083283,
+        "sum_r": 1.2436477106485506,
+        "avg_r": 0.023030513160158344,
+        "max_dd_r": 8.285657435574816,
+        "sharpe_per_trade": 0.01773297026730483,
+        "dsr": 4.682205386069745e-09,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.32400062894948156,
+          0.36615368475512505
+        ]
+      },
+      "oos_standalone": {
+        "n": 34,
+        "trades_per_day": 0.2753268663011388,
+        "wr_pct": 55.88235294117647,
+        "pf": 1.4396234094350993,
+        "pf_ex_top1": 1.358734092393409,
+        "sum_r": 7.976362760504872,
+        "avg_r": 0.23459890472073153,
+        "max_dd_r": 4.681262347608253,
+        "sharpe_per_trade": 0.17852936377332448,
+        "dsr": 0.000560905751902581,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.20151957140189672,
+          0.6556939271622907
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 11,
+        "trades_per_day": 0.08907633909742725,
+        "wr_pct": 72.72727272727273,
+        "pf": 2.863495286625568,
+        "pf_ex_top1": 2.460486950798913,
+        "sum_r": 6.772597374298774,
+        "avg_r": 0.6156906703907977,
+        "max_dd_r": 1.2359691396962535,
+        "sharpe_per_trade": 0.5084843469640185,
+        "dsr": 0.0010635701757731315,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.10659654195429076,
+          1.236751086438756
+        ]
+      },
+      "diagnostic_4_5d": {
+        "n": 5,
+        "trades_per_day": 0.5587892898719442,
+        "wr_pct": 20.0,
+        "pf": 0.3135581070330129,
+        "pf_ex_top1": 0.0,
+        "sum_r": -3.2129280651499177,
+        "avg_r": -0.6425856130299835,
+        "max_dd_r": 3.538379142450113,
+        "sharpe_per_trade": -0.5444416333404634,
+        "dsr": 1.7374904926665848e-05,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 174,
+          "post_ml": 127,
+          "post_committee": 60
+        },
+        "oos": {
+          "raw_triggers": 109,
+          "post_ml": 76,
+          "post_committee": 42
+        },
+        "diag": {
+          "raw_triggers": 23,
+          "post_ml": 13,
+          "post_committee": 9
+        }
+      },
+      "n_candidates_post_committee": 102,
+      "verdict": "GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": false
+    },
+    "S4_SQZ1B_NO_ML15": {
+      "is_standalone": {
+        "n": 88,
+        "trades_per_day": 0.29471480900052327,
+        "wr_pct": 38.63636363636363,
+        "pf": 0.7073984423653538,
+        "pf_ex_top1": 0.6836292163216777,
+        "sum_r": -18.59277508088346,
+        "avg_r": -0.21128153501003932,
+        "max_dd_r": 18.768222915156223,
+        "sharpe_per_trade": -0.1690712382217915,
+        "dsr": 6.34115406507174e-14,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.4773099132845521,
+          0.04914555300849267
+        ]
+      },
+      "oos_standalone": {
+        "n": 48,
+        "trades_per_day": 0.38869675242513707,
+        "wr_pct": 56.25,
+        "pf": 1.520301281265706,
+        "pf_ex_top1": 1.4621026273945747,
+        "sum_r": 13.224272174328007,
+        "avg_r": 0.27550567029850015,
+        "max_dd_r": 5.874782114608912,
+        "sharpe_per_trade": 0.20797310007905184,
+        "dsr": 0.000874969055036777,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.06313265407829786,
+          0.6546370562217709
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 20,
+        "trades_per_day": 0.16195698017714044,
+        "wr_pct": 65.0,
+        "pf": 2.0571473631409245,
+        "pf_ex_top1": 1.8850799975466475,
+        "sum_r": 9.087969159277453,
+        "avg_r": 0.4543984579638726,
+        "max_dd_r": 2.4429817600321027,
+        "sharpe_per_trade": 0.35314536422327186,
+        "dsr": 0.005185525462212157,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.15886499194393705,
+          0.9888640157013926
+        ]
+      },
+      "diagnostic_4_5d": {
+        "n": 9,
+        "trades_per_day": 1.0058207217694994,
+        "wr_pct": 33.33333333333333,
+        "pf": 0.6289792250926071,
+        "pf_ex_top1": 0.4181741630656869,
+        "sum_r": -2.603436660479345,
+        "avg_r": -0.28927074005326053,
+        "max_dd_r": 5.874782114608912,
+        "sharpe_per_trade": -0.21903811685582417,
+        "dsr": 0.028494948249553138,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 202,
+          "post_ml": 202,
+          "post_committee": 100
+        },
+        "oos": {
+          "raw_triggers": 120,
+          "post_ml": 120,
+          "post_committee": 68
+        },
+        "diag": {
+          "raw_triggers": 26,
+          "post_ml": 26,
+          "post_committee": 18
+        }
+      },
+      "n_candidates_post_committee": 168,
+      "verdict": "NO-GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": true
+    },
+    "S5_SQZ2B_RELAX_VOL_NATR": {
+      "is_standalone": {
+        "n": 123,
+        "trades_per_day": 0.4119309262166405,
+        "wr_pct": 39.02439024390244,
+        "pf": 0.7072478350685283,
+        "pf_ex_top1": 0.6908482368708786,
+        "sum_r": -26.961840205429453,
+        "avg_r": -0.21920195288967034,
+        "max_dd_r": 28.284631232671,
+        "sharpe_per_trade": -0.17113894177366643,
+        "dsr": 2.5925858312587576e-14,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.43348963022592973,
+          0.004403664883100346
+        ]
+      },
+      "oos_standalone": {
+        "n": 60,
+        "trades_per_day": 0.4858709405314214,
+        "wr_pct": 51.66666666666667,
+        "pf": 1.2177042343534836,
+        "pf_ex_top1": 1.1767006771101656,
+        "sum_r": 7.821461067793941,
+        "avg_r": 0.13035768446323234,
+        "max_dd_r": 5.87478211460891,
+        "sharpe_per_trade": 0.097512172373417,
+        "dsr": 0.00041257722667669046,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.21997011887200452,
+          0.44804309432789224
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 28,
+        "trades_per_day": 0.22673977224799663,
+        "wr_pct": 60.71428571428571,
+        "pf": 1.6248251003118712,
+        "pf_ex_top1": 1.5202635686762922,
+        "sum_r": 8.838208833988022,
+        "avg_r": 0.3156503154995722,
+        "max_dd_r": 4.0505747676481825,
+        "sharpe_per_trade": 0.23801034912915536,
+        "dsr": 0.001706658487102272,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.159180303481431,
+          0.7694022581188585
+        ]
+      },
+      "diagnostic_4_5d": {
+        "n": 9,
+        "trades_per_day": 1.0058207217694994,
+        "wr_pct": 33.33333333333333,
+        "pf": 0.6010404255467418,
+        "pf_ex_top1": 0.3918862843819779,
+        "sum_r": -2.7994820032385057,
+        "avg_r": -0.3110535559153895,
+        "max_dd_r": 5.874782114608912,
+        "sharpe_per_trade": -0.24145208592816803,
+        "dsr": 0.05867009926845391,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 349,
+          "post_ml": 349,
+          "post_committee": 153
+        },
+        "oos": {
+          "raw_triggers": 173,
+          "post_ml": 173,
+          "post_committee": 85
+        },
+        "diag": {
+          "raw_triggers": 30,
+          "post_ml": 30,
+          "post_committee": 18
+        }
+      },
+      "n_candidates_post_committee": 238,
+      "verdict": "NO-GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": true
+    },
+    "S6_MOM20_H1_NO_ML15": {
+      "is_standalone": {
+        "n": 405,
+        "trades_per_day": 1.3563579277864992,
+        "wr_pct": 34.074074074074076,
+        "pf": 0.5668953140009096,
+        "pf_ex_top1": 0.5622944816972877,
+        "sum_r": -144.5151880306018,
+        "avg_r": -0.356827624766918,
+        "max_dd_r": 144.51518803060185,
+        "sharpe_per_trade": -0.28347182536773136,
+        "dsr": 6.1798220001599634e-27,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.4777650830371846,
+          -0.2348672439197565
+        ]
+      },
+      "oos_standalone": {
+        "n": 183,
+        "trades_per_day": 1.4819063686208351,
+        "wr_pct": 36.6120218579235,
+        "pf": 0.6061911301317582,
+        "pf_ex_top1": 0.5965019182504109,
+        "sum_r": -60.58128512070216,
+        "avg_r": -0.3310452738836184,
+        "max_dd_r": 60.58128512070218,
+        "sharpe_per_trade": -0.24942742431559556,
+        "dsr": 7.529524920191533e-12,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.5299676721567242,
+          -0.1392677716630724
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 88,
+        "trades_per_day": 0.712610712779418,
+        "wr_pct": 45.45454545454545,
+        "pf": 0.8365909082044293,
+        "pf_ex_top1": 0.8137153583387426,
+        "sum_r": -10.566581264096964,
+        "avg_r": -0.12007478709201096,
+        "max_dd_r": 17.295704247949303,
+        "sharpe_per_trade": -0.08802152786152369,
+        "dsr": 1.9364742715914894e-06,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.40608295632162245,
+          0.18164091090241186
+        ]
+      },
+      "diagnostic_4_5d": {
+        "n": 13,
+        "trades_per_day": 1.452852153667055,
+        "wr_pct": 46.15384615384615,
+        "pf": 0.9972263788118271,
+        "pf_ex_top1": 0.8241468244290828,
+        "sum_r": -0.02388596651789099,
+        "avg_r": -0.0018373820398377683,
+        "max_dd_r": 5.9320966734208636,
+        "sharpe_per_trade": -0.0013276291944926042,
+        "dsr": 0.1527022018129655,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.6479984748308075,
+          0.6646882800134476
+        ]
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 1528,
+          "post_ml": 1528,
+          "post_committee": 556
+        },
+        "oos": {
+          "raw_triggers": 738,
+          "post_ml": 738,
+          "post_committee": 249
+        },
+        "diag": {
+          "raw_triggers": 47,
+          "post_ml": 47,
+          "post_committee": 21
+        }
+      },
+      "n_candidates_post_committee": 805,
+      "verdict": "NO-GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": true
+    },
+    "S7_META_LABEL_SQZ": {
+      "is_standalone": {
+        "n": 32,
+        "trades_per_day": 0.10716902145473574,
+        "wr_pct": 53.125,
+        "pf": 1.2516006809856615,
+        "pf_ex_top1": 1.1697727133746312,
+        "sum_r": 4.579872663883975,
+        "avg_r": 0.14312102074637423,
+        "max_dd_r": 7.162741664925518,
+        "sharpe_per_trade": 0.10863755648728303,
+        "dsr": 5.144765504544872e-08,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.3174031224521263,
+          0.5921253848749395
+        ]
+      },
+      "oos_standalone": {
+        "n": 13,
+        "trades_per_day": 0.1052720371151413,
+        "wr_pct": 61.53846153846154,
+        "pf": 1.8943317717155281,
+        "pf_ex_top1": 1.6503990076402602,
+        "sum_r": 5.418294488767469,
+        "avg_r": 0.41679188375134374,
+        "max_dd_r": 3.622121521094412,
+        "sharpe_per_trade": 0.31095372365981344,
+        "dsr": 0.0007547221556634062,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": [
+          -0.2092041074120079,
+          1.03879888629507
+        ]
+      },
+      "oos_with_dir_lock": {
+        "n": 8,
+        "trades_per_day": 0.06478279207085619,
+        "wr_pct": 62.5,
+        "pf": 1.9410820371324378,
+        "pf_ex_top1": 1.5375391023978744,
+        "sum_r": 3.4464487026433774,
+        "avg_r": 0.4308060878304222,
+        "max_dd_r": 2.41048796072348,
+        "sharpe_per_trade": 0.31490854382929556,
+        "dsr": 0.0012100314011625102,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "diagnostic_4_5d": {
+        "n": 2,
+        "trades_per_day": 0.22351571594877767,
+        "wr_pct": 50.0,
+        "pf": 1.2388883596851965,
+        "pf_ex_top1": 0.0,
+        "sum_r": 0.28299454996829154,
+        "avg_r": 0.14149727498414577,
+        "max_dd_r": 1.184630972983437,
+        "sharpe_per_trade": 0.07544796878736945,
+        "dsr": 0.18486151371679865,
+        "dsr_passed_95pct": false,
+        "bootstrap_ci95_avg_r": null
+      },
+      "funnel": {
+        "is": {
+          "raw_triggers": 174,
+          "post_ml": 174,
+          "post_committee": 85
+        },
+        "oos": {
+          "raw_triggers": 109,
+          "post_ml": 109,
+          "post_committee": 60
+        },
+        "diag": {
+          "raw_triggers": 23,
+          "post_ml": 23,
+          "post_committee": 15
+        }
+      },
+      "n_candidates_post_committee": 48,
+      "meta_labeler": {
+        "source": "S1_NO_ML15",
+        "train_n": 76,
+        "status": "OK",
+        "train_win_rate": 0.3815789473684211,
+        "n_candidates": 145,
+        "n_pass": 48
+      },
+      "verdict": "NO-GO",
+      "verdict_with_dir_lock": "NO-GO",
+      "verdict_parity": true
+    }
+  }
+}

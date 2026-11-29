@@ -41,7 +41,7 @@ except Exception as exc:  # noqa: BLE001
 
 DB_PATH = os.path.join(ROOT, "datasets", "microstructure.db")
 CACHE_DB = os.path.join(ROOT, "datasets", "market_cache.db")
-BASE_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+BASE_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT"]
 SYMBOLS = list(BASE_SYMBOLS)
 DEFAULT_GP_TOP_N = 6
 MAX_ACTIVE_SYMBOLS = 16
@@ -469,7 +469,7 @@ def status():
         for r in conn.execute("SELECT kind, symbol, COUNT(*) FROM binance_series GROUP BY kind, symbol ORDER BY kind, symbol"):
             print("   binance", r)
         print("Saturação tick_agg 24h (saturados / minutos):")
-        for sym in ("BTCUSDT", "ETHUSDT", "SOLUSDT"):
+        for sym in BASE_SYMBOLS:
             total, sat = conn.execute(
                 "SELECT COUNT(*), SUM(CASE WHEN saturated=1 THEN 1 ELSE 0 END) FROM tick_agg "
                 "WHERE symbol=? AND minute_ms >= ?",

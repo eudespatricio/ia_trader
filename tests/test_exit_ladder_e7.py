@@ -336,7 +336,7 @@ def test_profiles_single_source_and_ordering():
     sc, dt, gp = (STRATEGY_PROFILES[k] for k in ("SCALP", "DIRECTIONAL", "GOLDEN_POT"))
     sw4 = STRATEGY_PROFILES["SWING_4H"]
     assert sc.tp3_atr_mult == pytest.approx(2.2) and dt.tp3_atr_mult == 0.0 and gp.tp3_atr_mult == 0.0
-    assert sc.trail_atr_mult < dt.trail_atr_mult < gp.trail_atr_mult < sw4.trail_atr_mult
+    assert sc.trail_atr_mult < dt.trail_atr_mult <= gp.trail_atr_mult < sw4.trail_atr_mult
     assert sc.tp1_atr_mult < sc.tp2_atr_mult < sc.tp3_atr_mult and sc.min_committee_confidence == 0.70
     for p in (dt, gp):
         assert p.tp1_atr_mult < p.tp2_atr_mult and p.tp3_atr_mult == 0.0 and p.min_committee_confidence == 0.70

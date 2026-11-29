@@ -4,6 +4,26 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.18] - 2026-11-29 - Patch S7: Promoções Validadas OOS (SCALP M3_SUBSET, ML 1h 8 Majors Platt, SWING_4H Meta-Sizer Ativo & GP G4 + Trail 1.2x)
+
+### Added
+- **Suíte TDD Independente (`tests/test_patch_s7_promotions.py`, `14` testes via `flash` em janela limpa):** Contratos comportamentais cobrindo `SCALP_SYMBOLS` (`M3_SUBSET`), `corr_cap` por estratégia em `SCALP` e `SWING_4H`, `ML_1H_TRAINING_SYMBOLS` (8 majors) + retreino conjunto `lgbm`/`rf`, refresh periódico 4h de `XRP/AAVE` e pré-retreino 8M (`_refresh_training_majors_1h`), `Swing4HMetaSizer` 8 majors com invariância zero-lookahead e escalonamento real de `margin`/`notional` em modo `active` (`risk_per_trade_pct=0.01`), e defaults `GOLDEN_POT` (`enforce_gp_btc_macro=False`, `trail_atr_mult=1.2`) + switches de rollback.
+- **Relatórios OOS de Gate (`datasets/reports/gate_20261129_scalp_m3_s2_oos.json`, `datasets/reports/gate_20261129_swing4h_meta_oos.json`):** Validação zero-leakage com `corr_cap`, MaxDD%, PBO (CSCV-10) e DSR antes de cada promoção.
+
+### Changed
+- **P0/P1 #1 — `SCALP 15m` Expandido para `M3_SUBSET` (`scripts/run_paper_simulation.py`, `scripts/microstructure_collector.py`):** Definido `SCALP_SYMBOLS = ("ETHUSDT", "SOLUSDT", "BTCUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT")` (excluindo `AAVEUSDT`/`XRPUSDT`), mantido `SCALP_ML15_MIN_PROB = 0.45` (`S0_PROD` superou `S2_DIR_ONLY` em IS `PF 1.29 vs 1.04`, OOS `PF 2.86 vs 1.69`, `MaxDD 2.38% vs 5.71%`, `Sharpe +3.54 vs +3.02`, `DSR 0.849 vs 0.730`, mantendo modelos 15m 3M), adicionada trava direcional `MAX_SAME_DIR_MAJORS = 2` via `_count_open_same_dir_majors(..., strategy_type="SCALP")` e expandido `BASE_SYMBOLS` do `microstructure_collector.py` para cobertura L2 nativa dos 6 pares (`6 + 6 GP = 12 <= 16`).
+- **P0/P1 #2 — `ML 1h v1 (Platt)` Retreinado nas 8 Majors (`learning_tracker.py`, `scripts/run_paper_simulation.py`, `models/*.joblib`):** Exportado `ML_1H_TRAINING_SYMBOLS` (8 majors) como padrão em `ModelEvolutionManager.run_retraining_cycle`, arquivados os campeões anteriores em `models/archive/lgbm_model_v1_20261129T132059Z.joblib` e `models/archive/rf_model_v1_20261129T132254Z.joblib`, promovidos novos `lgbm_model_v1.joblib` (`ECE 0.009683 -> 0.005874`, sinais emitidos `41.69% -> 45.28%`, `n=289.144`) e `rf_model_v1.joblib` (`ECE 0.009282 -> 0.005002`, sinais emitidos `42.86% -> 44.99%`), sincronizado o check diário 24h (`_run_daily_ml_retrain_models`) para retreinar `lgbm` e `rf` sem falha silenciosa e adicionado refresh `1h` (`_refresh_training_majors_1h` pré-retreino + throttle 4h `_maybe_refresh_non_scalp_training_majors_1h` para `XRPUSDT`/`AAVEUSDT`).
+- **P0/P1 #3 — `Swing4HMetaSizer` 8 Majors Promovido para `active` + `corr_cap=2` (`data/swing_4h_meta_sizer.py`, `smart_trade.py`, `scripts/run_paper_simulation.py`):** Exportado `TRAINING_SYMBOLS` (8 majors, `train_n=1.516`) mantendo execução `SWING_4H` estritamente em `BASE_3` (`BTC/ETH/SOL` — expansão de execução para 8 majors foi `NO-GO` por MaxDD `17–32%` e `PF 0.93` em 1y), promovido modo padrão para `"active"` (com rollback imediato via `simulation_settings.swing_4h_meta_sizing_mode="shadow"`), adicionada trava `MAX_SAME_DIR_MAJORS = 2` (OOS `PF 1.706–1.783`, `MaxDD <= 8.99%`, `PBO 0.083–0.103`), alinhado fetch 4h de breadth para 8 majors e descarregado `score_entry` via `asyncio.to_thread`.
+- **P0/P1 #4 — `GOLDEN_POT 5m` `G4_NO_MACRO_BTC` + `trail=1.2x` (`smart_trade.py`, `scripts/run_paper_simulation.py`):** `enforce_gp_btc_macro` alterado para `False` por padrão (mantendo `True` como switch de rollback; `G4` `GO` em 242 altcoins: IS `PF 1.218`, OOS `PF 1.2705`, `ex1 1.2127`) e `STRATEGY_PROFILES["GOLDEN_POT"].trail_atr_mult` ajustado `1.5 -> 1.2` (`PF 1.298 -> 1.304`, `sumR +7.29 -> +7.44`, `MaxDD 4.48R -> 4.44R`, preservando split `40/30/30` e `tp3=0.0`).
+
+### Fixed
+- **P0 em `PaperTradingEngine.execute_swing_4h_signal` (`smart_trade.py`, `scripts/run_paper_simulation.py`):** Adicionado e repassado `risk_scale_mult: float = 1.0` até `_open_ladder_position`, corrigindo no-op silencioso no dimensionamento real de margem/notional em modo `"active"` com `risk_per_trade_pct=0.01` (detectado na revisão cruzada imparcial).
+
+### Verified
+- Revisão cruzada imparcial (`pro`, janela limpa): **`VERDICT: APPROVE`** (`0×P0/P1/P2`). Suíte não-UI: **`1040 passed, 1 skipped, 6 xfailed`** (`tests/test_patch_s7_promotions.py`: `14 passed`); E2E smoke RO em `datasets/market_cache.db`: **`E2E_SMOKE_OK`**.
+
+---
+
 ## [1.0.17] - 2026-11-27 - Patch S6 (Onda 4): Solidificação Operacional, Árbitro Gemini Interactions API & Estratégias Paralelas com Cooldown Independente
 
 ### Added

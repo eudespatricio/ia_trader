@@ -429,10 +429,10 @@ def test_gp_excludes_base_and_tradfi_without_consuming_slots(tmp_path, monkeypat
 
 
 def test_gp_dedups_mixed_case(tmp_path, monkeypatch):
-    rows = [("dogeusdt", 900), ("DOGEUSDT", 800), ("DogeUSDT", 700), ("LINKUSDT", 600), ("linkusdt", 500)]
+    rows = [("pepeusdt", 900), ("PEPEUSDT", 800), ("PepeUSDT", 700), ("ARBUSDT", 600), ("arbusdt", 500)]
     monkeypatch.setattr(mc, "CACHE_DB", make_cache(tmp_path / "c.db", rows))
     out = mc.get_active_golden_pot_symbols(top_n=6)
-    assert [s.upper() for s in out] == ["DOGEUSDT", "LINKUSDT"]
+    assert [s.upper() for s in out] == ["PEPEUSDT", "ARBUSDT"]
     assert len(set(out)) == 2
 
 

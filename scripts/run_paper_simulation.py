@@ -36,7 +36,7 @@ if "sklearn.utils.parallel" not in _pw:
 warnings.filterwarnings("ignore", message=r".*sklearn\.utils\.parallel.*", category=UserWarning)
 from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
@@ -133,7 +133,8 @@ GP_CLIMAX_RSI_OVERSOLD = 25.0           # bloqueia SELL se RSI < 25.0
 GP_CLIMAX_RSI_OVERBOUGHT = 75.0         # bloqueia BUY se RSI > 75.0
 GP_MAX_LEVERAGE = 2.0                   # teto de alavancagem 2x para altcoins voláteis 5m
 GP_ADAPTIVE_SL_MARGIN = 1.15            # multiplicador sobre a maior amplitude das últimas 3 velas
-# --- SCALP via comitê (15m Momentum + Setup Fallback): Majors BTC/ETH/SOL (Migrado na S2) ---
+# --- SCALP via comitê (15m Squeeze + ML15m): M3_SUBSET validado OOS (exclui AAVE/XRP no standalone) ---
+SCALP_SYMBOLS: Tuple[str, ...] = ("ETHUSDT", "SOLUSDT", "BTCUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT")
 SCALP_TIMEFRAME = "15m"
 SCALP_BAR_MS = SCALP_BAR_MS         # duração da vela 15m
 SCALP_STALE_BAR_MAX_AGE_MS = 180_000 # descarta sinal se vela 15m fechou há > 3min (proporcional ao timeframe)
@@ -158,6 +159,7 @@ SWING_4H_CANDLE_LIMIT = 1000
 SWING_4H_MIN_CLOSED_4H = 205
 SWING_4H_STALE_BAR_MAX_AGE_MS = 900_000
 SWING_4H_MAX_LEVERAGE = 2.0
+TRAINING_MAJORS_REFRESH_INTERVAL_S = 14400.0  # refresh periódico (4h) de candles 1h p/ majors fora do SCALP (XRP/AAVE)
 # --- PATCH S4.2 (v1.0.7): Blindagem Multi-Estratégia & SCALP Squeeze+ML15m Universal ---
 MAX_SAME_DIR_MAJORS = 2               # trava de correlação direcional nos majors (BTC/ETH/SOL)
 GP_BTC_MACRO_MAX_COUNTER_DIST = 0.015 # bloqueia GP contra tendência macro do BTC (> ±1.5% SMA200 1h)
@@ -332,6 +334,7 @@ class PaperTradingDaemon:
         enforce_gp_btc_macro: Optional[bool] = None,
         directional_maker_entry: Optional[bool] = None,
         enable_realtime_monitor: bool = True,
+        swing_4h_meta_mode: Optional[str] = None,
     ):
         self.poll_interval = poll_interval_seconds
         self.engine = engine or PaperTradingEngine()
@@ -378,13 +381,19 @@ class PaperTradingDaemon:
             min_persist_interval_s=300.0,
         )
         self._last_ml_retrain_check_s: float = self._load_last_ml_retrain_check_s()
+        self._last_training_majors_refresh_s: float = 0.0
         self.enable_live_context_enrichment: bool = not is_fake_loader
         micro_db = getattr(self.tape_agent, "db_path", MICROSTRUCTURE_DB)
         self.context_enricher = LiveContextEnricher(cache_db_path=self.engine.db_path, micro_db_path=micro_db)
-        self.swing_4h_meta_sizer = Swing4HMetaSizer(cache_db_path=self.engine.db_path, mode="shadow")
+        eff_swing_4h_meta_mode = (
+            ("shadow" if is_fake_loader else "active")
+            if swing_4h_meta_mode is None
+            else str(swing_4h_meta_mode).lower()
+        )
+        self.swing_4h_meta_sizer = Swing4HMetaSizer(cache_db_path=self.engine.db_path, mode=eff_swing_4h_meta_mode)
         self.require_strict_tape_majors: bool = (not is_fake_loader) if require_strict_tape_majors is None else bool(require_strict_tape_majors)
         self.use_scalp_squeeze_ml15: bool = (not is_fake_loader) if use_scalp_squeeze_ml15 is None else bool(use_scalp_squeeze_ml15)
-        self.enforce_gp_btc_macro: bool = (not is_fake_loader) if enforce_gp_btc_macro is None else bool(enforce_gp_btc_macro)
+        self.enforce_gp_btc_macro: bool = False if enforce_gp_btc_macro is None else bool(enforce_gp_btc_macro)
         self.directional_maker_entry: bool = (not is_fake_loader) if directional_maker_entry is None else bool(directional_maker_entry)
         self.enable_realtime_monitor: bool = bool(enable_realtime_monitor)
         self.rt_tracker = RealtimePriceTracker()
@@ -392,8 +401,9 @@ class PaperTradingDaemon:
         self._scalp_ml15_signature: Tuple[Tuple[str, int, int], ...] = self._current_scalp_ml15_signature()
         self._scalp_ml15_models: List[Dict[str, Any]] = self._load_scalp_ml15_models()
 
-        # Pares fixos monitorados continuamente
+        # Pares fixos monitorados continuamente (DIRECTIONAL/SWING_4H em Core 3; SCALP em M3_SUBSET)
         self.core_symbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+        self.scalp_symbols: List[str] = list(SCALP_SYMBOLS)
 
     @staticmethod
     def _scalp_ml15_paths() -> List[str]:
@@ -575,14 +585,20 @@ class PaperTradingDaemon:
             return "SELL", f"Scalp Squeeze KC SELL 15m: NATR {natr_bps:.0f}bps | VolZ {vz:+.1f} | H1_SMA200 {h1_d:+.2%}"
         return None
 
-    def _count_open_same_dir_majors(self, direction: str) -> int:
-        """Conta posições DIRECTIONAL abertas nos majors na mesma direção (trava de correlação S4.2)."""
+    def _count_open_same_dir_majors(
+        self,
+        direction: str,
+        strategy_type: str = "DIRECTIONAL",
+        symbols: Optional[Sequence[str]] = None,
+    ) -> int:
+        """Conta posições abertas na mesma direção e estratégia dentro do conjunto de símbolos (trava de correlação)."""
         target_side = "LONG" if direction == "BUY" else "SHORT"
+        sym_set = set(symbols) if symbols is not None else set(self.core_symbols)
         return sum(
             1 for p in self.engine.positions.values()
             if p.status == "OPEN"
-            and p.symbol in self.core_symbols
-            and p.strategy_type == "DIRECTIONAL"
+            and p.symbol in sym_set
+            and p.strategy_type == strategy_type
             and p.side == target_side
         )
 
@@ -1484,7 +1500,7 @@ class PaperTradingDaemon:
         (nenhuma constante); alavancagem via decide_leverage; cooldown e 1 entrada/vela. Cota: máx scalps/dia.
         """
         SCN = "SCALP"
-        scalp_syms = ["ETHUSDT", "SOLUSDT", "BTCUSDT"]
+        scalp_syms = list(self.scalp_symbols)
         now_ts = int(time.time() * 1000)
         nom = self._nominal_bar(now_ts, SCALP_BAR_MS)
         if self._breaker_short_circuit("SCALP", SCN, scalp_syms, nom):
@@ -1625,6 +1641,10 @@ class PaperTradingDaemon:
 
                 if not direction:
                     self._fr(SCN, sym, ts, "no_trigger")
+                    continue
+                if self._count_open_same_dir_majors(direction, strategy_type="SCALP", symbols=scalp_syms) >= MAX_SAME_DIR_MAJORS:
+                    logger.info(f"[{sym}] Scalp bloqueado por trava de correlação ({MAX_SAME_DIR_MAJORS} SCALP {direction} já abertos).")
+                    self._fr(SCN, sym, ts, "gate_blocked")
                     continue
                 self._fi(SCN, sym, ts, "candidate")
 
@@ -1899,6 +1919,10 @@ class PaperTradingDaemon:
                     continue
 
                 direction, why, metrics = trig
+                if self._count_open_same_dir_majors(direction, strategy_type="SWING_4H", symbols=self.core_symbols) >= MAX_SAME_DIR_MAJORS:
+                    logger.info(f"[{sym}] SWING_4H bloqueado por trava de correlação ({MAX_SAME_DIR_MAJORS} SWING_4H {direction} já abertos).")
+                    self._fr(S4N, sym, ts, "gate_blocked")
+                    continue
                 close = float(metrics["close"])
                 atr = float(metrics["atr_14"])
                 sgn = 1.0 if direction == "BUY" else -1.0
@@ -1920,24 +1944,37 @@ class PaperTradingDaemon:
                 sl_dist = abs(close - sl_price)
                 sl_dist_pct = (sl_dist / close) if close > 0 else 0.02
                 sim_settings = self.engine.get_simulation_settings() if hasattr(self.engine, "get_simulation_settings") else {}
-                raw_meta_mode = str((sim_settings or {}).get("swing_4h_meta_sizing_mode", "shadow") or "shadow").lower()
-                meta_mode = raw_meta_mode if raw_meta_mode in ("shadow", "active") else "shadow"
+                default_meta_mode = getattr(self.swing_4h_meta_sizer, "mode", "active")
+                raw_meta_mode = str((sim_settings or {}).get("swing_4h_meta_sizing_mode") or default_meta_mode).lower()
+                meta_mode = raw_meta_mode if raw_meta_mode in ("shadow", "active") else default_meta_mode
                 meta_ctx: Dict[str, Any] = {}
                 if self.enable_live_context_enrichment and getattr(self, "context_enricher", None) is not None:
                     try:
                         meta_ctx = self.context_enricher.enrich(sym, {}, None, ts + SWING_4H_BAR_MS) or {}
                     except Exception as exc:  # noqa: BLE001
                         logger.debug(f"[{sym}] Aviso ao enriquecer contexto meta SWING_4H: {exc}")
-                for _s in self.core_symbols:
+                breadth_syms = list(
+                    dict.fromkeys(
+                        list(self.core_symbols)
+                        + list(getattr(self.swing_4h_meta_sizer, "train_symbols", ()))
+                    )
+                )
+                for _s in breadth_syms:
                     if fetched_4h.get(_s) is None:
                         try:
                             _s_df = await _fetch_4h(_s)
-                            if _s_df is not None:
+                            if _s_df is not None and not _s_df.empty:
                                 fetched_4h[_s] = _s_df
                         except Exception as exc:  # noqa: BLE001
                             logger.debug(f"[{_s}] Aviso ao buscar 4h para contexto meta SWING_4H: {exc}")
-                meta_res = self.swing_4h_meta_sizer.score_entry(
-                    sym, direction, fetched_4h, meta_ctx, ts + SWING_4H_BAR_MS, mode_override=meta_mode
+                meta_res = await asyncio.to_thread(
+                    self.swing_4h_meta_sizer.score_entry,
+                    sym,
+                    direction,
+                    fetched_4h,
+                    meta_ctx,
+                    ts + SWING_4H_BAR_MS,
+                    mode_override=meta_mode,
                 )
                 risk_scale = float(meta_res.get("applied_mult", 1.0))
                 tmp_sig = TradeSignal(
@@ -1982,7 +2019,7 @@ class PaperTradingDaemon:
                 self._fi(S4N, sym, ts, "risk_ok")
                 self._fi(S4N, sym, ts, "gate_passed")
                 pos = self.engine.execute_swing_4h_signal(
-                    sig, current_price=close, timestamp=ts, leverage=lev
+                    sig, current_price=close, timestamp=ts, leverage=lev, risk_scale_mult=risk_scale,
                 )
                 self.swing_4h_meta_sizer.record_telemetry(
                     ts, sym, direction, meta_res, position_id=pos.position_id if pos else None
@@ -2000,6 +2037,70 @@ class PaperTradingDaemon:
             except Exception as e:
                 self._fr(S4N, sym, bar_ref, "other")
                 logger.warning(f"Aviso ao avaliar SWING_4H para {sym}: {e}")
+
+    TRAINING_MAJORS_REFRESH_INTERVAL_S = TRAINING_MAJORS_REFRESH_INTERVAL_S
+
+    async def _refresh_training_majors_1h(
+        self,
+        symbols: Optional[Sequence[str]] = None,
+        limit: int = 200,
+    ) -> Dict[str, int]:
+        """Atualiza candles 1h em market_cache.db para os majors de treino ML/Meta-Sizer (8M), com fallback Bitget."""
+        from learning_tracker import ML_1H_TRAINING_SYMBOLS
+
+        target_symbols = list(ML_1H_TRAINING_SYMBOLS) if symbols is None else list(symbols)
+        refreshed: Dict[str, int] = {}
+        for sym in target_symbols:
+            try:
+                df = await self.loader.get_candles(sym, "1h", limit=limit, exchange="binance")
+                if df is None or df.empty:
+                    df = await self.loader.get_candles(sym, "1h", limit=limit, exchange="bitget")
+                refreshed[sym] = int(len(df)) if df is not None and not df.empty else 0
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(f"[TRAINING MAJORS 1H] Falha ao atualizar {sym}: {exc}")
+                refreshed[sym] = 0
+        return refreshed
+
+    async def _maybe_refresh_non_scalp_training_majors_1h(
+        self,
+        now_s: Optional[float] = None,
+        limit: int = 200,
+    ) -> Dict[str, int]:
+        """Atualiza a cada 4h apenas os majors de treino fora do SCALP live (ex.: XRPUSDT, AAVEUSDT)."""
+        from learning_tracker import ML_1H_TRAINING_SYMBOLS
+
+        now = time.time() if now_s is None else float(now_s)
+        if (
+            self._last_training_majors_refresh_s > 0.0
+            and (now - self._last_training_majors_refresh_s) < self.TRAINING_MAJORS_REFRESH_INTERVAL_S
+        ):
+            return {}
+        scalp_set = set(self.scalp_symbols)
+        extras = [s for s in ML_1H_TRAINING_SYMBOLS if s not in scalp_set]
+        self._last_training_majors_refresh_s = now
+        if not extras:
+            return {}
+        return await self._refresh_training_majors_1h(symbols=extras, limit=limit)
+
+    def _run_daily_ml_retrain_models(self, db_path: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
+        """Executa ciclo Champion-Challenger (Platt, 8 Majors) para ambos modelos 1h (lgbm e rf) sem falha silenciosa."""
+        from learning_tracker import ModelEvolutionManager
+
+        mgr = ModelEvolutionManager(
+            db_path=db_path or self.engine.db_path,
+            model_dir=os.path.join(BASE_DIR, "models"),
+        )
+        reports: Dict[str, Dict[str, Any]] = {}
+        for mt in ("lgbm", "rf"):
+            try:
+                rep = mgr.run_retraining_cycle(model_type=mt, calibration_method="platt")
+                reports[mt] = rep
+                detail = rep.get("rationale") or rep.get("reason")
+                logger.info(f"[ML EVOLUTION 24H:{mt}] {rep.get('status')}: {detail}")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(f"[ML EVOLUTION 24H:{mt}] Falha no retreinamento: {exc}")
+                reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
+        return reports
 
     async def run_loop(self, max_cycles: int = 0) -> None:
         """Loop principal do daemon em tempo real."""
@@ -2075,10 +2176,12 @@ class PaperTradingDaemon:
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"Aviso no funnel_flush de ciclo: {e}")
 
-                # 6. Check diário (24h) de evolução Champion-Challenger persistido entre restarts
+                # 6. Refresh 4h de majors de treino fora do SCALP (XRP/AAVE) + check diário (24h) de evolução ML
                 now_s = time.time()
                 last_retrain = getattr(self, "_last_ml_retrain_check_s", 0.0)
                 if max_cycles == 0:
+                    if type(self.loader).__name__ != "FakeLoader":
+                        await self._maybe_refresh_non_scalp_training_majors_1h(now_s=now_s)
                     if last_retrain <= 0.0:
                         lgbm_path = os.path.join(BASE_DIR, "models", "lgbm_model_v1.joblib")
                         init_ts = os.path.getmtime(lgbm_path) if os.path.exists(lgbm_path) else now_s
@@ -2088,12 +2191,10 @@ class PaperTradingDaemon:
                         self._last_ml_retrain_check_s = now_s
                         self._save_last_ml_retrain_check_s(now_s)
                         try:
-                            from learning_tracker import ModelEvolutionManager
-                            mgr = ModelEvolutionManager(db_path=self.engine.db_path)
-                            rep = await asyncio.to_thread(mgr.run_retraining_cycle)
-                            logger.info(f"[ML EVOLUTION 24H] {rep.get('status')}: {rep.get('rationale')}")
+                            await self._refresh_training_majors_1h()
+                            await asyncio.to_thread(self._run_daily_ml_retrain_models)
                         except Exception as e:  # noqa: BLE001
-                            logger.debug(f"Aviso no check diário de ML: {e}")
+                            logger.warning(f"Aviso no check diário de ML: {e}")
 
                 await asyncio.sleep(self.poll_interval)
         except asyncio.CancelledError:

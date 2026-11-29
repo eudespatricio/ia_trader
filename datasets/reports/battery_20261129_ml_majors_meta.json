@@ -1,0 +1,2488 @@
+{
+  "generated_at_utc": "2026-11-29T12:25:20.201786+00:00",
+  "symbols_base3": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "symbols_candidate5": [
+    "XRPUSDT",
+    "NEARUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    "AAVEUSDT"
+  ],
+  "data_ranges": {
+    "BTCUSDT": {
+      "1h_rows": 60587,
+      "1h_end": "2026-11-29",
+      "15m_rows": 40090,
+      "15m_end": "2026-11-29"
+    },
+    "ETHUSDT": {
+      "1h_rows": 60587,
+      "1h_end": "2026-11-29",
+      "15m_rows": 32186,
+      "15m_end": "2026-11-29"
+    },
+    "SOLUSDT": {
+      "1h_rows": 54292,
+      "1h_end": "2026-11-29",
+      "15m_rows": 28126,
+      "15m_end": "2026-11-29"
+    },
+    "XRPUSDT": {
+      "1h_rows": 52827,
+      "1h_end": "2026-11-25",
+      "15m_rows": 40337,
+      "15m_end": "2026-11-25"
+    },
+    "NEARUSDT": {
+      "1h_rows": 52827,
+      "1h_end": "2026-11-25",
+      "15m_rows": 40337,
+      "15m_end": "2026-11-25"
+    },
+    "DOGEUSDT": {
+      "1h_rows": 52827,
+      "1h_end": "2026-11-25",
+      "15m_rows": 40337,
+      "15m_end": "2026-11-25"
+    },
+    "LINKUSDT": {
+      "1h_rows": 52827,
+      "1h_end": "2026-11-25",
+      "15m_rows": 40337,
+      "15m_end": "2026-11-25"
+    },
+    "AAVEUSDT": {
+      "1h_rows": 52827,
+      "1h_end": "2026-11-25",
+      "15m_rows": 40337,
+      "15m_end": "2026-11-25"
+    }
+  },
+  "ml_1h_v1_h5": {
+    "horizon": 5,
+    "tp_mult": 1.2,
+    "sl_mult": 1.2,
+    "n_features": 45,
+    "models": {
+      "TRAIN_BASE3": {
+        "train_rows": 104507,
+        "cal_rows": 19641,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 49698,
+              "logloss": 1.07295,
+              "brier": 0.64934,
+              "auc_ovr": 0.5889,
+              "ece": 0.00743,
+              "dir_acc_45": 51.74,
+              "dir_cov_45": 6.27
+            },
+            "rf": {
+              "n": 49698,
+              "logloss": 1.07545,
+              "brier": 0.65106,
+              "auc_ovr": 0.58555,
+              "ece": 0.01595,
+              "dir_acc_45": 53.47,
+              "dir_cov_45": 8.03
+            },
+            "et": {
+              "n": 49698,
+              "logloss": 1.08173,
+              "brier": 0.65537,
+              "auc_ovr": 0.57707,
+              "ece": 0.0075,
+              "dir_acc_45": 53.02,
+              "dir_cov_45": 8.35
+            },
+            "ens_lgb_rf": {
+              "n": 49698,
+              "logloss": 1.07335,
+              "brier": 0.64963,
+              "auc_ovr": 0.5886,
+              "ece": 0.011,
+              "dir_acc_45": 52.27,
+              "dir_cov_45": 6.46
+            },
+            "ens_3": {
+              "n": 49698,
+              "logloss": 1.07466,
+              "brier": 0.65054,
+              "auc_ovr": 0.58759,
+              "ece": 0.00691,
+              "dir_acc_45": 52.49,
+              "dir_cov_45": 6.56
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 82310,
+              "logloss": 1.0849,
+              "brier": 0.65783,
+              "auc_ovr": 0.57007,
+              "ece": 0.01732,
+              "dir_acc_45": 51.97,
+              "dir_cov_45": 7.25
+            },
+            "rf": {
+              "n": 82310,
+              "logloss": 1.08581,
+              "brier": 0.65845,
+              "auc_ovr": 0.56696,
+              "ece": 0.01745,
+              "dir_acc_45": 52.26,
+              "dir_cov_45": 8.5
+            },
+            "et": {
+              "n": 82310,
+              "logloss": 1.0878,
+              "brier": 0.6597,
+              "auc_ovr": 0.56033,
+              "ece": 0.01265,
+              "dir_acc_45": 51.87,
+              "dir_cov_45": 8.09
+            },
+            "ens_lgb_rf": {
+              "n": 82310,
+              "logloss": 1.08469,
+              "brier": 0.65769,
+              "auc_ovr": 0.56984,
+              "ece": 0.01509,
+              "dir_acc_45": 52.28,
+              "dir_cov_45": 7.15
+            },
+            "ens_3": {
+              "n": 82310,
+              "logloss": 1.08424,
+              "brier": 0.65742,
+              "auc_ovr": 0.56897,
+              "ece": 0.00654,
+              "dir_acc_45": 52.46,
+              "dir_cov_45": 6.7
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 132008,
+              "logloss": 1.0804,
+              "brier": 0.65463,
+              "auc_ovr": 0.57687,
+              "ece": 0.01355,
+              "dir_acc_45": 51.89,
+              "dir_cov_45": 6.88
+            },
+            "rf": {
+              "n": 132008,
+              "logloss": 1.08191,
+              "brier": 0.65566,
+              "auc_ovr": 0.57377,
+              "ece": 0.01676,
+              "dir_acc_45": 52.7,
+              "dir_cov_45": 8.32
+            },
+            "et": {
+              "n": 132008,
+              "logloss": 1.08551,
+              "brier": 0.65807,
+              "auc_ovr": 0.567,
+              "ece": 0.00808,
+              "dir_acc_45": 52.31,
+              "dir_cov_45": 8.19
+            },
+            "ens_lgb_rf": {
+              "n": 132008,
+              "logloss": 1.08042,
+              "brier": 0.65466,
+              "auc_ovr": 0.57661,
+              "ece": 0.01355,
+              "dir_acc_45": 52.27,
+              "dir_cov_45": 6.89
+            },
+            "ens_3": {
+              "n": 132008,
+              "logloss": 1.08064,
+              "brier": 0.65483,
+              "auc_ovr": 0.57589,
+              "ece": 0.0064,
+              "dir_acc_45": 52.47,
+              "dir_cov_45": 6.65
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 16566,
+            "logloss": 1.07043,
+            "brier": 0.64766,
+            "auc_ovr": 0.59181,
+            "ece": 0.01566,
+            "dir_acc_45": 49.78,
+            "dir_cov_45": 6.7
+          },
+          "ETHUSDT": {
+            "n": 16566,
+            "logloss": 1.06763,
+            "brier": 0.64557,
+            "auc_ovr": 0.59905,
+            "ece": 0.00819,
+            "dir_acc_45": 54.35,
+            "dir_cov_45": 5.74
+          },
+          "SOLUSDT": {
+            "n": 16566,
+            "logloss": 1.08198,
+            "brier": 0.65566,
+            "auc_ovr": 0.57512,
+            "ece": 0.01472,
+            "dir_acc_45": 52.97,
+            "dir_cov_45": 6.94
+          },
+          "XRPUSDT": {
+            "n": 16462,
+            "logloss": 1.07692,
+            "brier": 0.65276,
+            "auc_ovr": 0.59025,
+            "ece": 0.00743,
+            "dir_acc_45": 52.1,
+            "dir_cov_45": 10.27
+          },
+          "NEARUSDT": {
+            "n": 16462,
+            "logloss": 1.08958,
+            "brier": 0.66079,
+            "auc_ovr": 0.55639,
+            "ece": 0.01934,
+            "dir_acc_45": 52.19,
+            "dir_cov_45": 5.63
+          },
+          "DOGEUSDT": {
+            "n": 16462,
+            "logloss": 1.08404,
+            "brier": 0.65728,
+            "auc_ovr": 0.57296,
+            "ece": 0.01284,
+            "dir_acc_45": 52.9,
+            "dir_cov_45": 8.3
+          },
+          "LINKUSDT": {
+            "n": 16462,
+            "logloss": 1.08798,
+            "brier": 0.65973,
+            "auc_ovr": 0.56655,
+            "ece": 0.01946,
+            "dir_acc_45": 51.0,
+            "dir_cov_45": 6.91
+          },
+          "AAVEUSDT": {
+            "n": 16462,
+            "logloss": 1.08495,
+            "brier": 0.6579,
+            "auc_ovr": 0.56386,
+            "ece": 0.0187,
+            "dir_acc_45": 53.48,
+            "dir_cov_45": 4.66
+          }
+        }
+      },
+      "TRAIN_TIER1_8": {
+        "train_rows": 250897,
+        "cal_rows": 52376,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 49698,
+              "logloss": 1.0723,
+              "brier": 0.649,
+              "auc_ovr": 0.58994,
+              "ece": 0.0077,
+              "dir_acc_45": 50.27,
+              "dir_cov_45": 5.07
+            },
+            "rf": {
+              "n": 49698,
+              "logloss": 1.07558,
+              "brier": 0.65115,
+              "auc_ovr": 0.58542,
+              "ece": 0.01214,
+              "dir_acc_45": 52.76,
+              "dir_cov_45": 5.91
+            },
+            "et": {
+              "n": 49698,
+              "logloss": 1.08185,
+              "brier": 0.65541,
+              "auc_ovr": 0.57757,
+              "ece": 0.01257,
+              "dir_acc_45": 54.24,
+              "dir_cov_45": 4.76
+            },
+            "ens_lgb_rf": {
+              "n": 49698,
+              "logloss": 1.07323,
+              "brier": 0.64959,
+              "auc_ovr": 0.58888,
+              "ece": 0.00924,
+              "dir_acc_45": 51.36,
+              "dir_cov_45": 4.89
+            },
+            "ens_3": {
+              "n": 49698,
+              "logloss": 1.07453,
+              "brier": 0.65047,
+              "auc_ovr": 0.58811,
+              "ece": 0.0058,
+              "dir_acc_45": 52.17,
+              "dir_cov_45": 4.3
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 82310,
+              "logloss": 1.07959,
+              "brier": 0.65429,
+              "auc_ovr": 0.57691,
+              "ece": 0.00667,
+              "dir_acc_45": 52.24,
+              "dir_cov_45": 5.34
+            },
+            "rf": {
+              "n": 82310,
+              "logloss": 1.08114,
+              "brier": 0.65522,
+              "auc_ovr": 0.57411,
+              "ece": 0.00516,
+              "dir_acc_45": 53.13,
+              "dir_cov_45": 3.97
+            },
+            "et": {
+              "n": 82310,
+              "logloss": 1.08594,
+              "brier": 0.65841,
+              "auc_ovr": 0.56391,
+              "ece": 0.00352,
+              "dir_acc_45": 52.62,
+              "dir_cov_45": 3.86
+            },
+            "ens_lgb_rf": {
+              "n": 82310,
+              "logloss": 1.07979,
+              "brier": 0.65438,
+              "auc_ovr": 0.57676,
+              "ece": 0.00339,
+              "dir_acc_45": 53.09,
+              "dir_cov_45": 4.24
+            },
+            "ens_3": {
+              "n": 82310,
+              "logloss": 1.08086,
+              "brier": 0.65508,
+              "auc_ovr": 0.57517,
+              "ece": 0.00256,
+              "dir_acc_45": 53.54,
+              "dir_cov_45": 3.33
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 132008,
+              "logloss": 1.07685,
+              "brier": 0.6523,
+              "auc_ovr": 0.58185,
+              "ece": 0.00705,
+              "dir_acc_45": 51.53,
+              "dir_cov_45": 5.24
+            },
+            "rf": {
+              "n": 132008,
+              "logloss": 1.07905,
+              "brier": 0.65369,
+              "auc_ovr": 0.57851,
+              "ece": 0.00779,
+              "dir_acc_45": 52.96,
+              "dir_cov_45": 4.7
+            },
+            "et": {
+              "n": 132008,
+              "logloss": 1.0844,
+              "brier": 0.65728,
+              "auc_ovr": 0.56931,
+              "ece": 0.00523,
+              "dir_acc_45": 53.3,
+              "dir_cov_45": 4.2
+            },
+            "ens_lgb_rf": {
+              "n": 132008,
+              "logloss": 1.07732,
+              "brier": 0.65258,
+              "auc_ovr": 0.58138,
+              "ece": 0.00559,
+              "dir_acc_45": 52.39,
+              "dir_cov_45": 4.49
+            },
+            "ens_3": {
+              "n": 132008,
+              "logloss": 1.07848,
+              "brier": 0.65334,
+              "auc_ovr": 0.58017,
+              "ece": 0.00319,
+              "dir_acc_45": 52.95,
+              "dir_cov_45": 3.69
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 16566,
+            "logloss": 1.07103,
+            "brier": 0.64814,
+            "auc_ovr": 0.59143,
+            "ece": 0.01702,
+            "dir_acc_45": 48.41,
+            "dir_cov_45": 5.94
+          },
+          "ETHUSDT": {
+            "n": 16566,
+            "logloss": 1.06795,
+            "brier": 0.64579,
+            "auc_ovr": 0.59896,
+            "ece": 0.01097,
+            "dir_acc_45": 53.34,
+            "dir_cov_45": 4.28
+          },
+          "SOLUSDT": {
+            "n": 16566,
+            "logloss": 1.08071,
+            "brier": 0.65485,
+            "auc_ovr": 0.57764,
+            "ece": 0.00407,
+            "dir_acc_45": 53.4,
+            "dir_cov_45": 4.45
+          },
+          "XRPUSDT": {
+            "n": 16462,
+            "logloss": 1.07176,
+            "brier": 0.64922,
+            "auc_ovr": 0.59476,
+            "ece": 0.01082,
+            "dir_acc_45": 53.43,
+            "dir_cov_45": 6.57
+          },
+          "NEARUSDT": {
+            "n": 16462,
+            "logloss": 1.08485,
+            "brier": 0.65769,
+            "auc_ovr": 0.56428,
+            "ece": 0.01203,
+            "dir_acc_45": 55.49,
+            "dir_cov_45": 2.78
+          },
+          "DOGEUSDT": {
+            "n": 16462,
+            "logloss": 1.07612,
+            "brier": 0.65195,
+            "auc_ovr": 0.58232,
+            "ece": 0.00376,
+            "dir_acc_45": 52.85,
+            "dir_cov_45": 4.8
+          },
+          "LINKUSDT": {
+            "n": 16462,
+            "logloss": 1.08252,
+            "brier": 0.65602,
+            "auc_ovr": 0.57329,
+            "ece": 0.00372,
+            "dir_acc_45": 51.43,
+            "dir_cov_45": 4.23
+          },
+          "AAVEUSDT": {
+            "n": 16462,
+            "logloss": 1.08372,
+            "brier": 0.657,
+            "auc_ovr": 0.56665,
+            "ece": 0.01206,
+            "dir_acc_45": 52.85,
+            "dir_cov_45": 2.84
+          }
+        }
+      }
+    }
+  },
+  "ml_1h_v2_h18": {
+    "horizon": 18,
+    "tp_mult": 2.0,
+    "sl_mult": 1.2,
+    "n_features": 49,
+    "models": {
+      "TRAIN_BASE3": {
+        "train_rows": 105014,
+        "cal_rows": 19731,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 49659,
+              "logloss": 0.87312,
+              "brier": 0.53985,
+              "auc_ovr": 0.62105,
+              "ece": 0.02751,
+              "dir_acc_45": 64.23,
+              "dir_cov_45": 92.37
+            },
+            "rf": {
+              "n": 49659,
+              "logloss": 0.87788,
+              "brier": 0.54118,
+              "auc_ovr": 0.61895,
+              "ece": 0.01368,
+              "dir_acc_45": 64.3,
+              "dir_cov_45": 92.42
+            },
+            "et": {
+              "n": 49659,
+              "logloss": 0.87829,
+              "brier": 0.53984,
+              "auc_ovr": 0.62089,
+              "ece": 0.01976,
+              "dir_acc_45": 64.31,
+              "dir_cov_45": 89.99
+            },
+            "ens_lgb_rf": {
+              "n": 49659,
+              "logloss": 0.87317,
+              "brier": 0.53943,
+              "auc_ovr": 0.62257,
+              "ece": 0.01718,
+              "dir_acc_45": 64.23,
+              "dir_cov_45": 92.59
+            },
+            "ens_3": {
+              "n": 49659,
+              "logloss": 0.87311,
+              "brier": 0.53885,
+              "auc_ovr": 0.62401,
+              "ece": 0.01572,
+              "dir_acc_45": 64.25,
+              "dir_cov_45": 92.05
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 82245,
+              "logloss": 0.87436,
+              "brier": 0.53745,
+              "auc_ovr": 0.59086,
+              "ece": 0.02229,
+              "dir_acc_45": 64.7,
+              "dir_cov_45": 94.83
+            },
+            "rf": {
+              "n": 82245,
+              "logloss": 0.87486,
+              "brier": 0.537,
+              "auc_ovr": 0.59203,
+              "ece": 0.01385,
+              "dir_acc_45": 64.76,
+              "dir_cov_45": 96.37
+            },
+            "et": {
+              "n": 82245,
+              "logloss": 0.87822,
+              "brier": 0.53768,
+              "auc_ovr": 0.58975,
+              "ece": 0.02194,
+              "dir_acc_45": 64.75,
+              "dir_cov_45": 91.73
+            },
+            "ens_lgb_rf": {
+              "n": 82245,
+              "logloss": 0.87256,
+              "brier": 0.53635,
+              "auc_ovr": 0.59387,
+              "ece": 0.01661,
+              "dir_acc_45": 64.72,
+              "dir_cov_45": 95.72
+            },
+            "ens_3": {
+              "n": 82245,
+              "logloss": 0.87275,
+              "brier": 0.53609,
+              "auc_ovr": 0.59433,
+              "ece": 0.01789,
+              "dir_acc_45": 64.74,
+              "dir_cov_45": 94.73
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 131904,
+              "logloss": 0.87389,
+              "brier": 0.53835,
+              "auc_ovr": 0.6031,
+              "ece": 0.02425,
+              "dir_acc_45": 64.52,
+              "dir_cov_45": 93.91
+            },
+            "rf": {
+              "n": 131904,
+              "logloss": 0.876,
+              "brier": 0.53857,
+              "auc_ovr": 0.60314,
+              "ece": 0.01379,
+              "dir_acc_45": 64.59,
+              "dir_cov_45": 94.88
+            },
+            "et": {
+              "n": 131904,
+              "logloss": 0.87824,
+              "brier": 0.53849,
+              "auc_ovr": 0.60239,
+              "ece": 0.02112,
+              "dir_acc_45": 64.58,
+              "dir_cov_45": 91.07
+            },
+            "ens_lgb_rf": {
+              "n": 131904,
+              "logloss": 0.87279,
+              "brier": 0.53751,
+              "auc_ovr": 0.60558,
+              "ece": 0.01682,
+              "dir_acc_45": 64.54,
+              "dir_cov_45": 94.54
+            },
+            "ens_3": {
+              "n": 131904,
+              "logloss": 0.87288,
+              "brier": 0.53713,
+              "auc_ovr": 0.60645,
+              "ece": 0.01707,
+              "dir_acc_45": 64.56,
+              "dir_cov_45": 93.72
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 16553,
+            "logloss": 0.87265,
+            "brier": 0.54005,
+            "auc_ovr": 0.64054,
+            "ece": 0.02579,
+            "dir_acc_45": 64.09,
+            "dir_cov_45": 90.43
+          },
+          "ETHUSDT": {
+            "n": 16553,
+            "logloss": 0.87969,
+            "brier": 0.54338,
+            "auc_ovr": 0.62311,
+            "ece": 0.00712,
+            "dir_acc_45": 64.09,
+            "dir_cov_45": 92.94
+          },
+          "SOLUSDT": {
+            "n": 16553,
+            "logloss": 0.86717,
+            "brier": 0.53486,
+            "auc_ovr": 0.60062,
+            "ece": 0.01862,
+            "dir_acc_45": 64.51,
+            "dir_cov_45": 94.41
+          },
+          "XRPUSDT": {
+            "n": 16449,
+            "logloss": 0.88361,
+            "brier": 0.53853,
+            "auc_ovr": 0.59864,
+            "ece": 0.03047,
+            "dir_acc_45": 65.96,
+            "dir_cov_45": 95.15
+          },
+          "NEARUSDT": {
+            "n": 16449,
+            "logloss": 0.86438,
+            "brier": 0.53452,
+            "auc_ovr": 0.58743,
+            "ece": 0.01683,
+            "dir_acc_45": 63.89,
+            "dir_cov_45": 96.26
+          },
+          "DOGEUSDT": {
+            "n": 16449,
+            "logloss": 0.87196,
+            "brier": 0.53302,
+            "auc_ovr": 0.59236,
+            "ece": 0.0155,
+            "dir_acc_45": 65.87,
+            "dir_cov_45": 95.92
+          },
+          "LINKUSDT": {
+            "n": 16449,
+            "logloss": 0.87663,
+            "brier": 0.54055,
+            "auc_ovr": 0.59618,
+            "ece": 0.01211,
+            "dir_acc_45": 63.69,
+            "dir_cov_45": 95.73
+          },
+          "AAVEUSDT": {
+            "n": 16449,
+            "logloss": 0.8662,
+            "brier": 0.53513,
+            "auc_ovr": 0.59538,
+            "ece": 0.00917,
+            "dir_acc_45": 64.24,
+            "dir_cov_45": 95.52
+          }
+        }
+      },
+      "TRAIN_TIER1_8": {
+        "train_rows": 252249,
+        "cal_rows": 52616,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 49659,
+              "logloss": 0.87525,
+              "brier": 0.54137,
+              "auc_ovr": 0.62206,
+              "ece": 0.00823,
+              "dir_acc_45": 64.31,
+              "dir_cov_45": 96.4
+            },
+            "rf": {
+              "n": 49659,
+              "logloss": 0.88261,
+              "brier": 0.54397,
+              "auc_ovr": 0.61522,
+              "ece": 0.00842,
+              "dir_acc_45": 64.42,
+              "dir_cov_45": 97.93
+            },
+            "et": {
+              "n": 49659,
+              "logloss": 0.88083,
+              "brier": 0.54235,
+              "auc_ovr": 0.61932,
+              "ece": 0.01293,
+              "dir_acc_45": 64.42,
+              "dir_cov_45": 97.91
+            },
+            "ens_lgb_rf": {
+              "n": 49659,
+              "logloss": 0.87751,
+              "brier": 0.54211,
+              "auc_ovr": 0.62138,
+              "ece": 0.00735,
+              "dir_acc_45": 64.38,
+              "dir_cov_45": 97.5
+            },
+            "ens_3": {
+              "n": 49659,
+              "logloss": 0.87757,
+              "brier": 0.54185,
+              "auc_ovr": 0.62248,
+              "ece": 0.01146,
+              "dir_acc_45": 64.4,
+              "dir_cov_45": 97.81
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 82245,
+              "logloss": 0.86937,
+              "brier": 0.53566,
+              "auc_ovr": 0.5968,
+              "ece": 0.01445,
+              "dir_acc_45": 64.78,
+              "dir_cov_45": 97.45
+            },
+            "rf": {
+              "n": 82245,
+              "logloss": 0.87271,
+              "brier": 0.53666,
+              "auc_ovr": 0.59247,
+              "ece": 0.01207,
+              "dir_acc_45": 64.8,
+              "dir_cov_45": 98.73
+            },
+            "et": {
+              "n": 82245,
+              "logloss": 0.87268,
+              "brier": 0.53565,
+              "auc_ovr": 0.59251,
+              "ece": 0.0165,
+              "dir_acc_45": 64.78,
+              "dir_cov_45": 98.55
+            },
+            "ens_lgb_rf": {
+              "n": 82245,
+              "logloss": 0.86979,
+              "brier": 0.53567,
+              "auc_ovr": 0.59727,
+              "ece": 0.01129,
+              "dir_acc_45": 64.81,
+              "dir_cov_45": 98.4
+            },
+            "ens_3": {
+              "n": 82245,
+              "logloss": 0.86977,
+              "brier": 0.53533,
+              "auc_ovr": 0.59748,
+              "ece": 0.01257,
+              "dir_acc_45": 64.82,
+              "dir_cov_45": 98.64
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 131904,
+              "logloss": 0.87158,
+              "brier": 0.53781,
+              "auc_ovr": 0.60706,
+              "ece": 0.01211,
+              "dir_acc_45": 64.6,
+              "dir_cov_45": 97.05
+            },
+            "rf": {
+              "n": 131904,
+              "logloss": 0.87644,
+              "brier": 0.53941,
+              "auc_ovr": 0.60178,
+              "ece": 0.00788,
+              "dir_acc_45": 64.66,
+              "dir_cov_45": 98.43
+            },
+            "et": {
+              "n": 131904,
+              "logloss": 0.87575,
+              "brier": 0.53817,
+              "auc_ovr": 0.60336,
+              "ece": 0.01516,
+              "dir_acc_45": 64.65,
+              "dir_cov_45": 98.31
+            },
+            "ens_lgb_rf": {
+              "n": 131904,
+              "logloss": 0.8727,
+              "brier": 0.53809,
+              "auc_ovr": 0.6071,
+              "ece": 0.00825,
+              "dir_acc_45": 64.65,
+              "dir_cov_45": 98.06
+            },
+            "ens_3": {
+              "n": 131904,
+              "logloss": 0.87271,
+              "brier": 0.53778,
+              "auc_ovr": 0.60767,
+              "ece": 0.01129,
+              "dir_acc_45": 64.66,
+              "dir_cov_45": 98.33
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 16553,
+            "logloss": 0.8808,
+            "brier": 0.54457,
+            "auc_ovr": 0.63816,
+            "ece": 0.01387,
+            "dir_acc_45": 64.37,
+            "dir_cov_45": 96.62
+          },
+          "ETHUSDT": {
+            "n": 16553,
+            "logloss": 0.8844,
+            "brier": 0.54629,
+            "auc_ovr": 0.62196,
+            "ece": 0.01219,
+            "dir_acc_45": 64.17,
+            "dir_cov_45": 97.53
+          },
+          "SOLUSDT": {
+            "n": 16553,
+            "logloss": 0.86734,
+            "brier": 0.53548,
+            "auc_ovr": 0.60115,
+            "ece": 0.00802,
+            "dir_acc_45": 64.6,
+            "dir_cov_45": 98.37
+          },
+          "XRPUSDT": {
+            "n": 16449,
+            "logloss": 0.87859,
+            "brier": 0.53808,
+            "auc_ovr": 0.60522,
+            "ece": 0.02035,
+            "dir_acc_45": 65.89,
+            "dir_cov_45": 97.98
+          },
+          "NEARUSDT": {
+            "n": 16449,
+            "logloss": 0.86365,
+            "brier": 0.53402,
+            "auc_ovr": 0.5877,
+            "ece": 0.01204,
+            "dir_acc_45": 64.03,
+            "dir_cov_45": 98.71
+          },
+          "DOGEUSDT": {
+            "n": 16449,
+            "logloss": 0.86693,
+            "brier": 0.53178,
+            "auc_ovr": 0.59937,
+            "ece": 0.01479,
+            "dir_acc_45": 65.9,
+            "dir_cov_45": 97.9
+          },
+          "LINKUSDT": {
+            "n": 16449,
+            "logloss": 0.87576,
+            "brier": 0.54049,
+            "auc_ovr": 0.59763,
+            "ece": 0.0144,
+            "dir_acc_45": 63.89,
+            "dir_cov_45": 98.49
+          },
+          "AAVEUSDT": {
+            "n": 16449,
+            "logloss": 0.86402,
+            "brier": 0.53397,
+            "auc_ovr": 0.59608,
+            "ece": 0.00272,
+            "dir_acc_45": 64.37,
+            "dir_cov_45": 98.91
+          }
+        }
+      }
+    }
+  },
+  "ml_15m_v1_h5": {
+    "horizon": 5,
+    "tp_mult": 1.2,
+    "sl_mult": 1.2,
+    "n_features": 45,
+    "models": {
+      "TRAIN_BASE3": {
+        "train_rows": 50455,
+        "cal_rows": 12531,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 34224,
+              "logloss": 1.07688,
+              "brier": 0.65233,
+              "auc_ovr": 0.58234,
+              "ece": 0.00618,
+              "dir_acc_45": 56.22,
+              "dir_cov_45": 4.07
+            },
+            "rf": {
+              "n": 34224,
+              "logloss": 1.07705,
+              "brier": 0.65239,
+              "auc_ovr": 0.5834,
+              "ece": 0.00832,
+              "dir_acc_45": 57.02,
+              "dir_cov_45": 4.24
+            },
+            "et": {
+              "n": 34224,
+              "logloss": 1.08061,
+              "brier": 0.6547,
+              "auc_ovr": 0.57714,
+              "ece": 0.00946,
+              "dir_acc_45": 58.03,
+              "dir_cov_45": 2.56
+            },
+            "ens_lgb_rf": {
+              "n": 34224,
+              "logloss": 1.07625,
+              "brier": 0.65188,
+              "auc_ovr": 0.58453,
+              "ece": 0.00865,
+              "dir_acc_45": 57.13,
+              "dir_cov_45": 3.62
+            },
+            "ens_3": {
+              "n": 34224,
+              "logloss": 1.07697,
+              "brier": 0.65235,
+              "auc_ovr": 0.58406,
+              "ece": 0.00898,
+              "dir_acc_45": 58.14,
+              "dir_cov_45": 3.03
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 57180,
+              "logloss": 1.08817,
+              "brier": 0.65999,
+              "auc_ovr": 0.5579,
+              "ece": 0.01658,
+              "dir_acc_45": 50.79,
+              "dir_cov_45": 3.71
+            },
+            "rf": {
+              "n": 57180,
+              "logloss": 1.08815,
+              "brier": 0.66006,
+              "auc_ovr": 0.56092,
+              "ece": 0.01921,
+              "dir_acc_45": 52.0,
+              "dir_cov_45": 2.6
+            },
+            "et": {
+              "n": 57180,
+              "logloss": 1.09137,
+              "brier": 0.66225,
+              "auc_ovr": 0.55663,
+              "ece": 0.02692,
+              "dir_acc_45": 49.5,
+              "dir_cov_45": 2.28
+            },
+            "ens_lgb_rf": {
+              "n": 57180,
+              "logloss": 1.08698,
+              "brier": 0.65926,
+              "auc_ovr": 0.56112,
+              "ece": 0.01377,
+              "dir_acc_45": 51.74,
+              "dir_cov_45": 2.56
+            },
+            "ens_3": {
+              "n": 57180,
+              "logloss": 1.08767,
+              "brier": 0.65974,
+              "auc_ovr": 0.56108,
+              "ece": 0.01743,
+              "dir_acc_45": 51.96,
+              "dir_cov_45": 2.27
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 91404,
+              "logloss": 1.08394,
+              "brier": 0.65712,
+              "auc_ovr": 0.56695,
+              "ece": 0.00816,
+              "dir_acc_45": 52.94,
+              "dir_cov_45": 3.85
+            },
+            "rf": {
+              "n": 91404,
+              "logloss": 1.08399,
+              "brier": 0.65719,
+              "auc_ovr": 0.56862,
+              "ece": 0.0106,
+              "dir_acc_45": 54.44,
+              "dir_cov_45": 3.21
+            },
+            "et": {
+              "n": 91404,
+              "logloss": 1.08734,
+              "brier": 0.65943,
+              "auc_ovr": 0.56255,
+              "ece": 0.0147,
+              "dir_acc_45": 52.93,
+              "dir_cov_45": 2.39
+            },
+            "ens_lgb_rf": {
+              "n": 91404,
+              "logloss": 1.08296,
+              "brier": 0.6565,
+              "auc_ovr": 0.56951,
+              "ece": 0.00554,
+              "dir_acc_45": 54.18,
+              "dir_cov_45": 2.96
+            },
+            "ens_3": {
+              "n": 91404,
+              "logloss": 1.08367,
+              "brier": 0.65697,
+              "auc_ovr": 0.56893,
+              "ece": 0.00773,
+              "dir_acc_45": 54.68,
+              "dir_cov_45": 2.55
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 11364,
+            "logloss": 1.07116,
+            "brier": 0.64852,
+            "auc_ovr": 0.59564,
+            "ece": 0.0149,
+            "dir_acc_45": 57.37,
+            "dir_cov_45": 4.74
+          },
+          "ETHUSDT": {
+            "n": 11460,
+            "logloss": 1.07473,
+            "brier": 0.65086,
+            "auc_ovr": 0.58797,
+            "ece": 0.01273,
+            "dir_acc_45": 51.63,
+            "dir_cov_45": 3.25
+          },
+          "SOLUSDT": {
+            "n": 11400,
+            "logloss": 1.08287,
+            "brier": 0.65627,
+            "auc_ovr": 0.56922,
+            "ece": 0.00634,
+            "dir_acc_45": 62.82,
+            "dir_cov_45": 2.86
+          },
+          "XRPUSDT": {
+            "n": 11436,
+            "logloss": 1.08102,
+            "brier": 0.65528,
+            "auc_ovr": 0.57327,
+            "ece": 0.00961,
+            "dir_acc_45": 53.51,
+            "dir_cov_45": 3.12
+          },
+          "NEARUSDT": {
+            "n": 11436,
+            "logloss": 1.09976,
+            "brier": 0.66772,
+            "auc_ovr": 0.54686,
+            "ece": 0.04434,
+            "dir_acc_45": 48.47,
+            "dir_cov_45": 2.3
+          },
+          "DOGEUSDT": {
+            "n": 11436,
+            "logloss": 1.08155,
+            "brier": 0.65549,
+            "auc_ovr": 0.57266,
+            "ece": 0.00681,
+            "dir_acc_45": 52.09,
+            "dir_cov_45": 2.67
+          },
+          "LINKUSDT": {
+            "n": 11436,
+            "logloss": 1.08328,
+            "brier": 0.65691,
+            "auc_ovr": 0.56678,
+            "ece": 0.00612,
+            "dir_acc_45": 52.65,
+            "dir_cov_45": 2.61
+          },
+          "AAVEUSDT": {
+            "n": 11436,
+            "logloss": 1.08929,
+            "brier": 0.66086,
+            "auc_ovr": 0.56135,
+            "ece": 0.02416,
+            "dir_acc_45": 50.71,
+            "dir_cov_45": 2.09
+          }
+        }
+      },
+      "TRAIN_TIER1_8": {
+        "train_rows": 168630,
+        "cal_rows": 33521,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 34224,
+              "logloss": 1.07588,
+              "brier": 0.65153,
+              "auc_ovr": 0.58677,
+              "ece": 0.01357,
+              "dir_acc_45": 62.69,
+              "dir_cov_45": 2.01
+            },
+            "rf": {
+              "n": 34224,
+              "logloss": 1.07774,
+              "brier": 0.65284,
+              "auc_ovr": 0.58445,
+              "ece": 0.01521,
+              "dir_acc_45": 60.04,
+              "dir_cov_45": 1.91
+            },
+            "et": {
+              "n": 34224,
+              "logloss": 1.08284,
+              "brier": 0.65623,
+              "auc_ovr": 0.57732,
+              "ece": 0.01895,
+              "dir_acc_45": 56.02,
+              "dir_cov_45": 2.26
+            },
+            "ens_lgb_rf": {
+              "n": 34224,
+              "logloss": 1.07645,
+              "brier": 0.65195,
+              "auc_ovr": 0.58658,
+              "ece": 0.01514,
+              "dir_acc_45": 60.81,
+              "dir_cov_45": 1.79
+            },
+            "ens_3": {
+              "n": 34224,
+              "logloss": 1.07791,
+              "brier": 0.65297,
+              "auc_ovr": 0.58526,
+              "ece": 0.02002,
+              "dir_acc_45": 59.47,
+              "dir_cov_45": 1.82
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 57180,
+              "logloss": 1.08306,
+              "brier": 0.65659,
+              "auc_ovr": 0.56809,
+              "ece": 0.00627,
+              "dir_acc_45": 53.09,
+              "dir_cov_45": 1.88
+            },
+            "rf": {
+              "n": 57180,
+              "logloss": 1.08373,
+              "brier": 0.65714,
+              "auc_ovr": 0.56714,
+              "ece": 0.00699,
+              "dir_acc_45": 52.07,
+              "dir_cov_45": 1.89
+            },
+            "et": {
+              "n": 57180,
+              "logloss": 1.08624,
+              "brier": 0.65881,
+              "auc_ovr": 0.56312,
+              "ece": 0.0052,
+              "dir_acc_45": 50.9,
+              "dir_cov_45": 2.15
+            },
+            "ens_lgb_rf": {
+              "n": 57180,
+              "logloss": 1.08299,
+              "brier": 0.65661,
+              "auc_ovr": 0.56865,
+              "ece": 0.00551,
+              "dir_acc_45": 51.11,
+              "dir_cov_45": 1.67
+            },
+            "ens_3": {
+              "n": 57180,
+              "logloss": 1.08352,
+              "brier": 0.65699,
+              "auc_ovr": 0.56823,
+              "ece": 0.00385,
+              "dir_acc_45": 51.84,
+              "dir_cov_45": 1.78
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 91404,
+              "logloss": 1.08037,
+              "brier": 0.6547,
+              "auc_ovr": 0.57475,
+              "ece": 0.00548,
+              "dir_acc_45": 56.9,
+              "dir_cov_45": 1.93
+            },
+            "rf": {
+              "n": 91404,
+              "logloss": 1.08149,
+              "brier": 0.65553,
+              "auc_ovr": 0.57282,
+              "ece": 0.00367,
+              "dir_acc_45": 55.06,
+              "dir_cov_45": 1.89
+            },
+            "et": {
+              "n": 91404,
+              "logloss": 1.08497,
+              "brier": 0.65784,
+              "auc_ovr": 0.56711,
+              "ece": 0.00492,
+              "dir_acc_45": 52.85,
+              "dir_cov_45": 2.19
+            },
+            "ens_lgb_rf": {
+              "n": 91404,
+              "logloss": 1.08054,
+              "brier": 0.65486,
+              "auc_ovr": 0.5748,
+              "ece": 0.00501,
+              "dir_acc_45": 54.89,
+              "dir_cov_45": 1.72
+            },
+            "ens_3": {
+              "n": 91404,
+              "logloss": 1.08142,
+              "brier": 0.65548,
+              "auc_ovr": 0.57384,
+              "ece": 0.0058,
+              "dir_acc_45": 54.72,
+              "dir_cov_45": 1.8
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 11364,
+            "logloss": 1.07229,
+            "brier": 0.64925,
+            "auc_ovr": 0.59712,
+            "ece": 0.02225,
+            "dir_acc_45": 62.3,
+            "dir_cov_45": 1.9
+          },
+          "ETHUSDT": {
+            "n": 11460,
+            "logloss": 1.0756,
+            "brier": 0.65126,
+            "auc_ovr": 0.58981,
+            "ece": 0.01812,
+            "dir_acc_45": 55.97,
+            "dir_cov_45": 1.68
+          },
+          "SOLUSDT": {
+            "n": 11400,
+            "logloss": 1.08144,
+            "brier": 0.65534,
+            "auc_ovr": 0.5719,
+            "ece": 0.00505,
+            "dir_acc_45": 63.64,
+            "dir_cov_45": 1.81
+          },
+          "XRPUSDT": {
+            "n": 11436,
+            "logloss": 1.07943,
+            "brier": 0.65423,
+            "auc_ovr": 0.57821,
+            "ece": 0.00912,
+            "dir_acc_45": 51.76,
+            "dir_cov_45": 1.71
+          },
+          "NEARUSDT": {
+            "n": 11436,
+            "logloss": 1.09323,
+            "brier": 0.66325,
+            "auc_ovr": 0.55304,
+            "ece": 0.03649,
+            "dir_acc_45": 49.71,
+            "dir_cov_45": 1.95
+          },
+          "DOGEUSDT": {
+            "n": 11436,
+            "logloss": 1.07898,
+            "brier": 0.6538,
+            "auc_ovr": 0.58015,
+            "ece": 0.00991,
+            "dir_acc_45": 52.48,
+            "dir_cov_45": 1.43
+          },
+          "LINKUSDT": {
+            "n": 11436,
+            "logloss": 1.08047,
+            "brier": 0.65506,
+            "auc_ovr": 0.57319,
+            "ece": 0.00703,
+            "dir_acc_45": 49.42,
+            "dir_cov_45": 1.71
+          },
+          "AAVEUSDT": {
+            "n": 11436,
+            "logloss": 1.08283,
+            "brier": 0.6567,
+            "auc_ovr": 0.57184,
+            "ece": 0.00573,
+            "dir_acc_45": 52.56,
+            "dir_cov_45": 1.56
+          }
+        }
+      }
+    }
+  },
+  "ml_15m_v2_h16": {
+    "horizon": 16,
+    "tp_mult": 2.0,
+    "sl_mult": 1.4,
+    "n_features": 49,
+    "models": {
+      "TRAIN_BASE3": {
+        "train_rows": 50962,
+        "cal_rows": 12621,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 34191,
+              "logloss": 0.98436,
+              "brier": 0.60002,
+              "auc_ovr": 0.60891,
+              "ece": 0.02068,
+              "dir_acc_45": 61.01,
+              "dir_cov_45": 76.19
+            },
+            "rf": {
+              "n": 34191,
+              "logloss": 0.97916,
+              "brier": 0.59728,
+              "auc_ovr": 0.61295,
+              "ece": 0.00769,
+              "dir_acc_45": 60.36,
+              "dir_cov_45": 82.01
+            },
+            "et": {
+              "n": 34191,
+              "logloss": 0.9774,
+              "brier": 0.59611,
+              "auc_ovr": 0.61651,
+              "ece": 0.00594,
+              "dir_acc_45": 60.88,
+              "dir_cov_45": 81.48
+            },
+            "ens_lgb_rf": {
+              "n": 34191,
+              "logloss": 0.97773,
+              "brier": 0.59647,
+              "auc_ovr": 0.61448,
+              "ece": 0.00391,
+              "dir_acc_45": 61.17,
+              "dir_cov_45": 79.91
+            },
+            "ens_3": {
+              "n": 34191,
+              "logloss": 0.97533,
+              "brier": 0.59522,
+              "auc_ovr": 0.61752,
+              "ece": 0.00613,
+              "dir_acc_45": 60.93,
+              "dir_cov_45": 80.73
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 57125,
+              "logloss": 0.99486,
+              "brier": 0.60521,
+              "auc_ovr": 0.58267,
+              "ece": 0.01738,
+              "dir_acc_45": 61.37,
+              "dir_cov_45": 70.97
+            },
+            "rf": {
+              "n": 57125,
+              "logloss": 0.98825,
+              "brier": 0.601,
+              "auc_ovr": 0.58065,
+              "ece": 0.0153,
+              "dir_acc_45": 61.21,
+              "dir_cov_45": 71.88
+            },
+            "et": {
+              "n": 57125,
+              "logloss": 0.9876,
+              "brier": 0.60106,
+              "auc_ovr": 0.58508,
+              "ece": 0.00549,
+              "dir_acc_45": 61.1,
+              "dir_cov_45": 72.35
+            },
+            "ens_lgb_rf": {
+              "n": 57125,
+              "logloss": 0.98748,
+              "brier": 0.60059,
+              "auc_ovr": 0.58483,
+              "ece": 0.00966,
+              "dir_acc_45": 61.62,
+              "dir_cov_45": 72.16
+            },
+            "ens_3": {
+              "n": 57125,
+              "logloss": 0.98565,
+              "brier": 0.59955,
+              "auc_ovr": 0.5864,
+              "ece": 0.00995,
+              "dir_acc_45": 61.62,
+              "dir_cov_45": 72.55
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 91316,
+              "logloss": 0.99093,
+              "brier": 0.60327,
+              "auc_ovr": 0.59004,
+              "ece": 0.01861,
+              "dir_acc_45": 61.23,
+              "dir_cov_45": 72.93
+            },
+            "rf": {
+              "n": 91316,
+              "logloss": 0.98485,
+              "brier": 0.5996,
+              "auc_ovr": 0.58931,
+              "ece": 0.00826,
+              "dir_acc_45": 60.87,
+              "dir_cov_45": 75.67
+            },
+            "et": {
+              "n": 91316,
+              "logloss": 0.98378,
+              "brier": 0.59921,
+              "auc_ovr": 0.59359,
+              "ece": 0.00281,
+              "dir_acc_45": 61.01,
+              "dir_cov_45": 75.77
+            },
+            "ens_lgb_rf": {
+              "n": 91316,
+              "logloss": 0.98383,
+              "brier": 0.59904,
+              "auc_ovr": 0.5928,
+              "ece": 0.0074,
+              "dir_acc_45": 61.44,
+              "dir_cov_45": 75.06
+            },
+            "ens_3": {
+              "n": 91316,
+              "logloss": 0.98178,
+              "brier": 0.59793,
+              "auc_ovr": 0.59476,
+              "ece": 0.00622,
+              "dir_acc_45": 61.35,
+              "dir_cov_45": 75.61
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 11353,
+            "logloss": 0.96913,
+            "brier": 0.59221,
+            "auc_ovr": 0.63265,
+            "ece": 0.01081,
+            "dir_acc_45": 61.32,
+            "dir_cov_45": 86.02
+          },
+          "ETHUSDT": {
+            "n": 11449,
+            "logloss": 0.99029,
+            "brier": 0.6037,
+            "auc_ovr": 0.61214,
+            "ece": 0.01426,
+            "dir_acc_45": 60.28,
+            "dir_cov_45": 78.16
+          },
+          "SOLUSDT": {
+            "n": 11389,
+            "logloss": 0.97367,
+            "brier": 0.59344,
+            "auc_ovr": 0.60437,
+            "ece": 0.01362,
+            "dir_acc_45": 61.92,
+            "dir_cov_45": 75.57
+          },
+          "XRPUSDT": {
+            "n": 11425,
+            "logloss": 0.97456,
+            "brier": 0.59511,
+            "auc_ovr": 0.59777,
+            "ece": 0.01117,
+            "dir_acc_45": 60.67,
+            "dir_cov_45": 75.92
+          },
+          "NEARUSDT": {
+            "n": 11425,
+            "logloss": 1.00429,
+            "brier": 0.60914,
+            "auc_ovr": 0.5751,
+            "ece": 0.00343,
+            "dir_acc_45": 61.21,
+            "dir_cov_45": 68.46
+          },
+          "DOGEUSDT": {
+            "n": 11425,
+            "logloss": 0.98056,
+            "brier": 0.59549,
+            "auc_ovr": 0.59893,
+            "ece": 0.01186,
+            "dir_acc_45": 62.25,
+            "dir_cov_45": 75.12
+          },
+          "LINKUSDT": {
+            "n": 11425,
+            "logloss": 0.97575,
+            "brier": 0.59388,
+            "auc_ovr": 0.60176,
+            "ece": 0.01179,
+            "dir_acc_45": 62.63,
+            "dir_cov_45": 73.65
+          },
+          "AAVEUSDT": {
+            "n": 11425,
+            "logloss": 1.00223,
+            "brier": 0.60931,
+            "auc_ovr": 0.56208,
+            "ece": 0.01675,
+            "dir_acc_45": 61.33,
+            "dir_cov_45": 67.66
+          }
+        }
+      },
+      "TRAIN_TIER1_8": {
+        "train_rows": 169982,
+        "cal_rows": 33761,
+        "oos_groups": {
+          "OOS_BASE3": {
+            "lgbm": {
+              "n": 34191,
+              "logloss": 0.97888,
+              "brier": 0.59754,
+              "auc_ovr": 0.60935,
+              "ece": 0.00983,
+              "dir_acc_45": 60.72,
+              "dir_cov_45": 88.06
+            },
+            "rf": {
+              "n": 34191,
+              "logloss": 0.97731,
+              "brier": 0.59646,
+              "auc_ovr": 0.61737,
+              "ece": 0.01447,
+              "dir_acc_45": 60.8,
+              "dir_cov_45": 91.91
+            },
+            "et": {
+              "n": 34191,
+              "logloss": 0.97883,
+              "brier": 0.59705,
+              "auc_ovr": 0.61469,
+              "ece": 0.00971,
+              "dir_acc_45": 60.53,
+              "dir_cov_45": 92.59
+            },
+            "ens_lgb_rf": {
+              "n": 34191,
+              "logloss": 0.97573,
+              "brier": 0.59586,
+              "auc_ovr": 0.61633,
+              "ece": 0.01159,
+              "dir_acc_45": 60.87,
+              "dir_cov_45": 91.47
+            },
+            "ens_3": {
+              "n": 34191,
+              "logloss": 0.97498,
+              "brier": 0.59555,
+              "auc_ovr": 0.61824,
+              "ece": 0.01155,
+              "dir_acc_45": 60.75,
+              "dir_cov_45": 92.55
+            }
+          },
+          "OOS_CANDIDATE5": {
+            "lgbm": {
+              "n": 57125,
+              "logloss": 0.96411,
+              "brier": 0.5882,
+              "auc_ovr": 0.59023,
+              "ece": 0.01554,
+              "dir_acc_45": 61.13,
+              "dir_cov_45": 87.16
+            },
+            "rf": {
+              "n": 57125,
+              "logloss": 0.96292,
+              "brier": 0.58794,
+              "auc_ovr": 0.59503,
+              "ece": 0.01893,
+              "dir_acc_45": 60.97,
+              "dir_cov_45": 90.75
+            },
+            "et": {
+              "n": 57125,
+              "logloss": 0.96498,
+              "brier": 0.58862,
+              "auc_ovr": 0.5902,
+              "ece": 0.01336,
+              "dir_acc_45": 61.13,
+              "dir_cov_45": 90.46
+            },
+            "ens_lgb_rf": {
+              "n": 57125,
+              "logloss": 0.96151,
+              "brier": 0.58697,
+              "auc_ovr": 0.59549,
+              "ece": 0.01668,
+              "dir_acc_45": 61.13,
+              "dir_cov_45": 90.35
+            },
+            "ens_3": {
+              "n": 57125,
+              "logloss": 0.96139,
+              "brier": 0.58687,
+              "auc_ovr": 0.59574,
+              "ece": 0.01605,
+              "dir_acc_45": 61.18,
+              "dir_cov_45": 91.16
+            }
+          },
+          "OOS_TIER1_8": {
+            "lgbm": {
+              "n": 91316,
+              "logloss": 0.96964,
+              "brier": 0.5917,
+              "auc_ovr": 0.5969,
+              "ece": 0.00951,
+              "dir_acc_45": 60.98,
+              "dir_cov_45": 87.5
+            },
+            "rf": {
+              "n": 91316,
+              "logloss": 0.96831,
+              "brier": 0.59113,
+              "auc_ovr": 0.60185,
+              "ece": 0.01164,
+              "dir_acc_45": 60.91,
+              "dir_cov_45": 91.18
+            },
+            "et": {
+              "n": 91316,
+              "logloss": 0.97017,
+              "brier": 0.59178,
+              "auc_ovr": 0.59806,
+              "ece": 0.00588,
+              "dir_acc_45": 60.91,
+              "dir_cov_45": 91.26
+            },
+            "ens_lgb_rf": {
+              "n": 91316,
+              "logloss": 0.96683,
+              "brier": 0.5903,
+              "auc_ovr": 0.60223,
+              "ece": 0.00917,
+              "dir_acc_45": 61.03,
+              "dir_cov_45": 90.77
+            },
+            "ens_3": {
+              "n": 91316,
+              "logloss": 0.96648,
+              "brier": 0.59012,
+              "auc_ovr": 0.60299,
+              "ece": 0.00797,
+              "dir_acc_45": 61.02,
+              "dir_cov_45": 91.68
+            }
+          }
+        },
+        "oos_per_symbol": {
+          "BTCUSDT": {
+            "n": 11353,
+            "logloss": 0.97102,
+            "brier": 0.59427,
+            "auc_ovr": 0.62976,
+            "ece": 0.01899,
+            "dir_acc_45": 60.94,
+            "dir_cov_45": 91.98
+          },
+          "ETHUSDT": {
+            "n": 11449,
+            "logloss": 0.99003,
+            "brier": 0.60371,
+            "auc_ovr": 0.61403,
+            "ece": 0.0141,
+            "dir_acc_45": 60.51,
+            "dir_cov_45": 90.89
+          },
+          "SOLUSDT": {
+            "n": 11389,
+            "logloss": 0.96604,
+            "brier": 0.58956,
+            "auc_ovr": 0.60574,
+            "ece": 0.00894,
+            "dir_acc_45": 61.14,
+            "dir_cov_45": 91.54
+          },
+          "XRPUSDT": {
+            "n": 11425,
+            "logloss": 0.96057,
+            "brier": 0.58766,
+            "auc_ovr": 0.60569,
+            "ece": 0.01204,
+            "dir_acc_45": 61.01,
+            "dir_cov_45": 91.0
+          },
+          "NEARUSDT": {
+            "n": 11425,
+            "logloss": 0.95841,
+            "brier": 0.58439,
+            "auc_ovr": 0.59532,
+            "ece": 0.0227,
+            "dir_acc_45": 60.51,
+            "dir_cov_45": 90.21
+          },
+          "DOGEUSDT": {
+            "n": 11425,
+            "logloss": 0.96641,
+            "brier": 0.58847,
+            "auc_ovr": 0.61,
+            "ece": 0.0154,
+            "dir_acc_45": 62.22,
+            "dir_cov_45": 89.94
+          },
+          "LINKUSDT": {
+            "n": 11425,
+            "logloss": 0.96278,
+            "brier": 0.58798,
+            "auc_ovr": 0.60041,
+            "ece": 0.01181,
+            "dir_acc_45": 61.61,
+            "dir_cov_45": 90.71
+          },
+          "AAVEUSDT": {
+            "n": 11425,
+            "logloss": 0.95937,
+            "brier": 0.58634,
+            "auc_ovr": 0.57452,
+            "ece": 0.02228,
+            "dir_acc_45": 60.36,
+            "dir_cov_45": 89.86
+          }
+        }
+      }
+    }
+  },
+  "meta_labeling_scalp_15m": {
+    "total_events_sqz1": 16026,
+    "total_events_sqz2": 15045,
+    "oos_days": 123.02,
+    "modes": {
+      "SQZ_2BAR": {
+        "NO_META_OOS_BASE3": {
+          "n": 1655,
+          "tpd": 13.453,
+          "wr_pct": 38.01,
+          "pf": 0.616,
+          "sum_r": -516.386,
+          "avg_r": -0.312,
+          "max_dd_r": 554.759,
+          "sharpe": -16.83
+        },
+        "NO_META_OOS_TIER1_8": {
+          "n": 4581,
+          "tpd": 37.238,
+          "wr_pct": 37.48,
+          "pf": 0.658,
+          "sum_r": -1219.39,
+          "avg_r": -0.2662,
+          "max_dd_r": 1250.63,
+          "sharpe": -24.249
+        },
+        "META_TRAIN_BASE3": {
+          "train_n": 3240,
+          "train_pos_rate": 36.82,
+          "OOS_BASE3": {
+            "oos_n_all": 1655,
+            "auc": 0.5418,
+            "thr_050": {
+              "n": 704,
+              "tpd": 5.723,
+              "wr_pct": 42.47,
+              "pf": 0.76,
+              "sum_r": -125.175,
+              "avg_r": -0.1778,
+              "max_dd_r": 168.589,
+              "sharpe": -6.167
+            },
+            "thr_055": {
+              "n": 199,
+              "tpd": 1.618,
+              "wr_pct": 42.71,
+              "pf": 0.766,
+              "sum_r": -33.68,
+              "avg_r": -0.1692,
+              "max_dd_r": 43.127,
+              "sharpe": -3.175
+            }
+          },
+          "OOS_TIER1_8": {
+            "oos_n_all": 4581,
+            "auc": 0.507,
+            "thr_050": {
+              "n": 2142,
+              "tpd": 17.412,
+              "wr_pct": 38.14,
+              "pf": 0.695,
+              "sum_r": -492.043,
+              "avg_r": -0.2297,
+              "max_dd_r": 540.862,
+              "sharpe": -14.35
+            },
+            "thr_055": {
+              "n": 603,
+              "tpd": 4.902,
+              "wr_pct": 37.65,
+              "pf": 0.695,
+              "sum_r": -135.801,
+              "avg_r": -0.2252,
+              "max_dd_r": 152.165,
+              "sharpe": -7.593
+            }
+          }
+        },
+        "META_TRAIN_TIER1_8": {
+          "train_n": 10229,
+          "train_pos_rate": 37.34,
+          "OOS_BASE3": {
+            "oos_n_all": 1655,
+            "auc": 0.5241,
+            "thr_050": {
+              "n": 674,
+              "tpd": 5.479,
+              "wr_pct": 41.25,
+              "pf": 0.73,
+              "sum_r": -136.598,
+              "avg_r": -0.2027,
+              "max_dd_r": 171.949,
+              "sharpe": -6.939
+            },
+            "thr_055": {
+              "n": 117,
+              "tpd": 0.951,
+              "wr_pct": 47.86,
+              "pf": 1.078,
+              "sum_r": 5.543,
+              "avg_r": 0.0474,
+              "max_dd_r": 16.353,
+              "sharpe": 0.683
+            }
+          },
+          "OOS_TIER1_8": {
+            "oos_n_all": 4581,
+            "auc": 0.4937,
+            "thr_050": {
+              "n": 1941,
+              "tpd": 15.778,
+              "wr_pct": 37.87,
+              "pf": 0.69,
+              "sum_r": -455.393,
+              "avg_r": -0.2346,
+              "max_dd_r": 495.642,
+              "sharpe": -13.97
+            },
+            "thr_055": {
+              "n": 443,
+              "tpd": 3.601,
+              "wr_pct": 37.02,
+              "pf": 0.714,
+              "sum_r": -91.802,
+              "avg_r": -0.2072,
+              "max_dd_r": 100.082,
+              "sharpe": -6.034
+            }
+          }
+        }
+      },
+      "SQZ_1BAR": {
+        "NO_META_OOS_BASE3": {
+          "n": 1763,
+          "tpd": 14.331,
+          "wr_pct": 37.66,
+          "pf": 0.605,
+          "sum_r": -571.74,
+          "avg_r": -0.3243,
+          "max_dd_r": 607.81,
+          "sharpe": -18.071
+        },
+        "NO_META_OOS_TIER1_8": {
+          "n": 4859,
+          "tpd": 39.497,
+          "wr_pct": 37.37,
+          "pf": 0.654,
+          "sum_r": -1312.868,
+          "avg_r": -0.2702,
+          "max_dd_r": 1343.491,
+          "sharpe": -25.346
+        },
+        "META_TRAIN_BASE3": {
+          "train_n": 3451,
+          "train_pos_rate": 36.92,
+          "OOS_BASE3": {
+            "oos_n_all": 1763,
+            "auc": 0.5467,
+            "thr_050": {
+              "n": 827,
+              "tpd": 6.722,
+              "wr_pct": 41.6,
+              "pf": 0.718,
+              "sum_r": -178.456,
+              "avg_r": -0.2158,
+              "max_dd_r": 227.73,
+              "sharpe": -8.081
+            },
+            "thr_055": {
+              "n": 200,
+              "tpd": 1.626,
+              "wr_pct": 47.0,
+              "pf": 0.912,
+              "sum_r": -12.055,
+              "avg_r": -0.0603,
+              "max_dd_r": 26.861,
+              "sharpe": -1.105
+            }
+          },
+          "OOS_TIER1_8": {
+            "oos_n_all": 4859,
+            "auc": 0.512,
+            "thr_050": {
+              "n": 2463,
+              "tpd": 20.021,
+              "wr_pct": 38.57,
+              "pf": 0.701,
+              "sum_r": -555.688,
+              "avg_r": -0.2256,
+              "max_dd_r": 610.931,
+              "sharpe": -15.026
+            },
+            "thr_055": {
+              "n": 623,
+              "tpd": 5.064,
+              "wr_pct": 38.04,
+              "pf": 0.701,
+              "sum_r": -138.741,
+              "avg_r": -0.2227,
+              "max_dd_r": 152.172,
+              "sharpe": -7.568
+            }
+          }
+        },
+        "META_TRAIN_TIER1_8": {
+          "train_n": 10918,
+          "train_pos_rate": 37.39,
+          "OOS_BASE3": {
+            "oos_n_all": 1763,
+            "auc": 0.5235,
+            "thr_050": {
+              "n": 720,
+              "tpd": 5.853,
+              "wr_pct": 40.56,
+              "pf": 0.702,
+              "sum_r": -164.407,
+              "avg_r": -0.2283,
+              "max_dd_r": 194.159,
+              "sharpe": -8.077
+            },
+            "thr_055": {
+              "n": 113,
+              "tpd": 0.919,
+              "wr_pct": 46.9,
+              "pf": 1.031,
+              "sum_r": 2.205,
+              "avg_r": 0.0195,
+              "max_dd_r": 19.709,
+              "sharpe": 0.273
+            }
+          },
+          "OOS_TIER1_8": {
+            "oos_n_all": 4859,
+            "auc": 0.4948,
+            "thr_050": {
+              "n": 2061,
+              "tpd": 16.753,
+              "wr_pct": 37.89,
+              "pf": 0.685,
+              "sum_r": -494.343,
+              "avg_r": -0.2399,
+              "max_dd_r": 525.597,
+              "sharpe": -14.687
+            },
+            "thr_055": {
+              "n": 462,
+              "tpd": 3.755,
+              "wr_pct": 37.01,
+              "pf": 0.709,
+              "sum_r": -98.62,
+              "avg_r": -0.2135,
+              "max_dd_r": 102.963,
+              "sharpe": -6.313
+            }
+          }
+        }
+      }
+    }
+  },
+  "swing_4h_and_meta": {
+    "total_trades_all_history": 1321,
+    "windows": {
+      "OOS_2025_01_08": {
+        "days": 671.5,
+        "BASE_3": {
+          "n": 177,
+          "tpd": 0.264,
+          "wr_pct": 41.81,
+          "pf": 1.494,
+          "sum_r": 35.166,
+          "avg_r": 0.1987,
+          "max_dd_r": 10.2,
+          "sharpe": 1.399
+        },
+        "TIER1_8": {
+          "n": 455,
+          "tpd": 0.678,
+          "wr_pct": 39.34,
+          "pf": 1.415,
+          "sum_r": 82.347,
+          "avg_r": 0.181,
+          "max_dd_r": 35.335,
+          "sharpe": 1.753
+        },
+        "CANDIDATE_5_ONLY": {
+          "n": 278,
+          "tpd": 0.414,
+          "wr_pct": 37.77,
+          "pf": 1.371,
+          "sum_r": 47.181,
+          "avg_r": 0.1697,
+          "max_dd_r": 28.056,
+          "sharpe": 1.188
+        },
+        "per_symbol": {
+          "BTCUSDT": {
+            "n": 74,
+            "tpd": 0.11,
+            "wr_pct": 35.14,
+            "pf": 1.054,
+            "sum_r": 1.797,
+            "avg_r": 0.0243,
+            "max_dd_r": 6.568,
+            "sharpe": 0.119
+          },
+          "ETHUSDT": {
+            "n": 47,
+            "tpd": 0.07,
+            "wr_pct": 53.19,
+            "pf": 2.639,
+            "sum_r": 24.816,
+            "avg_r": 0.528,
+            "max_dd_r": 3.71,
+            "sharpe": 1.672
+          },
+          "SOLUSDT": {
+            "n": 56,
+            "tpd": 0.083,
+            "wr_pct": 41.07,
+            "pf": 1.376,
+            "sum_r": 8.552,
+            "avg_r": 0.1527,
+            "max_dd_r": 4.606,
+            "sharpe": 0.641
+          },
+          "XRPUSDT": {
+            "n": 66,
+            "tpd": 0.098,
+            "wr_pct": 39.39,
+            "pf": 1.598,
+            "sum_r": 18.007,
+            "avg_r": 0.2728,
+            "max_dd_r": 7.0,
+            "sharpe": 0.78
+          },
+          "NEARUSDT": {
+            "n": 46,
+            "tpd": 0.069,
+            "wr_pct": 43.48,
+            "pf": 0.941,
+            "sum_r": -1.035,
+            "avg_r": -0.0225,
+            "max_dd_r": 6.212,
+            "sharpe": -0.124
+          },
+          "DOGEUSDT": {
+            "n": 53,
+            "tpd": 0.079,
+            "wr_pct": 35.85,
+            "pf": 1.46,
+            "sum_r": 11.951,
+            "avg_r": 0.2255,
+            "max_dd_r": 7.716,
+            "sharpe": 0.713
+          },
+          "LINKUSDT": {
+            "n": 60,
+            "tpd": 0.089,
+            "wr_pct": 31.67,
+            "pf": 1.227,
+            "sum_r": 6.723,
+            "avg_r": 0.112,
+            "max_dd_r": 9.802,
+            "sharpe": 0.41
+          },
+          "AAVEUSDT": {
+            "n": 53,
+            "tpd": 0.079,
+            "wr_pct": 39.62,
+            "pf": 1.477,
+            "sum_r": 11.536,
+            "avg_r": 0.2177,
+            "max_dd_r": 10.163,
+            "sharpe": 0.548
+          }
+        },
+        "best_c5_pf_ge_125": [
+          "XRPUSDT",
+          "DOGEUSDT",
+          "AAVEUSDT"
+        ],
+        "BASE3_PLUS_BEST_C5": {
+          "n": 349,
+          "tpd": 0.52,
+          "wr_pct": 40.11,
+          "pf": 1.506,
+          "sum_r": 76.659,
+          "avg_r": 0.2197,
+          "max_dd_r": 26.253,
+          "sharpe": 1.773
+        }
+      },
+      "OOS_2025_11_20": {
+        "days": 355.5,
+        "BASE_3": {
+          "n": 91,
+          "tpd": 0.256,
+          "wr_pct": 36.26,
+          "pf": 1.213,
+          "sum_r": 8.54,
+          "avg_r": 0.0938,
+          "max_dd_r": 10.039,
+          "sharpe": 0.673
+        },
+        "TIER1_8": {
+          "n": 243,
+          "tpd": 0.684,
+          "wr_pct": 34.16,
+          "pf": 1.13,
+          "sum_r": 15.069,
+          "avg_r": 0.062,
+          "max_dd_r": 35.335,
+          "sharpe": 0.695
+        },
+        "CANDIDATE_5_ONLY": {
+          "n": 152,
+          "tpd": 0.428,
+          "wr_pct": 32.89,
+          "pf": 1.086,
+          "sum_r": 6.529,
+          "avg_r": 0.043,
+          "max_dd_r": 28.056,
+          "sharpe": 0.37
+        },
+        "per_symbol": {
+          "BTCUSDT": {
+            "n": 37,
+            "tpd": 0.104,
+            "wr_pct": 32.43,
+            "pf": 0.983,
+            "sum_r": -0.291,
+            "avg_r": -0.0079,
+            "max_dd_r": 6.568,
+            "sharpe": -0.037
+          },
+          "ETHUSDT": {
+            "n": 26,
+            "tpd": 0.073,
+            "wr_pct": 46.15,
+            "pf": 1.907,
+            "sum_r": 7.979,
+            "avg_r": 0.3069,
+            "max_dd_r": 3.71,
+            "sharpe": 1.133
+          },
+          "SOLUSDT": {
+            "n": 28,
+            "tpd": 0.079,
+            "wr_pct": 32.14,
+            "pf": 1.062,
+            "sum_r": 0.852,
+            "avg_r": 0.0304,
+            "max_dd_r": 3.478,
+            "sharpe": 0.12
+          },
+          "XRPUSDT": {
+            "n": 34,
+            "tpd": 0.096,
+            "wr_pct": 32.35,
+            "pf": 1.174,
+            "sum_r": 2.871,
+            "avg_r": 0.0844,
+            "max_dd_r": 7.0,
+            "sharpe": 0.331
+          },
+          "NEARUSDT": {
+            "n": 20,
+            "tpd": 0.056,
+            "wr_pct": 50.0,
+            "pf": 1.709,
+            "sum_r": 4.468,
+            "avg_r": 0.2234,
+            "max_dd_r": 1.591,
+            "sharpe": 0.934
+          },
+          "DOGEUSDT": {
+            "n": 31,
+            "tpd": 0.087,
+            "wr_pct": 32.26,
+            "pf": 1.061,
+            "sum_r": 1.009,
+            "avg_r": 0.0325,
+            "max_dd_r": 7.716,
+            "sharpe": 0.134
+          },
+          "LINKUSDT": {
+            "n": 35,
+            "tpd": 0.098,
+            "wr_pct": 25.71,
+            "pf": 0.907,
+            "sum_r": -1.799,
+            "avg_r": -0.0514,
+            "max_dd_r": 9.802,
+            "sharpe": -0.214
+          },
+          "AAVEUSDT": {
+            "n": 32,
+            "tpd": 0.09,
+            "wr_pct": 31.25,
+            "pf": 0.999,
+            "sum_r": -0.019,
+            "avg_r": -0.0006,
+            "max_dd_r": 9.145,
+            "sharpe": -0.002
+          }
+        },
+        "best_c5_pf_ge_125": [
+          "NEARUSDT"
+        ],
+        "BASE3_PLUS_BEST_C5": {
+          "n": 111,
+          "tpd": 0.312,
+          "wr_pct": 38.74,
+          "pf": 1.281,
+          "sum_r": 13.008,
+          "avg_r": 0.1172,
+          "max_dd_r": 10.29,
+          "sharpe": 0.962
+        }
+      }
+    },
+    "meta_labeling_4h": {
+      "TRAIN_BASE3": {
+        "train_n": 384,
+        "OOS_BASE3": {
+          "auc": 0.5848,
+          "all": {
+            "n": 177,
+            "tpd": 0.264,
+            "wr_pct": 41.81,
+            "pf": 1.494,
+            "sum_r": 35.166,
+            "avg_r": 0.1987,
+            "max_dd_r": 10.2,
+            "sharpe": 1.399
+          },
+          "thr_050": {
+            "n": 90,
+            "tpd": 0.134,
+            "wr_pct": 48.89,
+            "pf": 1.828,
+            "sum_r": 28.243,
+            "avg_r": 0.3138,
+            "max_dd_r": 5.946,
+            "sharpe": 1.483
+          }
+        },
+        "OOS_TIER1_8": {
+          "auc": 0.5457,
+          "all": {
+            "n": 455,
+            "tpd": 0.678,
+            "wr_pct": 39.34,
+            "pf": 1.415,
+            "sum_r": 82.347,
+            "avg_r": 0.181,
+            "max_dd_r": 35.335,
+            "sharpe": 1.753
+          },
+          "thr_050": {
+            "n": 229,
+            "tpd": 0.341,
+            "wr_pct": 41.48,
+            "pf": 1.498,
+            "sum_r": 50.482,
+            "avg_r": 0.2204,
+            "max_dd_r": 19.869,
+            "sharpe": 1.667
+          }
+        }
+      },
+      "TRAIN_TIER1_8": {
+        "train_n": 860,
+        "OOS_BASE3": {
+          "auc": 0.5598,
+          "all": {
+            "n": 177,
+            "tpd": 0.264,
+            "wr_pct": 41.81,
+            "pf": 1.494,
+            "sum_r": 35.166,
+            "avg_r": 0.1987,
+            "max_dd_r": 10.2,
+            "sharpe": 1.399
+          },
+          "thr_050": {
+            "n": 124,
+            "tpd": 0.185,
+            "wr_pct": 46.77,
+            "pf": 1.938,
+            "sum_r": 43.545,
+            "avg_r": 0.3512,
+            "max_dd_r": 6.86,
+            "sharpe": 1.922
+          }
+        },
+        "OOS_TIER1_8": {
+          "auc": 0.5285,
+          "all": {
+            "n": 455,
+            "tpd": 0.678,
+            "wr_pct": 39.34,
+            "pf": 1.415,
+            "sum_r": 82.347,
+            "avg_r": 0.181,
+            "max_dd_r": 35.335,
+            "sharpe": 1.753
+          },
+          "thr_050": {
+            "n": 270,
+            "tpd": 0.402,
+            "wr_pct": 43.33,
+            "pf": 1.893,
+            "sum_r": 100.497,
+            "avg_r": 0.3722,
+            "max_dd_r": 17.622,
+            "sharpe": 2.472
+          }
+        }
+      }
+    }
+  },
+  "runtime_s": 390.8
+}

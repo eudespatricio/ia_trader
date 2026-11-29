@@ -1,0 +1,694 @@
+{
+  "metadata": {
+    "total_5m_symbols_in_db": 299,
+    "excluded_majors_count": 3,
+    "excluded_stables_count": 0,
+    "excluded_tradfi_count": 54,
+    "excluded_tradfi_sample": [
+      "ANTUSDT",
+      "AVGOUSDT",
+      "BEUSDT",
+      "BZUSDT",
+      "CBRSUSDT",
+      "CLUSDT",
+      "COPPERUSDT",
+      "CRCLUSDT",
+      "CRWVUSDT",
+      "DRAMUSDT",
+      "EWYUSDT",
+      "IRENUSDT",
+      "LITEUSDT",
+      "MINIMAXUSDT",
+      "MRVLUSDT",
+      "MUUSDT",
+      "MUUUSDT",
+      "NATGASUSDT",
+      "NBISUSDT",
+      "NVDLUSDT",
+      "ORCLUSDT",
+      "QCOMUSDT",
+      "RKLBUSDT",
+      "SNDKUSDT",
+      "SNXXUSDT",
+      "SPCXUSDT",
+      "UNITREEUSDT",
+      "XAGUSDT",
+      "XAUUSDT",
+      "XPTUSDT",
+      "ZHIPUUSDT",
+      "ZHONGJIUSDT"
+    ],
+    "excluded_extra_tradfi_sample": [
+      "AAOIUSDT",
+      "APPUSDT",
+      "ARMUSDT",
+      "ASTSUSDT",
+      "AXTIUSDT",
+      "BITOUSDT",
+      "BMNRUSDT",
+      "COHRUSDT",
+      "CSOPSKHYNIX2LUSDT",
+      "CXMTUSDT",
+      "DELLUSDT",
+      "INTWUSDT",
+      "KSTRUSDT",
+      "MRNAUSDT",
+      "MVLLUSDT",
+      "NOWUSDT",
+      "SKDDUSDT",
+      "SKUUUSDT",
+      "SMCIUSDT",
+      "STXXUSDT",
+      "TTWOUSDT",
+      "WDCUSDT"
+    ],
+    "kept_altcoins_count": 242,
+    "total_contiguous_segments_raw": 669,
+    "raw_segments_ge_250": 669,
+    "usable_segments": 669,
+    "usable_bars": 410412,
+    "split_ts": 1793836800000,
+    "split_ts_iso": "2026-11-05 00:00:00 UTC",
+    "embargo_ms": 10800000,
+    "is_window_days": 20.111,
+    "oos_window_days": 24.5,
+    "oos_bear_days": 20.458,
+    "oos_non_bear_days": 4.042,
+    "prior_trials": 202,
+    "n_trials_dsr": 210,
+    "purged_1h_train_n": 171077,
+    "purged_1h_train_cutoff_ts": 1791417600000,
+    "purged_1h_train_cutoff_iso": "2026-10-08 00:00:00 UTC",
+    "elapsed_seconds": 584.43,
+    "notes": [
+      "5m altcoin candles in market_cache.db exist as ~400-bar chunks fetched when the live scanner selected each symbol (pre-selection lookback bias; NO-GO verdicts remain conservative, no GO claim should rely on pre-selection windows).",
+      "Backtest scans all 220 non-TradFi altcoins on every bar without the live Top-6 24h scanner cap (GP_MAX_CANDIDATES=6) or live TapeReadingAgent _flow_gate.",
+      "TradFi exclusions combine canonical NON_CRYPTO_BASE_EXCLUSIONS (85 bases) + EXTRA_TRADFI_BASES (22 Binance TradFi/ETF/equity bases observed in market_cache.db)."
+    ]
+  },
+  "directional_1h_oos_20d": {
+    "n": 107,
+    "trades_per_day": 4.3673,
+    "wr_pct": 46.73,
+    "pf": 1.2736,
+    "pf_ex_top1": 1.2247,
+    "sum_r": 17.6277,
+    "avg_r": 0.1647,
+    "max_dd_r": 10.8078,
+    "sharpe_per_trade": 0.1115
+  },
+  "variants": {
+    "G0_PROD": {
+      "funnel_counts": {
+        "raw_triggers": 3277,
+        "post_macro": 1960,
+        "post_climax": 484,
+        "post_committee": 207
+      },
+      "is": {
+        "n": 49,
+        "trades_per_day": 2.4365,
+        "wr_pct": 59.18,
+        "pf": 0.9702,
+        "pf_ex_top1": 0.9045,
+        "sum_r": -0.5168,
+        "avg_r": -0.0105,
+        "max_dd_r": 5.7491,
+        "sharpe_per_trade": -0.0133,
+        "dsr": 0.1439,
+        "bootstrap_ci95_avg_r": [
+          -0.2469,
+          0.2064
+        ]
+      },
+      "oos": {
+        "n": 61,
+        "trades_per_day": 2.4898,
+        "wr_pct": 62.3,
+        "pf": 1.0836,
+        "pf_ex_top1": 1.0187,
+        "sum_r": 1.907,
+        "avg_r": 0.0313,
+        "max_dd_r": 4.7964,
+        "sharpe_per_trade": 0.0356,
+        "dsr": 0.092,
+        "bootstrap_ci95_avg_r": [
+          -0.1945,
+          0.262
+        ]
+      },
+      "oos_bear": {
+        "n": 45,
+        "trades_per_day": 2.1996,
+        "wr_pct": 60.0,
+        "pf": 1.0222,
+        "pf_ex_top1": 0.9419,
+        "sum_r": 0.3883,
+        "avg_r": 0.0086,
+        "max_dd_r": 4.5768,
+        "sharpe_per_trade": 0.0098,
+        "dsr": 0.0949,
+        "bootstrap_ci95_avg_r": [
+          -0.2416,
+          0.2561
+        ]
+      },
+      "oos_non_bear": {
+        "n": 16,
+        "trades_per_day": 3.9588,
+        "wr_pct": 68.75,
+        "pf": 1.2872,
+        "pf_ex_top1": 1.0073,
+        "sum_r": 1.5186,
+        "avg_r": 0.0949,
+        "max_dd_r": 3.916,
+        "sharpe_per_trade": 0.1064,
+        "dsr": 0.3492,
+        "bootstrap_ci95_avg_r": [
+          -0.3467,
+          0.5026
+        ]
+      },
+      "unconstrained_signals_per_day": 3.8367,
+      "verdict": "NO-GO"
+    },
+    "G1_RELAX_CLIMAX": {
+      "funnel_counts": {
+        "raw_triggers": 3277,
+        "post_macro": 1960,
+        "post_climax": 1061,
+        "post_committee": 469
+      },
+      "is": {
+        "n": 51,
+        "trades_per_day": 2.5359,
+        "wr_pct": 62.75,
+        "pf": 0.9057,
+        "pf_ex_top1": 0.8255,
+        "sum_r": -1.5888,
+        "avg_r": -0.0312,
+        "max_dd_r": 5.9382,
+        "sharpe_per_trade": -0.0422,
+        "dsr": 0.0975,
+        "bootstrap_ci95_avg_r": [
+          -0.2269,
+          0.1688
+        ]
+      },
+      "oos": {
+        "n": 73,
+        "trades_per_day": 2.9796,
+        "wr_pct": 63.01,
+        "pf": 0.9136,
+        "pf_ex_top1": 0.854,
+        "sum_r": -2.4125,
+        "avg_r": -0.033,
+        "max_dd_r": 8.146,
+        "sharpe_per_trade": -0.0394,
+        "dsr": 0.0179,
+        "bootstrap_ci95_avg_r": [
+          -0.219,
+          0.1576
+        ]
+      },
+      "oos_bear": {
+        "n": 58,
+        "trades_per_day": 2.835,
+        "wr_pct": 63.79,
+        "pf": 0.9286,
+        "pf_ex_top1": 0.8724,
+        "sum_r": -1.5437,
+        "avg_r": -0.0266,
+        "max_dd_r": 6.8241,
+        "sharpe_per_trade": -0.0326,
+        "dsr": 0.0343,
+        "bootstrap_ci95_avg_r": [
+          -0.224,
+          0.1797
+        ]
+      },
+      "oos_non_bear": {
+        "n": 15,
+        "trades_per_day": 3.7113,
+        "wr_pct": 60.0,
+        "pf": 0.8627,
+        "pf_ex_top1": 0.5996,
+        "sum_r": -0.8688,
+        "avg_r": -0.0579,
+        "max_dd_r": 4.0247,
+        "sharpe_per_trade": -0.061,
+        "dsr": 0.16,
+        "bootstrap_ci95_avg_r": [
+          -0.5356,
+          0.4387
+        ]
+      },
+      "unconstrained_signals_per_day": 7.9184,
+      "verdict": "NO-GO"
+    },
+    "G2_NO_CLIMAX": {
+      "funnel_counts": {
+        "raw_triggers": 3277,
+        "post_macro": 1960,
+        "post_climax": 1960,
+        "post_committee": 469
+      },
+      "is": {
+        "n": 51,
+        "trades_per_day": 2.5359,
+        "wr_pct": 62.75,
+        "pf": 0.9057,
+        "pf_ex_top1": 0.8255,
+        "sum_r": -1.5888,
+        "avg_r": -0.0312,
+        "max_dd_r": 5.9382,
+        "sharpe_per_trade": -0.0422,
+        "dsr": 0.0975,
+        "bootstrap_ci95_avg_r": [
+          -0.2269,
+          0.1688
+        ]
+      },
+      "oos": {
+        "n": 73,
+        "trades_per_day": 2.9796,
+        "wr_pct": 63.01,
+        "pf": 0.9136,
+        "pf_ex_top1": 0.854,
+        "sum_r": -2.4125,
+        "avg_r": -0.033,
+        "max_dd_r": 8.146,
+        "sharpe_per_trade": -0.0394,
+        "dsr": 0.0179,
+        "bootstrap_ci95_avg_r": [
+          -0.219,
+          0.1576
+        ]
+      },
+      "oos_bear": {
+        "n": 58,
+        "trades_per_day": 2.835,
+        "wr_pct": 63.79,
+        "pf": 0.9286,
+        "pf_ex_top1": 0.8724,
+        "sum_r": -1.5437,
+        "avg_r": -0.0266,
+        "max_dd_r": 6.8241,
+        "sharpe_per_trade": -0.0326,
+        "dsr": 0.0343,
+        "bootstrap_ci95_avg_r": [
+          -0.224,
+          0.1797
+        ]
+      },
+      "oos_non_bear": {
+        "n": 15,
+        "trades_per_day": 3.7113,
+        "wr_pct": 60.0,
+        "pf": 0.8627,
+        "pf_ex_top1": 0.5996,
+        "sum_r": -0.8688,
+        "avg_r": -0.0579,
+        "max_dd_r": 4.0247,
+        "sharpe_per_trade": -0.061,
+        "dsr": 0.16,
+        "bootstrap_ci95_avg_r": [
+          -0.5356,
+          0.4387
+        ]
+      },
+      "unconstrained_signals_per_day": 7.9184,
+      "verdict": "NO-GO"
+    },
+    "G3_MACRO_BTC_35": {
+      "funnel_counts": {
+        "raw_triggers": 3277,
+        "post_macro": 2689,
+        "post_climax": 601,
+        "post_committee": 259
+      },
+      "is": {
+        "n": 51,
+        "trades_per_day": 2.5359,
+        "wr_pct": 58.82,
+        "pf": 0.9988,
+        "pf_ex_top1": 0.9301,
+        "sum_r": -0.0229,
+        "avg_r": -0.0004,
+        "max_dd_r": 5.7491,
+        "sharpe_per_trade": -0.0005,
+        "dsr": 0.1604,
+        "bootstrap_ci95_avg_r": [
+          -0.2273,
+          0.2226
+        ]
+      },
+      "oos": {
+        "n": 66,
+        "trades_per_day": 2.6939,
+        "wr_pct": 60.61,
+        "pf": 1.0266,
+        "pf_ex_top1": 0.9717,
+        "sum_r": 0.7168,
+        "avg_r": 0.0109,
+        "max_dd_r": 7.0225,
+        "sharpe_per_trade": 0.012,
+        "dsr": 0.0575,
+        "bootstrap_ci95_avg_r": [
+          -0.1965,
+          0.2341
+        ]
+      },
+      "oos_bear": {
+        "n": 51,
+        "trades_per_day": 2.4929,
+        "wr_pct": 58.82,
+        "pf": 0.9809,
+        "pf_ex_top1": 0.9161,
+        "sum_r": -0.4143,
+        "avg_r": -0.0081,
+        "max_dd_r": 7.0225,
+        "sharpe_per_trade": -0.0089,
+        "dsr": 0.0628,
+        "bootstrap_ci95_avg_r": [
+          -0.2387,
+          0.2362
+        ]
+      },
+      "oos_non_bear": {
+        "n": 15,
+        "trades_per_day": 3.7113,
+        "wr_pct": 66.67,
+        "pf": 1.2139,
+        "pf_ex_top1": 0.934,
+        "sum_r": 1.131,
+        "avg_r": 0.0754,
+        "max_dd_r": 3.916,
+        "sharpe_per_trade": 0.0828,
+        "dsr": 0.3215,
+        "bootstrap_ci95_avg_r": [
+          -0.4306,
+          0.5003
+        ]
+      },
+      "unconstrained_signals_per_day": 4.9796,
+      "verdict": "NO-GO"
+    },
+    "G4_NO_MACRO_BTC": {
+      "funnel_counts": {
+        "raw_triggers": 3277,
+        "post_macro": 3277,
+        "post_climax": 689,
+        "post_committee": 296
+      },
+      "is": {
+        "n": 54,
+        "trades_per_day": 2.6851,
+        "wr_pct": 62.96,
+        "pf": 1.218,
+        "pf_ex_top1": 1.135,
+        "sum_r": 3.9554,
+        "avg_r": 0.0732,
+        "max_dd_r": 5.7491,
+        "sharpe_per_trade": 0.0876,
+        "dsr": 0.3538,
+        "bootstrap_ci95_avg_r": [
+          -0.1546,
+          0.2855
+        ]
+      },
+      "oos": {
+        "n": 70,
+        "trades_per_day": 2.8571,
+        "wr_pct": 64.29,
+        "pf": 1.2705,
+        "pf_ex_top1": 1.2127,
+        "sum_r": 6.9273,
+        "avg_r": 0.099,
+        "max_dd_r": 5.759,
+        "sharpe_per_trade": 0.1102,
+        "dsr": 0.213,
+        "bootstrap_ci95_avg_r": [
+          -0.1063,
+          0.3081
+        ]
+      },
+      "oos_bear": {
+        "n": 55,
+        "trades_per_day": 2.6884,
+        "wr_pct": 63.64,
+        "pf": 1.2853,
+        "pf_ex_top1": 1.2161,
+        "sum_r": 5.7963,
+        "avg_r": 0.1054,
+        "max_dd_r": 5.759,
+        "sharpe_per_trade": 0.1167,
+        "dsr": 0.2562,
+        "bootstrap_ci95_avg_r": [
+          -0.1394,
+          0.3255
+        ]
+      },
+      "oos_non_bear": {
+        "n": 15,
+        "trades_per_day": 3.7113,
+        "wr_pct": 66.67,
+        "pf": 1.2139,
+        "pf_ex_top1": 0.934,
+        "sum_r": 1.131,
+        "avg_r": 0.0754,
+        "max_dd_r": 3.916,
+        "sharpe_per_trade": 0.0828,
+        "dsr": 0.3215,
+        "bootstrap_ci95_avg_r": [
+          -0.4306,
+          0.5003
+        ]
+      },
+      "unconstrained_signals_per_day": 6.1633,
+      "verdict": "GO"
+    },
+    "G5_RELAX_CLIMAX_MACRO35": {
+      "funnel_counts": {
+        "raw_triggers": 3277,
+        "post_macro": 2689,
+        "post_climax": 1372,
+        "post_committee": 596
+      },
+      "is": {
+        "n": 57,
+        "trades_per_day": 2.8343,
+        "wr_pct": 61.4,
+        "pf": 0.8287,
+        "pf_ex_top1": 0.7593,
+        "sum_r": -3.3344,
+        "avg_r": -0.0585,
+        "max_dd_r": 7.439,
+        "sharpe_per_trade": -0.0791,
+        "dsr": 0.0492,
+        "bootstrap_ci95_avg_r": [
+          -0.2389,
+          0.1299
+        ]
+      },
+      "oos": {
+        "n": 73,
+        "trades_per_day": 2.9796,
+        "wr_pct": 63.01,
+        "pf": 1.0406,
+        "pf_ex_top1": 0.9808,
+        "sum_r": 1.1294,
+        "avg_r": 0.0155,
+        "max_dd_r": 9.2924,
+        "sharpe_per_trade": 0.0175,
+        "dsr": 0.0535,
+        "bootstrap_ci95_avg_r": [
+          -0.1929,
+          0.221
+        ]
+      },
+      "oos_bear": {
+        "n": 58,
+        "trades_per_day": 2.835,
+        "wr_pct": 62.07,
+        "pf": 1.0176,
+        "pf_ex_top1": 0.9475,
+        "sum_r": 0.3964,
+        "avg_r": 0.0068,
+        "max_dd_r": 8.0475,
+        "sharpe_per_trade": 0.0078,
+        "dsr": 0.0658,
+        "bootstrap_ci95_avg_r": [
+          -0.221,
+          0.2271
+        ]
+      },
+      "oos_non_bear": {
+        "n": 15,
+        "trades_per_day": 3.7113,
+        "wr_pct": 66.67,
+        "pf": 1.1388,
+        "pf_ex_top1": 0.8236,
+        "sum_r": 0.7329,
+        "avg_r": 0.0489,
+        "max_dd_r": 4.0247,
+        "sharpe_per_trade": 0.0527,
+        "dsr": 0.2805,
+        "bootstrap_ci95_avg_r": [
+          -0.4138,
+          0.5383
+        ]
+      },
+      "unconstrained_signals_per_day": 10.3673,
+      "verdict": "NO-GO"
+    },
+    "G6_INTRADAY_COMMITTEE": {
+      "funnel_counts": {
+        "raw_triggers": 3277,
+        "post_macro": 1960,
+        "post_climax": 1061,
+        "post_committee": 493
+      },
+      "is": {
+        "n": 51,
+        "trades_per_day": 2.5359,
+        "wr_pct": 64.71,
+        "pf": 0.9798,
+        "pf_ex_top1": 0.8938,
+        "sum_r": -0.3174,
+        "avg_r": -0.0062,
+        "max_dd_r": 4.6669,
+        "sharpe_per_trade": -0.0086,
+        "dsr": 0.1465,
+        "bootstrap_ci95_avg_r": [
+          -0.193,
+          0.1925
+        ]
+      },
+      "oos": {
+        "n": 74,
+        "trades_per_day": 3.0204,
+        "wr_pct": 62.16,
+        "pf": 0.8445,
+        "pf_ex_top1": 0.7869,
+        "sum_r": -4.4987,
+        "avg_r": -0.0608,
+        "max_dd_r": 7.3502,
+        "sharpe_per_trade": -0.0738,
+        "dsr": 0.0079,
+        "bootstrap_ci95_avg_r": [
+          -0.2443,
+          0.1125
+        ]
+      },
+      "oos_bear": {
+        "n": 59,
+        "trades_per_day": 2.8839,
+        "wr_pct": 62.71,
+        "pf": 0.893,
+        "pf_ex_top1": 0.8394,
+        "sum_r": -2.4248,
+        "avg_r": -0.0411,
+        "max_dd_r": 6.3033,
+        "sharpe_per_trade": -0.0499,
+        "dsr": 0.0243,
+        "bootstrap_ci95_avg_r": [
+          -0.2352,
+          0.1554
+        ]
+      },
+      "oos_non_bear": {
+        "n": 15,
+        "trades_per_day": 3.7113,
+        "wr_pct": 60.0,
+        "pf": 0.669,
+        "pf_ex_top1": 0.4033,
+        "sum_r": -2.0739,
+        "avg_r": -0.1383,
+        "max_dd_r": 3.7498,
+        "sharpe_per_trade": -0.1628,
+        "dsr": 0.0898,
+        "bootstrap_ci95_avg_r": [
+          -0.5606,
+          0.2568
+        ]
+      },
+      "unconstrained_signals_per_day": 8.3265,
+      "verdict": "NO-GO"
+    },
+    "G7_EARLY_TRIGGER": {
+      "funnel_counts": {
+        "raw_triggers": 6567,
+        "post_macro": 4016,
+        "post_climax": 1478,
+        "post_committee": 557
+      },
+      "is": {
+        "n": 57,
+        "trades_per_day": 2.8343,
+        "wr_pct": 59.65,
+        "pf": 0.8858,
+        "pf_ex_top1": 0.7772,
+        "sum_r": -2.715,
+        "avg_r": -0.0476,
+        "max_dd_r": 9.4101,
+        "sharpe_per_trade": -0.0533,
+        "dsr": 0.0754,
+        "bootstrap_ci95_avg_r": [
+          -0.2841,
+          0.1896
+        ]
+      },
+      "oos": {
+        "n": 73,
+        "trades_per_day": 2.9796,
+        "wr_pct": 58.9,
+        "pf": 0.7344,
+        "pf_ex_top1": 0.6722,
+        "sum_r": -8.3382,
+        "avg_r": -0.1142,
+        "max_dd_r": 11.4142,
+        "sharpe_per_trade": -0.1348,
+        "dsr": 0.0019,
+        "bootstrap_ci95_avg_r": [
+          -0.2919,
+          0.0809
+        ]
+      },
+      "oos_bear": {
+        "n": 58,
+        "trades_per_day": 2.835,
+        "wr_pct": 60.34,
+        "pf": 0.7719,
+        "pf_ex_top1": 0.691,
+        "sum_r": -5.5111,
+        "avg_r": -0.095,
+        "max_dd_r": 8.1292,
+        "sharpe_per_trade": -0.1129,
+        "dsr": 0.0078,
+        "bootstrap_ci95_avg_r": [
+          -0.3086,
+          0.122
+        ]
+      },
+      "oos_non_bear": {
+        "n": 15,
+        "trades_per_day": 3.7113,
+        "wr_pct": 53.33,
+        "pf": 0.6095,
+        "pf_ex_top1": 0.405,
+        "sum_r": -2.8271,
+        "avg_r": -0.1885,
+        "max_dd_r": 4.4341,
+        "sharpe_per_trade": -0.2103,
+        "dsr": 0.0678,
+        "bootstrap_ci95_avg_r": [
+          -0.5978,
+          0.2351
+        ]
+      },
+      "unconstrained_signals_per_day": 9.7143,
+      "verdict": "NO-GO"
+    }
+  }
+}

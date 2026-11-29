@@ -1,0 +1,2834 @@
+{
+  "generated_at_utc": "2026-11-29T12:09:32.247853+00:00",
+  "prior_trials_count": 202,
+  "total_trials_dsr": 210,
+  "variance_of_trials_used": 30.171786,
+  "suites": {
+    "1h": {
+      "timeframe": "1h",
+      "holdout_start_ms": 1763596800000,
+      "holdout_start_utc": "2025-11-20T00:00:00+00:00",
+      "holdout_end_ms": 1795950000000,
+      "holdout_end_utc": "2026-11-29T11:00:00+00:00",
+      "pbo": {
+        "pbo": 0.218254,
+        "logits": [
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          -0.4055,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          -1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          -0.4055,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          -1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          -1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          -0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          0.4055,
+          1.3863,
+          -1.3863,
+          0.4055,
+          0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          -1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          0.4055,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          -0.4055,
+          1.3863,
+          -1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          -0.4055,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          -0.4055,
+          1.3863,
+          -0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          0.4055,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          0.4055,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          -0.4055,
+          -1.3863,
+          -0.4055,
+          -1.3863,
+          1.3863,
+          0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          -1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          0.4055,
+          1.3863,
+          0.4055,
+          1.3863,
+          -0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          0.4055,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          1.3863,
+          -1.3863,
+          1.3863,
+          0.4055,
+          0.4055,
+          1.3863,
+          1.3863,
+          1.3863
+        ],
+        "mean_oos_rank": 0.661111,
+        "n_combinations": 252,
+        "is_overfit": false
+      },
+      "gate": {
+        "best_v2_candidate": "AFTER_V2_1H_H18",
+        "gate_min_trades_20": true,
+        "gate_zero_imp": true,
+        "gate_beats_v1": false,
+        "gate_pbo": false,
+        "gate_dsr": false,
+        "decision": "FAIL_REFUTED"
+      },
+      "decision": "FAIL_REFUTED",
+      "candidates": [
+        {
+          "name": "BEFORE_V1_1H",
+          "version": "v1",
+          "timeframe": "1h",
+          "train_symbols": [
+            "BTCUSDT"
+          ],
+          "horizon": 5,
+          "multiple_tp": 1.2,
+          "multiple_sl": 1.2,
+          "decision_threshold": 0.5,
+          "embargo_ms": 36000000,
+          "dev_samples": 51391,
+          "n_features": 45,
+          "zero_imp_lgbm": 11,
+          "zero_imp_rf": 10,
+          "zero_imp_both": 10,
+          "feature_health": {
+            "n_features": 45,
+            "zero_imp_lgbm": 11,
+            "zero_imp_rf": 10,
+            "zero_imp_both": 10,
+            "zero_imp_either": 11,
+            "top_10_features": [
+              {
+                "feature": "vol_sma_ratio",
+                "avg_pct": 12.95,
+                "lgbm_pct": 8.7984,
+                "rf_pct": 17.1016
+              },
+              {
+                "feature": "volume_zscore_20",
+                "avg_pct": 8.4922,
+                "lgbm_pct": 5.1802,
+                "rf_pct": 11.8042
+              },
+              {
+                "feature": "dist_sma_200",
+                "avg_pct": 6.3015,
+                "lgbm_pct": 8.8385,
+                "rf_pct": 3.7646
+              },
+              {
+                "feature": "atr_pct",
+                "avg_pct": 4.8934,
+                "lgbm_pct": 6.3952,
+                "rf_pct": 3.3916
+              },
+              {
+                "feature": "macd_signal",
+                "avg_pct": 4.494,
+                "lgbm_pct": 5.9813,
+                "rf_pct": 3.0066
+              },
+              {
+                "feature": "stoch_k",
+                "avg_pct": 4.3562,
+                "lgbm_pct": 4.8465,
+                "rf_pct": 3.866
+              },
+              {
+                "feature": "volatility_20",
+                "avg_pct": 4.1561,
+                "lgbm_pct": 4.8999,
+                "rf_pct": 3.4124
+              },
+              {
+                "feature": "macd_hist",
+                "avg_pct": 4.0414,
+                "lgbm_pct": 5.2203,
+                "rf_pct": 2.8625
+              },
+              {
+                "feature": "rsi_14",
+                "avg_pct": 3.9523,
+                "lgbm_pct": 3.9653,
+                "rf_pct": 3.9392
+              },
+              {
+                "feature": "bb_width",
+                "avg_pct": 3.8881,
+                "lgbm_pct": 4.8865,
+                "rf_pct": 2.8897
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 30796,
+              "global_accuracy": 0.407456,
+              "f1_macro": 0.404127,
+              "f1_weighted": 0.408504,
+              "brier_score": 0.216789,
+              "log_loss": 1.074701,
+              "roc_auc_ovr": 0.589747,
+              "ece": 0.007238,
+              "class_precisions": {
+                "class_0_precision": 0.492157,
+                "class_1_precision": 0.359831,
+                "class_2_precision": 0.363245
+              },
+              "emitted_signals_accuracy": 0.400398,
+              "emitted_signals_count": 502,
+              "coverage_pct": 0.016301,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 36000000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.384725,
+                  "train_size": 20556,
+                  "test_size": 7699
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.42551,
+                  "train_size": 28264,
+                  "test_size": 7699
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.423691,
+                  "train_size": 35972,
+                  "test_size": 7699
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.395896,
+                  "train_size": 43680,
+                  "test_size": 7699
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 30796,
+              "global_accuracy": 0.412294,
+              "f1_macro": 0.404844,
+              "f1_weighted": 0.410342,
+              "brier_score": 0.216981,
+              "log_loss": 1.075387,
+              "roc_auc_ovr": 0.590012,
+              "ece": 0.019748,
+              "class_precisions": {
+                "class_0_precision": 0.479945,
+                "class_1_precision": 0.364361,
+                "class_2_precision": 0.369931
+              },
+              "emitted_signals_accuracy": 0.368421,
+              "emitted_signals_count": 38,
+              "coverage_pct": 0.001234,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 36000000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.383556,
+                  "train_size": 20556,
+                  "test_size": 7699
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.438499,
+                  "train_size": 28264,
+                  "test_size": 7699
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.426289,
+                  "train_size": 35972,
+                  "test_size": 7699
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.400831,
+                  "train_size": 43680,
+                  "test_size": 7699
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 15,
+            "win_rate": 0.4667,
+            "win_rate_pct": 46.67,
+            "profit_factor": 0.5571,
+            "expectancy_r": -0.2995,
+            "total_net_r": -4.4925,
+            "total_return_pct": -4.4774,
+            "n_calendar_days": 375,
+            "active_days": 15,
+            "sharpe": -1.0582,
+            "max_dd": -0.0448,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -2.4849,
+                0.5619
+              ],
+              "ann_ret_ci": [
+                -0.1155,
+                0.021
+              ],
+              "max_dd_ci": [
+                -0.1201,
+                -0.0202
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 11,
+                "win_rate": 0.4545,
+                "win_rate_pct": 45.45,
+                "profit_factor": 0.4999,
+                "expectancy_r": -0.3535,
+                "total_net_r": -3.8887
+              },
+              "ETHUSDT": {
+                "n_trades": 4,
+                "win_rate": 0.5,
+                "win_rate_pct": 50.0,
+                "profit_factor": 0.7449,
+                "expectancy_r": -0.1509,
+                "total_net_r": -0.6038
+              },
+              "SOLUSDT": {
+                "n_trades": 0,
+                "win_rate": 0.0,
+                "win_rate_pct": 0.0,
+                "profit_factor": 0.0,
+                "expectancy_r": 0.0,
+                "total_net_r": 0.0
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -18.013373,
+            "skewness": -3.238185,
+            "kurtosis": 29.819056,
+            "passed_95pct": false
+          }
+        },
+        {
+          "name": "AFTER_V2_1H_H5",
+          "version": "v2",
+          "timeframe": "1h",
+          "train_symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "horizon": 5,
+          "multiple_tp": 1.2,
+          "multiple_sl": 1.2,
+          "decision_threshold": 0.5,
+          "embargo_ms": 36000000,
+          "dev_samples": 147878,
+          "n_features": 49,
+          "zero_imp_lgbm": 0,
+          "zero_imp_rf": 0,
+          "zero_imp_both": 0,
+          "feature_health": {
+            "n_features": 49,
+            "zero_imp_lgbm": 0,
+            "zero_imp_rf": 0,
+            "zero_imp_both": 0,
+            "zero_imp_either": 0,
+            "top_10_features": [
+              {
+                "feature": "hour_cos",
+                "avg_pct": 9.7486,
+                "lgbm_pct": 4.5011,
+                "rf_pct": 14.996
+              },
+              {
+                "feature": "dow_sin",
+                "avg_pct": 8.115,
+                "lgbm_pct": 6.6846,
+                "rf_pct": 9.5455
+              },
+              {
+                "feature": "vol_sma_ratio",
+                "avg_pct": 6.6602,
+                "lgbm_pct": 2.7324,
+                "rf_pct": 10.5881
+              },
+              {
+                "feature": "macro_stablecoin_growth_30d",
+                "avg_pct": 4.3686,
+                "lgbm_pct": 6.1112,
+                "rf_pct": 2.626
+              },
+              {
+                "feature": "dow_cos",
+                "avg_pct": 4.1459,
+                "lgbm_pct": 3.1593,
+                "rf_pct": 5.1325
+              },
+              {
+                "feature": "btc_vol_24h",
+                "avg_pct": 4.0695,
+                "lgbm_pct": 5.6965,
+                "rf_pct": 2.4425
+              },
+              {
+                "feature": "vol_regime_ratio",
+                "avg_pct": 3.8798,
+                "lgbm_pct": 5.6355,
+                "rf_pct": 2.1241
+              },
+              {
+                "feature": "volume_zscore_20",
+                "avg_pct": 3.5344,
+                "lgbm_pct": 1.2198,
+                "rf_pct": 5.8489
+              },
+              {
+                "feature": "hour_sin",
+                "avg_pct": 2.9821,
+                "lgbm_pct": 3.5862,
+                "rf_pct": 2.3779
+              },
+              {
+                "feature": "macro_dxy_ret_5d",
+                "avg_pct": 2.9629,
+                "lgbm_pct": 4.5499,
+                "rf_pct": 1.3759
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 92388,
+              "global_accuracy": 0.441973,
+              "f1_macro": 0.428787,
+              "f1_weighted": 0.432141,
+              "brier_score": 0.210825,
+              "log_loss": 1.046872,
+              "roc_auc_ovr": 0.630665,
+              "ece": 0.018679,
+              "class_precisions": {
+                "class_0_precision": 0.488351,
+                "class_1_precision": 0.387083,
+                "class_2_precision": 0.41926
+              },
+              "emitted_signals_accuracy": 0.456938,
+              "emitted_signals_count": 1254,
+              "coverage_pct": 0.013573,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 36000000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.431571,
+                  "train_size": 55373,
+                  "test_size": 23097
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.461532,
+                  "train_size": 78497,
+                  "test_size": 23097
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.43694,
+                  "train_size": 101621,
+                  "test_size": 23097
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.437849,
+                  "train_size": 124745,
+                  "test_size": 23097
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 92388,
+              "global_accuracy": 0.440804,
+              "f1_macro": 0.427435,
+              "f1_weighted": 0.430733,
+              "brier_score": 0.21319,
+              "log_loss": 1.058128,
+              "roc_auc_ovr": 0.627247,
+              "ece": 0.045153,
+              "class_precisions": {
+                "class_0_precision": 0.480368,
+                "class_1_precision": 0.398693,
+                "class_2_precision": 0.414018
+              },
+              "emitted_signals_accuracy": 0.25,
+              "emitted_signals_count": 4,
+              "coverage_pct": 4.3e-05,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 36000000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.431571,
+                  "train_size": 55373,
+                  "test_size": 23097
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.459237,
+                  "train_size": 78497,
+                  "test_size": 23097
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.434256,
+                  "train_size": 101621,
+                  "test_size": 23097
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.438152,
+                  "train_size": 124745,
+                  "test_size": 23097
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 9,
+            "win_rate": 0.6667,
+            "win_rate_pct": 66.67,
+            "profit_factor": 2.4354,
+            "expectancy_r": 0.3542,
+            "total_net_r": 3.1878,
+            "total_return_pct": 3.2038,
+            "n_calendar_days": 375,
+            "active_days": 9,
+            "sharpe": 1.2019,
+            "max_dd": -0.0116,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -0.5412,
+                2.7599
+              ],
+              "ann_ret_ci": [
+                -0.0108,
+                0.0872
+              ],
+              "max_dd_ci": [
+                -0.0282,
+                0.0
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 3,
+                "win_rate": 1.0,
+                "win_rate_pct": 100.0,
+                "profit_factor": 99.0,
+                "expectancy_r": 0.8886,
+                "total_net_r": 2.6659
+              },
+              "ETHUSDT": {
+                "n_trades": 3,
+                "win_rate": 0.3333,
+                "win_rate_pct": 33.33,
+                "profit_factor": 0.8644,
+                "expectancy_r": -0.0479,
+                "total_net_r": -0.1436
+              },
+              "SOLUSDT": {
+                "n_trades": 3,
+                "win_rate": 0.6667,
+                "win_rate_pct": 66.67,
+                "profit_factor": 1.5726,
+                "expectancy_r": 0.2218,
+                "total_net_r": 0.6654
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -15.079968,
+            "skewness": 2.455678,
+            "kurtosis": 48.781479,
+            "passed_95pct": false
+          }
+        },
+        {
+          "name": "AFTER_V2_1H_H18",
+          "version": "v2",
+          "timeframe": "1h",
+          "train_symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "horizon": 18,
+          "multiple_tp": 2.0,
+          "multiple_sl": 1.2,
+          "decision_threshold": 0.5,
+          "embargo_ms": 82800000,
+          "dev_samples": 147839,
+          "n_features": 49,
+          "zero_imp_lgbm": 0,
+          "zero_imp_rf": 0,
+          "zero_imp_both": 0,
+          "feature_health": {
+            "n_features": 49,
+            "zero_imp_lgbm": 0,
+            "zero_imp_rf": 0,
+            "zero_imp_both": 0,
+            "zero_imp_either": 0,
+            "top_10_features": [
+              {
+                "feature": "dow_sin",
+                "avg_pct": 11.7796,
+                "lgbm_pct": 6.1835,
+                "rf_pct": 17.3757
+              },
+              {
+                "feature": "dow_cos",
+                "avg_pct": 8.4807,
+                "lgbm_pct": 3.8393,
+                "rf_pct": 13.122
+              },
+              {
+                "feature": "hour_sin",
+                "avg_pct": 5.5322,
+                "lgbm_pct": 3.814,
+                "rf_pct": 7.2504
+              },
+              {
+                "feature": "btc_vol_24h",
+                "avg_pct": 5.2522,
+                "lgbm_pct": 6.1328,
+                "rf_pct": 4.3716
+              },
+              {
+                "feature": "macro_stablecoin_growth_30d",
+                "avg_pct": 5.2365,
+                "lgbm_pct": 7.6533,
+                "rf_pct": 2.8198
+              },
+              {
+                "feature": "vol_regime_ratio",
+                "avg_pct": 4.336,
+                "lgbm_pct": 5.6513,
+                "rf_pct": 3.0208
+              },
+              {
+                "feature": "macro_dxy_ret_5d",
+                "avg_pct": 3.6769,
+                "lgbm_pct": 5.4866,
+                "rf_pct": 1.8673
+              },
+              {
+                "feature": "macro_fng_norm",
+                "avg_pct": 3.5291,
+                "lgbm_pct": 5.3092,
+                "rf_pct": 1.749
+              },
+              {
+                "feature": "macro_vix_level",
+                "avg_pct": 3.4715,
+                "lgbm_pct": 5.0051,
+                "rf_pct": 1.9379
+              },
+              {
+                "feature": "macro_sp500_ret_5d",
+                "avg_pct": 2.9337,
+                "lgbm_pct": 4.1688,
+                "rf_pct": 1.6986
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 92208,
+              "global_accuracy": 0.414563,
+              "f1_macro": 0.393118,
+              "f1_weighted": 0.427185,
+              "brier_score": 0.209283,
+              "log_loss": 1.023461,
+              "roc_auc_ovr": 0.606881,
+              "ece": 0.035986,
+              "class_precisions": {
+                "class_0_precision": 0.232194,
+                "class_1_precision": 0.350324,
+                "class_2_precision": 0.607638
+              },
+              "emitted_signals_accuracy": 0.433797,
+              "emitted_signals_count": 8119,
+              "coverage_pct": 0.088051,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 82800000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.411114,
+                  "train_size": 55358,
+                  "test_size": 23052
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.422827,
+                  "train_size": 78476,
+                  "test_size": 23052
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.406386,
+                  "train_size": 101594,
+                  "test_size": 23052
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.417925,
+                  "train_size": 124712,
+                  "test_size": 23052
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 92208,
+              "global_accuracy": 0.416265,
+              "f1_macro": 0.389681,
+              "f1_weighted": 0.430908,
+              "brier_score": 0.208914,
+              "log_loss": 1.029685,
+              "roc_auc_ovr": 0.606185,
+              "ece": 0.034384,
+              "class_precisions": {
+                "class_0_precision": 0.220691,
+                "class_1_precision": 0.35032,
+                "class_2_precision": 0.605363
+              },
+              "emitted_signals_accuracy": 0.615894,
+              "emitted_signals_count": 151,
+              "coverage_pct": 0.001638,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 82800000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.445037,
+                  "train_size": 55358,
+                  "test_size": 23052
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.421699,
+                  "train_size": 78476,
+                  "test_size": 23052
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.396582,
+                  "train_size": 101594,
+                  "test_size": 23052
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.401744,
+                  "train_size": 124712,
+                  "test_size": 23052
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 40,
+            "win_rate": 0.475,
+            "win_rate_pct": 47.5,
+            "profit_factor": 0.9186,
+            "expectancy_r": -0.0551,
+            "total_net_r": -2.2036,
+            "total_return_pct": -2.5241,
+            "n_calendar_days": 375,
+            "active_days": 11,
+            "sharpe": -0.2096,
+            "max_dd": -0.0707,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -2.231,
+                1.5143
+              ],
+              "ann_ret_ci": [
+                -0.1873,
+                0.1623
+              ],
+              "max_dd_ci": [
+                -0.2011,
+                -0.0263
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 14,
+                "win_rate": 0.6429,
+                "win_rate_pct": 64.29,
+                "profit_factor": 1.5583,
+                "expectancy_r": 0.2851,
+                "total_net_r": 3.9919
+              },
+              "ETHUSDT": {
+                "n_trades": 13,
+                "win_rate": 0.3846,
+                "win_rate_pct": 38.46,
+                "profit_factor": 0.5906,
+                "expectancy_r": -0.325,
+                "total_net_r": -4.2252
+              },
+              "SOLUSDT": {
+                "n_trades": 13,
+                "win_rate": 0.3846,
+                "win_rate_pct": 38.46,
+                "profit_factor": 0.7951,
+                "expectancy_r": -0.1516,
+                "total_net_r": -1.9702
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -15.522427,
+            "skewness": 1.634372,
+            "kurtosis": 72.359741,
+            "passed_95pct": false
+          }
+        },
+        {
+          "name": "AFTER_V2_1H_H24",
+          "version": "v2",
+          "timeframe": "1h",
+          "train_symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "horizon": 24,
+          "multiple_tp": 2.2,
+          "multiple_sl": 1.4,
+          "decision_threshold": 0.5,
+          "embargo_ms": 104400000,
+          "dev_samples": 147821,
+          "n_features": 49,
+          "zero_imp_lgbm": 0,
+          "zero_imp_rf": 0,
+          "zero_imp_both": 0,
+          "feature_health": {
+            "n_features": 49,
+            "zero_imp_lgbm": 0,
+            "zero_imp_rf": 0,
+            "zero_imp_both": 0,
+            "zero_imp_either": 0,
+            "top_10_features": [
+              {
+                "feature": "dow_sin",
+                "avg_pct": 10.3424,
+                "lgbm_pct": 5.77,
+                "rf_pct": 14.9148
+              },
+              {
+                "feature": "dow_cos",
+                "avg_pct": 9.3088,
+                "lgbm_pct": 3.2971,
+                "rf_pct": 15.3206
+              },
+              {
+                "feature": "btc_vol_24h",
+                "avg_pct": 6.258,
+                "lgbm_pct": 6.6067,
+                "rf_pct": 5.9093
+              },
+              {
+                "feature": "macro_stablecoin_growth_30d",
+                "avg_pct": 5.8309,
+                "lgbm_pct": 8.5675,
+                "rf_pct": 3.0943
+              },
+              {
+                "feature": "vol_regime_ratio",
+                "avg_pct": 5.0887,
+                "lgbm_pct": 6.0697,
+                "rf_pct": 4.1078
+              },
+              {
+                "feature": "macro_dxy_ret_5d",
+                "avg_pct": 4.0503,
+                "lgbm_pct": 5.9823,
+                "rf_pct": 2.1183
+              },
+              {
+                "feature": "vol_sma_ratio",
+                "avg_pct": 3.4837,
+                "lgbm_pct": 1.8234,
+                "rf_pct": 5.144
+              },
+              {
+                "feature": "macro_vix_level",
+                "avg_pct": 3.4378,
+                "lgbm_pct": 4.8707,
+                "rf_pct": 2.0048
+              },
+              {
+                "feature": "garman_klass_vol_24",
+                "avg_pct": 3.3021,
+                "lgbm_pct": 3.4595,
+                "rf_pct": 3.1447
+              },
+              {
+                "feature": "macro_fng_norm",
+                "avg_pct": 3.0634,
+                "lgbm_pct": 4.3212,
+                "rf_pct": 1.8056
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 92136,
+              "global_accuracy": 0.430407,
+              "f1_macro": 0.398381,
+              "f1_weighted": 0.444364,
+              "brier_score": 0.207318,
+              "log_loss": 1.010776,
+              "roc_auc_ovr": 0.606289,
+              "ece": 0.032319,
+              "class_precisions": {
+                "class_0_precision": 0.216368,
+                "class_1_precision": 0.374554,
+                "class_2_precision": 0.596139
+              },
+              "emitted_signals_accuracy": 0.479969,
+              "emitted_signals_count": 12830,
+              "coverage_pct": 0.139251,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 104400000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.418946,
+                  "train_size": 55349,
+                  "test_size": 23034
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.442607,
+                  "train_size": 78467,
+                  "test_size": 23034
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.429799,
+                  "train_size": 101585,
+                  "test_size": 23034
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.430277,
+                  "train_size": 124703,
+                  "test_size": 23034
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 92136,
+              "global_accuracy": 0.43171,
+              "f1_macro": 0.393947,
+              "f1_weighted": 0.446489,
+              "brier_score": 0.206539,
+              "log_loss": 1.015755,
+              "roc_auc_ovr": 0.606243,
+              "ece": 0.036559,
+              "class_precisions": {
+                "class_0_precision": 0.207837,
+                "class_1_precision": 0.368371,
+                "class_2_precision": 0.597142
+              },
+              "emitted_signals_accuracy": 0.559105,
+              "emitted_signals_count": 626,
+              "coverage_pct": 0.006794,
+              "confidence_threshold": 0.5,
+              "embargo_ms": 104400000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.452331,
+                  "train_size": 55349,
+                  "test_size": 23034
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.43375,
+                  "train_size": 78467,
+                  "test_size": 23034
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.421551,
+                  "train_size": 101585,
+                  "test_size": 23034
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.419206,
+                  "train_size": 124703,
+                  "test_size": 23034
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 53,
+            "win_rate": 0.4151,
+            "win_rate_pct": 41.51,
+            "profit_factor": 0.8073,
+            "expectancy_r": -0.1385,
+            "total_net_r": -7.3397,
+            "total_return_pct": -7.4948,
+            "n_calendar_days": 375,
+            "active_days": 18,
+            "sharpe": -0.6161,
+            "max_dd": -0.109,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -2.4594,
+                1.0109
+              ],
+              "ann_ret_ci": [
+                -0.2606,
+                0.1146
+              ],
+              "max_dd_ci": [
+                -0.2602,
+                -0.0432
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 19,
+                "win_rate": 0.4211,
+                "win_rate_pct": 42.11,
+                "profit_factor": 0.7228,
+                "expectancy_r": -0.2139,
+                "total_net_r": -4.0643
+              },
+              "ETHUSDT": {
+                "n_trades": 17,
+                "win_rate": 0.4706,
+                "win_rate_pct": 47.06,
+                "profit_factor": 1.0582,
+                "expectancy_r": 0.0367,
+                "total_net_r": 0.6244
+              },
+              "SOLUSDT": {
+                "n_trades": 17,
+                "win_rate": 0.3529,
+                "win_rate_pct": 35.29,
+                "profit_factor": 0.6929,
+                "expectancy_r": -0.2294,
+                "total_net_r": -3.8998
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -15.803004,
+            "skewness": 0.714,
+            "kurtosis": 52.897208,
+            "passed_95pct": false
+          }
+        }
+      ],
+      "promotion": {
+        "promoted": false,
+        "requested": false
+      }
+    },
+    "15m": {
+      "timeframe": "15m",
+      "holdout_start_ms": 1783918260000,
+      "holdout_start_utc": "2026-07-13T04:51:00+00:00",
+      "holdout_end_ms": 1795952700000,
+      "holdout_end_utc": "2026-11-29T11:45:00+00:00",
+      "pbo": {
+        "pbo": 0.793651,
+        "logits": [
+          0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -1.3863,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -1.3863,
+          0.4055,
+          -0.4055,
+          -1.3863,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          0.4055,
+          -1.3863,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -1.3863,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -1.3863,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          -0.4055,
+          0.4055,
+          0.4055,
+          0.4055,
+          -0.4055,
+          0.4055,
+          0.4055
+        ],
+        "mean_oos_rank": 0.436508,
+        "n_combinations": 252,
+        "is_overfit": true
+      },
+      "gate": {
+        "best_v2_candidate": "AFTER_V2_15M_H30",
+        "gate_min_trades_20": true,
+        "gate_zero_imp": false,
+        "gate_beats_v1": false,
+        "gate_pbo": false,
+        "gate_dsr": false,
+        "decision": "FAIL_REFUTED"
+      },
+      "decision": "FAIL_REFUTED",
+      "candidates": [
+        {
+          "name": "BEFORE_V1_15M",
+          "version": "v1",
+          "timeframe": "15m",
+          "train_symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "horizon": 5,
+          "multiple_tp": 1.2,
+          "multiple_sl": 1.2,
+          "decision_threshold": 0.45,
+          "embargo_ms": 13500000,
+          "dev_samples": 60997,
+          "n_features": 45,
+          "zero_imp_lgbm": 10,
+          "zero_imp_rf": 10,
+          "zero_imp_both": 10,
+          "feature_health": {
+            "n_features": 45,
+            "zero_imp_lgbm": 10,
+            "zero_imp_rf": 10,
+            "zero_imp_both": 10,
+            "zero_imp_either": 10,
+            "top_10_features": [
+              {
+                "feature": "vol_sma_ratio",
+                "avg_pct": 7.7165,
+                "lgbm_pct": 4.4737,
+                "rf_pct": 10.9593
+              },
+              {
+                "feature": "dist_sma_200",
+                "avg_pct": 6.5819,
+                "lgbm_pct": 9.417,
+                "rf_pct": 3.7468
+              },
+              {
+                "feature": "volume_zscore_20",
+                "avg_pct": 6.5777,
+                "lgbm_pct": 2.5825,
+                "rf_pct": 10.5729
+              },
+              {
+                "feature": "atr_pct",
+                "avg_pct": 5.9149,
+                "lgbm_pct": 6.9258,
+                "rf_pct": 4.904
+              },
+              {
+                "feature": "volatility_20",
+                "avg_pct": 5.8036,
+                "lgbm_pct": 6.378,
+                "rf_pct": 5.2292
+              },
+              {
+                "feature": "bb_width",
+                "avg_pct": 5.6253,
+                "lgbm_pct": 6.3258,
+                "rf_pct": 4.9248
+              },
+              {
+                "feature": "hl_spread",
+                "avg_pct": 5.331,
+                "lgbm_pct": 6.0128,
+                "rf_pct": 4.6492
+              },
+              {
+                "feature": "bb_pband",
+                "avg_pct": 4.9242,
+                "lgbm_pct": 4.1216,
+                "rf_pct": 5.7268
+              },
+              {
+                "feature": "rsi_14",
+                "avg_pct": 4.3842,
+                "lgbm_pct": 5.2433,
+                "rf_pct": 3.5252
+              },
+              {
+                "feature": "dist_sma_50",
+                "avg_pct": 4.2143,
+                "lgbm_pct": 5.3346,
+                "rf_pct": 3.0941
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 47247,
+              "global_accuracy": 0.387601,
+              "f1_macro": 0.383172,
+              "f1_weighted": 0.382784,
+              "brier_score": 0.21979,
+              "log_loss": 1.087691,
+              "roc_auc_ovr": 0.565899,
+              "ece": 0.02029,
+              "class_precisions": {
+                "class_0_precision": 0.40246,
+                "class_1_precision": 0.380455,
+                "class_2_precision": 0.37295
+              },
+              "emitted_signals_accuracy": 0.416642,
+              "emitted_signals_count": 3329,
+              "coverage_pct": 0.07046,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 13500000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.385791,
+                  "train_size": 13598,
+                  "test_size": 10923
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.386852,
+                  "train_size": 24547,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.386852,
+                  "train_size": 36697,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.390733,
+                  "train_size": 48847,
+                  "test_size": 12108
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 47247,
+              "global_accuracy": 0.389845,
+              "f1_macro": 0.380739,
+              "f1_weighted": 0.380482,
+              "brier_score": 0.218989,
+              "log_loss": 1.083807,
+              "roc_auc_ovr": 0.569317,
+              "ece": 0.002812,
+              "class_precisions": {
+                "class_0_precision": 0.398772,
+                "class_1_precision": 0.383828,
+                "class_2_precision": 0.380073
+              },
+              "emitted_signals_accuracy": 0.447933,
+              "emitted_signals_count": 1306,
+              "coverage_pct": 0.027642,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 13500000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.387073,
+                  "train_size": 13598,
+                  "test_size": 10923
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.387925,
+                  "train_size": 24547,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.39924,
+                  "train_size": 36697,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.38487,
+                  "train_size": 48847,
+                  "test_size": 12108
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 714,
+            "win_rate": 0.4244,
+            "win_rate_pct": 42.44,
+            "profit_factor": 0.338,
+            "expectancy_r": -0.5708,
+            "total_net_r": -407.5332,
+            "total_return_pct": -98.4077,
+            "n_calendar_days": 140,
+            "active_days": 126,
+            "sharpe": -8.8116,
+            "max_dd": -0.9855,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -11.2561,
+                -7.079
+              ],
+              "ann_ret_ci": [
+                -15.1669,
+                -5.5825
+              ],
+              "max_dd_ci": [
+                -0.9986,
+                -0.8951
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 286,
+                "win_rate": 0.3671,
+                "win_rate_pct": 36.71,
+                "profit_factor": 0.2189,
+                "expectancy_r": -0.8121,
+                "total_net_r": -232.2566
+              },
+              "ETHUSDT": {
+                "n_trades": 219,
+                "win_rate": 0.411,
+                "win_rate_pct": 41.1,
+                "profit_factor": 0.316,
+                "expectancy_r": -0.6071,
+                "total_net_r": -132.958
+              },
+              "SOLUSDT": {
+                "n_trades": 209,
+                "win_rate": 0.5167,
+                "win_rate_pct": 51.67,
+                "profit_factor": 0.6583,
+                "expectancy_r": -0.2025,
+                "total_net_r": -42.3186
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -23.906113,
+            "skewness": -3.369282,
+            "kurtosis": 18.688162,
+            "passed_95pct": false
+          }
+        },
+        {
+          "name": "AFTER_V2_15M_H5",
+          "version": "v2",
+          "timeframe": "15m",
+          "train_symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "horizon": 5,
+          "multiple_tp": 1.2,
+          "multiple_sl": 1.2,
+          "decision_threshold": 0.45,
+          "embargo_ms": 13500000,
+          "dev_samples": 60997,
+          "n_features": 49,
+          "zero_imp_lgbm": 0,
+          "zero_imp_rf": 0,
+          "zero_imp_both": 0,
+          "feature_health": {
+            "n_features": 49,
+            "zero_imp_lgbm": 0,
+            "zero_imp_rf": 0,
+            "zero_imp_both": 0,
+            "zero_imp_either": 0,
+            "top_10_features": [
+              {
+                "feature": "hour_cos",
+                "avg_pct": 9.4852,
+                "lgbm_pct": 6.1773,
+                "rf_pct": 12.7932
+              },
+              {
+                "feature": "hour_sin",
+                "avg_pct": 5.8741,
+                "lgbm_pct": 6.7144,
+                "rf_pct": 5.0337
+              },
+              {
+                "feature": "btc_vol_24h",
+                "avg_pct": 4.5126,
+                "lgbm_pct": 5.4866,
+                "rf_pct": 3.5385
+              },
+              {
+                "feature": "vol_sma_ratio",
+                "avg_pct": 4.3767,
+                "lgbm_pct": 2.0463,
+                "rf_pct": 6.7071
+              },
+              {
+                "feature": "btc_ret_6h",
+                "avg_pct": 4.069,
+                "lgbm_pct": 5.4355,
+                "rf_pct": 2.7025
+              },
+              {
+                "feature": "btc_ret_24h",
+                "avg_pct": 3.2887,
+                "lgbm_pct": 3.9135,
+                "rf_pct": 2.6638
+              },
+              {
+                "feature": "garman_klass_vol_24",
+                "avg_pct": 3.1655,
+                "lgbm_pct": 2.7625,
+                "rf_pct": 3.5685
+              },
+              {
+                "feature": "dow_sin",
+                "avg_pct": 3.0792,
+                "lgbm_pct": 4.1693,
+                "rf_pct": 1.9891
+              },
+              {
+                "feature": "macro_vix_level",
+                "avg_pct": 3.0169,
+                "lgbm_pct": 3.9391,
+                "rf_pct": 2.0948
+              },
+              {
+                "feature": "volume_zscore_20",
+                "avg_pct": 2.9316,
+                "lgbm_pct": 1.2406,
+                "rf_pct": 4.6226
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 47247,
+              "global_accuracy": 0.403116,
+              "f1_macro": 0.397296,
+              "f1_weighted": 0.397112,
+              "brier_score": 0.218011,
+              "log_loss": 1.077949,
+              "roc_auc_ovr": 0.582696,
+              "ece": 0.02959,
+              "class_precisions": {
+                "class_0_precision": 0.444313,
+                "class_1_precision": 0.379616,
+                "class_2_precision": 0.369745
+              },
+              "emitted_signals_accuracy": 0.40391,
+              "emitted_signals_count": 8185,
+              "coverage_pct": 0.173239,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 13500000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.395496,
+                  "train_size": 13598,
+                  "test_size": 10923
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.406673,
+                  "train_size": 24547,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.407499,
+                  "train_size": 36697,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.402048,
+                  "train_size": 48847,
+                  "test_size": 12108
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 47247,
+              "global_accuracy": 0.405444,
+              "f1_macro": 0.395477,
+              "f1_weighted": 0.395211,
+              "brier_score": 0.21667,
+              "log_loss": 1.072711,
+              "roc_auc_ovr": 0.591466,
+              "ece": 0.010215,
+              "class_precisions": {
+                "class_0_precision": 0.428998,
+                "class_1_precision": 0.392197,
+                "class_2_precision": 0.379468
+              },
+              "emitted_signals_accuracy": 0.429387,
+              "emitted_signals_count": 701,
+              "coverage_pct": 0.014837,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 13500000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.402179,
+                  "train_size": 13598,
+                  "test_size": 10923
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.406673,
+                  "train_size": 24547,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.40403,
+                  "train_size": 36697,
+                  "test_size": 12108
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.408573,
+                  "train_size": 48847,
+                  "test_size": 12108
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 715,
+            "win_rate": 0.4252,
+            "win_rate_pct": 42.52,
+            "profit_factor": 0.3443,
+            "expectancy_r": -0.5489,
+            "total_net_r": -392.4743,
+            "total_return_pct": -98.1435,
+            "n_calendar_days": 140,
+            "active_days": 131,
+            "sharpe": -8.5319,
+            "max_dd": -0.9819,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -11.2666,
+                -6.9063
+              ],
+              "ann_ret_ci": [
+                -15.3035,
+                -5.2239
+              ],
+              "max_dd_ci": [
+                -0.9987,
+                -0.8796
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 277,
+                "win_rate": 0.3682,
+                "win_rate_pct": 36.82,
+                "profit_factor": 0.2219,
+                "expectancy_r": -0.8058,
+                "total_net_r": -223.202
+              },
+              "ETHUSDT": {
+                "n_trades": 226,
+                "win_rate": 0.4602,
+                "win_rate_pct": 46.02,
+                "profit_factor": 0.4112,
+                "expectancy_r": -0.4394,
+                "total_net_r": -99.3137
+              },
+              "SOLUSDT": {
+                "n_trades": 212,
+                "win_rate": 0.4623,
+                "win_rate_pct": 46.23,
+                "profit_factor": 0.5108,
+                "expectancy_r": -0.33,
+                "total_net_r": -69.9586
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -19.026043,
+            "skewness": -3.961728,
+            "kurtosis": 28.390293,
+            "passed_95pct": false
+          }
+        },
+        {
+          "name": "AFTER_V2_15M_H16",
+          "version": "v2",
+          "timeframe": "15m",
+          "train_symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "horizon": 16,
+          "multiple_tp": 2.0,
+          "multiple_sl": 1.4,
+          "decision_threshold": 0.45,
+          "embargo_ms": 23400000,
+          "dev_samples": 60964,
+          "n_features": 49,
+          "zero_imp_lgbm": 0,
+          "zero_imp_rf": 0,
+          "zero_imp_both": 0,
+          "feature_health": {
+            "n_features": 49,
+            "zero_imp_lgbm": 0,
+            "zero_imp_rf": 0,
+            "zero_imp_both": 0,
+            "zero_imp_either": 0,
+            "top_10_features": [
+              {
+                "feature": "hour_cos",
+                "avg_pct": 10.5136,
+                "lgbm_pct": 6.0474,
+                "rf_pct": 14.9798
+              },
+              {
+                "feature": "btc_vol_24h",
+                "avg_pct": 5.585,
+                "lgbm_pct": 6.6368,
+                "rf_pct": 4.5333
+              },
+              {
+                "feature": "hour_sin",
+                "avg_pct": 4.7536,
+                "lgbm_pct": 4.3818,
+                "rf_pct": 5.1255
+              },
+              {
+                "feature": "dow_sin",
+                "avg_pct": 3.9112,
+                "lgbm_pct": 4.5484,
+                "rf_pct": 3.274
+              },
+              {
+                "feature": "macro_vix_level",
+                "avg_pct": 3.8013,
+                "lgbm_pct": 4.6893,
+                "rf_pct": 2.9132
+              },
+              {
+                "feature": "garman_klass_vol_24",
+                "avg_pct": 3.7463,
+                "lgbm_pct": 2.4984,
+                "rf_pct": 4.9942
+              },
+              {
+                "feature": "btc_ret_24h",
+                "avg_pct": 3.5189,
+                "lgbm_pct": 4.6893,
+                "rf_pct": 2.3485
+              },
+              {
+                "feature": "macro_stablecoin_growth_30d",
+                "avg_pct": 3.3064,
+                "lgbm_pct": 4.2665,
+                "rf_pct": 2.3463
+              },
+              {
+                "feature": "dow_cos",
+                "avg_pct": 3.0257,
+                "lgbm_pct": 3.1646,
+                "rf_pct": 2.8868
+              },
+              {
+                "feature": "macro_sp500_ret_5d",
+                "avg_pct": 3.0209,
+                "lgbm_pct": 3.3824,
+                "rf_pct": 2.6593
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 47098,
+              "global_accuracy": 0.41885,
+              "f1_macro": 0.395976,
+              "f1_weighted": 0.420031,
+              "brier_score": 0.21434,
+              "log_loss": 1.049642,
+              "roc_auc_ovr": 0.592304,
+              "ece": 0.053886,
+              "class_precisions": {
+                "class_0_precision": 0.291412,
+                "class_1_precision": 0.359918,
+                "class_2_precision": 0.536589
+              },
+              "emitted_signals_accuracy": 0.482922,
+              "emitted_signals_count": 17274,
+              "coverage_pct": 0.366767,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 23400000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.372418,
+                  "train_size": 13590,
+                  "test_size": 10891
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.475267,
+                  "train_size": 24529,
+                  "test_size": 12069
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.448919,
+                  "train_size": 36673,
+                  "test_size": 12069
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.374265,
+                  "train_size": 48817,
+                  "test_size": 12069
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 47098,
+              "global_accuracy": 0.41006,
+              "f1_macro": 0.390756,
+              "f1_weighted": 0.412431,
+              "brier_score": 0.212895,
+              "log_loss": 1.049372,
+              "roc_auc_ovr": 0.602962,
+              "ece": 0.023776,
+              "class_precisions": {
+                "class_0_precision": 0.274984,
+                "class_1_precision": 0.375724,
+                "class_2_precision": 0.546601
+              },
+              "emitted_signals_accuracy": 0.509269,
+              "emitted_signals_count": 3992,
+              "coverage_pct": 0.084759,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 23400000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.357267,
+                  "train_size": 13590,
+                  "test_size": 10891
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.459773,
+                  "train_size": 24529,
+                  "test_size": 12069
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.42895,
+                  "train_size": 36673,
+                  "test_size": 12069
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.389096,
+                  "train_size": 48817,
+                  "test_size": 12069
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 1198,
+            "win_rate": 0.4082,
+            "win_rate_pct": 40.82,
+            "profit_factor": 0.5235,
+            "expectancy_r": -0.4065,
+            "total_net_r": -486.9414,
+            "total_return_pct": -99.3137,
+            "n_calendar_days": 140,
+            "active_days": 134,
+            "sharpe": -9.4619,
+            "max_dd": -0.9931,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -12.1804,
+                -7.0212
+              ],
+              "ann_ret_ci": [
+                -16.9241,
+                -7.5026
+              ],
+              "max_dd_ci": [
+                -0.9992,
+                -0.9568
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 439,
+                "win_rate": 0.3872,
+                "win_rate_pct": 38.72,
+                "profit_factor": 0.3984,
+                "expectancy_r": -0.5859,
+                "total_net_r": -257.2218
+              },
+              "ETHUSDT": {
+                "n_trades": 399,
+                "win_rate": 0.4035,
+                "win_rate_pct": 40.35,
+                "profit_factor": 0.5398,
+                "expectancy_r": -0.3839,
+                "total_net_r": -153.1637
+              },
+              "SOLUSDT": {
+                "n_trades": 360,
+                "win_rate": 0.4389,
+                "win_rate_pct": 43.89,
+                "profit_factor": 0.7073,
+                "expectancy_r": -0.2127,
+                "total_net_r": -76.5559
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -19.85334,
+            "skewness": -1.963352,
+            "kurtosis": 10.193205,
+            "passed_95pct": false
+          }
+        },
+        {
+          "name": "AFTER_V2_15M_H30",
+          "version": "v2",
+          "timeframe": "15m",
+          "train_symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "horizon": 30,
+          "multiple_tp": 2.2,
+          "multiple_sl": 1.4,
+          "decision_threshold": 0.45,
+          "embargo_ms": 36000000,
+          "dev_samples": 60922,
+          "n_features": 49,
+          "zero_imp_lgbm": 1,
+          "zero_imp_rf": 0,
+          "zero_imp_both": 0,
+          "feature_health": {
+            "n_features": 49,
+            "zero_imp_lgbm": 1,
+            "zero_imp_rf": 0,
+            "zero_imp_both": 0,
+            "zero_imp_either": 1,
+            "top_10_features": [
+              {
+                "feature": "hour_cos",
+                "avg_pct": 6.72,
+                "lgbm_pct": 4.2275,
+                "rf_pct": 9.2125
+              },
+              {
+                "feature": "btc_vol_24h",
+                "avg_pct": 6.3015,
+                "lgbm_pct": 7.5365,
+                "rf_pct": 5.0665
+              },
+              {
+                "feature": "hour_sin",
+                "avg_pct": 5.0892,
+                "lgbm_pct": 4.0765,
+                "rf_pct": 6.1019
+              },
+              {
+                "feature": "dow_cos",
+                "avg_pct": 4.7794,
+                "lgbm_pct": 4.0765,
+                "rf_pct": 5.4824
+              },
+              {
+                "feature": "garman_klass_vol_24",
+                "avg_pct": 4.508,
+                "lgbm_pct": 3.1706,
+                "rf_pct": 5.8454
+              },
+              {
+                "feature": "dow_sin",
+                "avg_pct": 3.9626,
+                "lgbm_pct": 3.5103,
+                "rf_pct": 4.4149
+              },
+              {
+                "feature": "macro_stablecoin_growth_30d",
+                "avg_pct": 3.6992,
+                "lgbm_pct": 4.9824,
+                "rf_pct": 2.416
+              },
+              {
+                "feature": "vol_regime_ratio",
+                "avg_pct": 3.5167,
+                "lgbm_pct": 2.9693,
+                "rf_pct": 4.0641
+              },
+              {
+                "feature": "macro_vix_level",
+                "avg_pct": 3.41,
+                "lgbm_pct": 4.2023,
+                "rf_pct": 2.6176
+              },
+              {
+                "feature": "volatility_20",
+                "avg_pct": 3.244,
+                "lgbm_pct": 1.9124,
+                "rf_pct": 4.5756
+              }
+            ]
+          },
+          "walk_forward_dev": {
+            "lgbm": {
+              "model_type": "lgbm",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 46914,
+              "global_accuracy": 0.443791,
+              "f1_macro": 0.376039,
+              "f1_weighted": 0.459276,
+              "brier_score": 0.206344,
+              "log_loss": 0.996022,
+              "roc_auc_ovr": 0.600407,
+              "ece": 0.052031,
+              "class_precisions": {
+                "class_0_precision": 0.16121,
+                "class_1_precision": 0.362238,
+                "class_2_precision": 0.61261
+              },
+              "emitted_signals_accuracy": 0.540416,
+              "emitted_signals_count": 25114,
+              "coverage_pct": 0.53532,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 36000000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.370841,
+                  "train_size": 13578,
+                  "test_size": 10851
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.472174,
+                  "train_size": 24505,
+                  "test_size": 12021
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.519092,
+                  "train_size": 36643,
+                  "test_size": 12021
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.405956,
+                  "train_size": 48781,
+                  "test_size": 12021
+                }
+              ]
+            },
+            "rf": {
+              "model_type": "rf",
+              "calibration_method": "none",
+              "device": "cpu",
+              "samples_evaluated": 46914,
+              "global_accuracy": 0.470819,
+              "f1_macro": 0.382778,
+              "f1_weighted": 0.475601,
+              "brier_score": 0.202323,
+              "log_loss": 0.989335,
+              "roc_auc_ovr": 0.605244,
+              "ece": 0.058405,
+              "class_precisions": {
+                "class_0_precision": 0.164836,
+                "class_1_precision": 0.392896,
+                "class_2_precision": 0.616888
+              },
+              "emitted_signals_accuracy": 0.567099,
+              "emitted_signals_count": 12504,
+              "coverage_pct": 0.26653,
+              "confidence_threshold": 0.45,
+              "embargo_ms": 36000000.0,
+              "fold_details": [
+                {
+                  "fold": 1,
+                  "accuracy": 0.403834,
+                  "train_size": 13578,
+                  "test_size": 10851
+                },
+                {
+                  "fold": 2,
+                  "accuracy": 0.507279,
+                  "train_size": 24505,
+                  "test_size": 12021
+                },
+                {
+                  "fold": 3,
+                  "accuracy": 0.513684,
+                  "train_size": 36643,
+                  "test_size": 12021
+                },
+                {
+                  "fold": 4,
+                  "accuracy": 0.451959,
+                  "train_size": 48781,
+                  "test_size": 12021
+                }
+              ]
+            }
+          },
+          "oos": {
+            "n_trades": 1853,
+            "win_rate": 0.3756,
+            "win_rate_pct": 37.56,
+            "profit_factor": 0.5315,
+            "expectancy_r": -0.4182,
+            "total_net_r": -774.9515,
+            "total_return_pct": -99.9641,
+            "n_calendar_days": 140,
+            "active_days": 136,
+            "sharpe": -13.2579,
+            "max_dd": -0.9997,
+            "bootstrap_ci95": {
+              "sharpe_ci": [
+                -17.0049,
+                -9.7223
+              ],
+              "ann_ret_ci": [
+                -25.6842,
+                -13.149
+              ],
+              "max_dd_ci": [
+                -1.0,
+                -0.9961
+              ]
+            },
+            "per_symbol": {
+              "BTCUSDT": {
+                "n_trades": 659,
+                "win_rate": 0.3445,
+                "win_rate_pct": 34.45,
+                "profit_factor": 0.3941,
+                "expectancy_r": -0.6243,
+                "total_net_r": -411.395
+              },
+              "ETHUSDT": {
+                "n_trades": 596,
+                "win_rate": 0.3775,
+                "win_rate_pct": 37.75,
+                "profit_factor": 0.5587,
+                "expectancy_r": -0.3796,
+                "total_net_r": -226.2325
+              },
+              "SOLUSDT": {
+                "n_trades": 598,
+                "win_rate": 0.408,
+                "win_rate_pct": 40.8,
+                "profit_factor": 0.703,
+                "expectancy_r": -0.2296,
+                "total_net_r": -137.3241
+              }
+            }
+          },
+          "dsr": {
+            "dsr": 0.0,
+            "expected_max_sr": 15.278099,
+            "z_stat": -17.774726,
+            "skewness": -0.762842,
+            "kurtosis": 5.243662,
+            "passed_95pct": false
+          }
+        }
+      ],
+      "promotion": {
+        "promoted": false,
+        "requested": false
+      }
+    }
+  },
+  "microstructure_ablation_15m": {
+    "status": "OK",
+    "informational_only": true,
+    "window_start_utc": "2026-09-15T00:00:00+00:00",
+    "split_utc": "2026-11-04T13:52:21+00:00",
+    "window_end_utc": "2026-11-29T11:45:00+00:00",
+    "without_micro": {
+      "oos": {
+        "n_trades": 271,
+        "win_rate": 0.3653,
+        "win_rate_pct": 36.53,
+        "profit_factor": 0.5208,
+        "expectancy_r": -0.3774,
+        "total_net_r": -102.2743,
+        "total_return_pct": -64.787,
+        "n_calendar_days": 26,
+        "active_days": 26,
+        "sharpe": -11.6039,
+        "max_dd": -0.6511,
+        "bootstrap_ci95": {
+          "sharpe_ci": [
+            -18.3486,
+            -5.8735
+          ],
+          "ann_ret_ci": [
+            -19.6679,
+            -7.1457
+          ],
+          "max_dd_ci": [
+            -0.7702,
+            -0.4285
+          ]
+        },
+        "per_symbol": {
+          "BTCUSDT": {
+            "n_trades": 96,
+            "win_rate": 0.375,
+            "win_rate_pct": 37.5,
+            "profit_factor": 0.4871,
+            "expectancy_r": -0.422,
+            "total_net_r": -40.5101
+          },
+          "ETHUSDT": {
+            "n_trades": 88,
+            "win_rate": 0.4091,
+            "win_rate_pct": 40.91,
+            "profit_factor": 0.6235,
+            "expectancy_r": -0.2788,
+            "total_net_r": -24.5312
+          },
+          "SOLUSDT": {
+            "n_trades": 87,
+            "win_rate": 0.3103,
+            "win_rate_pct": 31.03,
+            "profit_factor": 0.4627,
+            "expectancy_r": -0.428,
+            "total_net_r": -37.233
+          }
+        }
+      },
+      "feature_health": {
+        "n_features": 49,
+        "zero_imp_lgbm": 1,
+        "zero_imp_rf": 0,
+        "zero_imp_both": 0,
+        "zero_imp_either": 1,
+        "top_10_features": [
+          {
+            "feature": "hour_cos",
+            "avg_pct": 7.3709,
+            "lgbm_pct": 6.9906,
+            "rf_pct": 7.7511
+          },
+          {
+            "feature": "hour_sin",
+            "avg_pct": 6.0986,
+            "lgbm_pct": 5.0856,
+            "rf_pct": 7.1117
+          },
+          {
+            "feature": "btc_vol_24h",
+            "avg_pct": 6.0087,
+            "lgbm_pct": 6.5547,
+            "rf_pct": 5.4628
+          },
+          {
+            "feature": "btc_ret_24h",
+            "avg_pct": 4.2972,
+            "lgbm_pct": 4.7465,
+            "rf_pct": 3.8479
+          },
+          {
+            "feature": "btc_ret_6h",
+            "avg_pct": 3.6955,
+            "lgbm_pct": 3.907,
+            "rf_pct": 3.4839
+          },
+          {
+            "feature": "vol_regime_ratio",
+            "avg_pct": 3.5678,
+            "lgbm_pct": 3.6648,
+            "rf_pct": 3.4708
+          },
+          {
+            "feature": "dist_sma_200",
+            "avg_pct": 3.5338,
+            "lgbm_pct": 3.9554,
+            "rf_pct": 3.1122
+          },
+          {
+            "feature": "garman_klass_vol_24",
+            "avg_pct": 3.3901,
+            "lgbm_pct": 1.9858,
+            "rf_pct": 4.7945
+          },
+          {
+            "feature": "macro_stablecoin_growth_30d",
+            "avg_pct": 2.8958,
+            "lgbm_pct": 3.5518,
+            "rf_pct": 2.2398
+          },
+          {
+            "feature": "macro_vix_zscore_20d",
+            "avg_pct": 2.8578,
+            "lgbm_pct": 3.2289,
+            "rf_pct": 2.4867
+          }
+        ]
+      }
+    },
+    "with_micro": {
+      "oos": {
+        "n_trades": 274,
+        "win_rate": 0.3686,
+        "win_rate_pct": 36.86,
+        "profit_factor": 0.5145,
+        "expectancy_r": -0.3849,
+        "total_net_r": -105.4553,
+        "total_return_pct": -65.8946,
+        "n_calendar_days": 26,
+        "active_days": 26,
+        "sharpe": -12.5094,
+        "max_dd": -0.6589,
+        "bootstrap_ci95": {
+          "sharpe_ci": [
+            -19.7646,
+            -7.3676
+          ],
+          "ann_ret_ci": [
+            -19.493,
+            -8.23
+          ],
+          "max_dd_ci": [
+            -0.7673,
+            -0.476
+          ]
+        },
+        "per_symbol": {
+          "BTCUSDT": {
+            "n_trades": 97,
+            "win_rate": 0.3711,
+            "win_rate_pct": 37.11,
+            "profit_factor": 0.4593,
+            "expectancy_r": -0.4584,
+            "total_net_r": -44.469
+          },
+          "ETHUSDT": {
+            "n_trades": 90,
+            "win_rate": 0.3444,
+            "win_rate_pct": 34.44,
+            "profit_factor": 0.4685,
+            "expectancy_r": -0.4265,
+            "total_net_r": -38.382
+          },
+          "SOLUSDT": {
+            "n_trades": 87,
+            "win_rate": 0.3908,
+            "win_rate_pct": 39.08,
+            "profit_factor": 0.6398,
+            "expectancy_r": -0.2598,
+            "total_net_r": -22.6043
+          }
+        }
+      },
+      "feature_health": {
+        "n_features": 52,
+        "zero_imp_lgbm": 1,
+        "zero_imp_rf": 0,
+        "zero_imp_both": 0,
+        "zero_imp_either": 1,
+        "top_10_features": [
+          {
+            "feature": "hour_cos",
+            "avg_pct": 7.1652,
+            "lgbm_pct": 7.3376,
+            "rf_pct": 6.9929
+          },
+          {
+            "feature": "hour_sin",
+            "avg_pct": 5.881,
+            "lgbm_pct": 4.4849,
+            "rf_pct": 7.277
+          },
+          {
+            "feature": "btc_vol_24h",
+            "avg_pct": 5.6926,
+            "lgbm_pct": 6.1014,
+            "rf_pct": 5.2838
+          },
+          {
+            "feature": "btc_ret_24h",
+            "avg_pct": 4.0507,
+            "lgbm_pct": 4.8494,
+            "rf_pct": 3.2519
+          },
+          {
+            "feature": "btc_ret_6h",
+            "avg_pct": 3.35,
+            "lgbm_pct": 3.7401,
+            "rf_pct": 2.96
+          },
+          {
+            "feature": "macro_vix_zscore_20d",
+            "avg_pct": 3.2388,
+            "lgbm_pct": 3.6926,
+            "rf_pct": 2.7851
+          },
+          {
+            "feature": "dist_sma_200",
+            "avg_pct": 3.2109,
+            "lgbm_pct": 3.3914,
+            "rf_pct": 3.0304
+          },
+          {
+            "feature": "vol_regime_ratio",
+            "avg_pct": 3.2091,
+            "lgbm_pct": 3.2964,
+            "rf_pct": 3.1218
+          },
+          {
+            "feature": "garman_klass_vol_24",
+            "avg_pct": 3.2046,
+            "lgbm_pct": 2.0761,
+            "rf_pct": 4.3332
+          },
+          {
+            "feature": "macro_stablecoin_growth_30d",
+            "avg_pct": 2.8292,
+            "lgbm_pct": 3.3756,
+            "rf_pct": 2.2828
+          }
+        ]
+      }
+    },
+    "oos_delta": {
+      "n_trades_delta": 3,
+      "profit_factor_delta": -0.0063,
+      "expectancy_r_delta": -0.0075,
+      "sharpe_delta": -0.9055,
+      "win_rate_pct_delta": 0.33
+    }
+  }
+}

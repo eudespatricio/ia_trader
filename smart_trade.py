@@ -141,8 +141,8 @@ STRATEGY_PROFILES: Dict[str, StrategyProfile] = {
     # day trade 1h (SL efetivo = o do comitê/SignalGenerator; sl_atr_mult é o fallback) - R:R: TP1 1.5x, TP2 2.5x, runner aberto via trailing 1.2x
     "DIRECTIONAL": StrategyProfile(sl_atr_mult=1.0, tp1_atr_mult=1.5, tp2_atr_mult=2.5, tp3_atr_mult=0.0, trail_atr_mult=1.2,
                                    bar_ms=DIRECTIONAL_BAR_MS, max_holding_bars=DIRECTIONAL_MAX_HOLDING_BARS),
-    # maior potencial: momentum em altcoins extraordinárias (5m; SL 1.5xATR alinhado ao trail 1.5xATR para fat-tails) - TP1 1.5x, TP2 2.5x, runner aberto via trailing 1.5x
-    "GOLDEN_POT": StrategyProfile(sl_atr_mult=1.5, tp1_atr_mult=1.5, tp2_atr_mult=2.5, tp3_atr_mult=0.0, trail_atr_mult=1.5,
+    # maior potencial: momentum em altcoins extraordinárias (5m; G4_NO_MACRO_BTC + trail 1.2xATR validado OOS em 242 altcoins) - TP1 1.5x, TP2 2.5x, runner aberto via trailing 1.2x
+    "GOLDEN_POT": StrategyProfile(sl_atr_mult=1.5, tp1_atr_mult=1.5, tp2_atr_mult=2.5, tp3_atr_mult=0.0, trail_atr_mult=1.2,
                                   bar_ms=GOLDEN_POT_BAR_MS, max_holding_bars=GOLDEN_POT_MAX_HOLDING_BARS),
     # swing trend-following 4h (Donchian40 / ExitCh10): sem parciais (TP1/2/3 = 0), trailing puro 3.5xATR, timeout 120 barras (20d)
     "SWING_4H": StrategyProfile(
@@ -1640,10 +1640,12 @@ class PaperTradingEngine:
         current_price: float,
         timestamp: int,
         leverage: float = 1.0,
+        risk_scale_mult: float = 1.0,
     ) -> Optional[PaperPosition]:
         """Swing 4h (Donchian40/ExitCh10 + trailing puro 3.5x ATR) — entrada taker, sem parciais."""
         return self._open_ladder_position(
             signal, current_price, timestamp, "SWING_4H", leverage, maker_entry=False,
+            risk_scale_mult=risk_scale_mult,
         )
 
     def execute_carry_allocation(

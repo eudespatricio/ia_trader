@@ -45,7 +45,7 @@ def test_strategy_profiles_exact_live_invariants():
     assert gp.tp1_atr_mult == pytest.approx(1.5)
     assert gp.tp2_atr_mult == pytest.approx(2.5)
     assert gp.tp3_atr_mult == pytest.approx(0.0)
-    assert gp.trail_atr_mult == pytest.approx(1.5)
+    assert gp.trail_atr_mult == pytest.approx(1.2)
     assert gp.bar_ms == 300_000
     assert gp.max_holding_bars == 36
 

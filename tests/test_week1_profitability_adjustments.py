@@ -43,7 +43,7 @@ def test_strict_mathematical_asymmetry_profiles():
     # Golden Pot e Directional alinhados para capturar fat-tails com runner aberto guiado por trailing
     assert STRATEGY_PROFILES["GOLDEN_POT"].tp1_atr_mult >= 1.5
     assert STRATEGY_PROFILES["GOLDEN_POT"].tp3_atr_mult == 0.0
-    assert STRATEGY_PROFILES["GOLDEN_POT"].trail_atr_mult >= 1.5
+    assert STRATEGY_PROFILES["GOLDEN_POT"].trail_atr_mult >= 1.2
     assert STRATEGY_PROFILES["DIRECTIONAL"].tp3_atr_mult == 0.0
     assert STRATEGY_PROFILES["DIRECTIONAL"].trail_atr_mult >= 1.2
 

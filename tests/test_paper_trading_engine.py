@@ -983,7 +983,8 @@ class TestPaperTradingConcurrencyAndIntegrityStress:
         assert [t.action for t in tr_tp] == ["TP1_PARTIAL", "TP2_PARTIAL"]
         assert pos.position_id in engine.positions
         assert pos.trailing_active is True
-        expected_trail = 107.5 - 1.5 * 1.0
+        from smart_trade import STRATEGY_PROFILES
+        expected_trail = 107.5 - STRATEGY_PROFILES["GOLDEN_POT"].trail_atr_mult * 1.0
         assert pos.trailing_stop_price == pytest.approx(expected_trail)
         assert pos.stop_loss == pytest.approx(expected_trail)
 

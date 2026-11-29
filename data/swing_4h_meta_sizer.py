@@ -17,6 +17,9 @@ logger = logging.getLogger(__name__)
 META_FEATURE_COLS: Tuple[str, ...] = ("atr_pct", "dir_funding_z", "dir_fng", "dir_sp500_5d", "dir_btc_168h", "vix", "abs_dist200", "dir_stbl30", "dir_dxy_5d", "dir_breadth")
 VALID_MODES: Tuple[str, ...] = ("shadow", "active")
 CORE_SYMBOLS: Tuple[str, ...] = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
+TRAINING_SYMBOLS: Tuple[str, ...] = (
+    "BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "NEARUSDT", "DOGEUSDT", "LINKUSDT", "AAVEUSDT",
+)
 _DAY_MS, _ANN_4H_SQRT, _RT_COST = 86_400_000, math.sqrt(6.0 * 365.0), 0.0016
 _TELEMETRY_DDL = "CREATE TABLE IF NOT EXISTS swing_4h_meta_telemetry (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp INTEGER NOT NULL, symbol TEXT NOT NULL, side TEXT NOT NULL, position_id TEXT, mode TEXT NOT NULL, meta_prob REAL, meta_size_mult REAL NOT NULL, vol_target_mult REAL NOT NULL, atr_risk_parity_mult REAL NOT NULL, rs_14d_mult REAL NOT NULL, combined_shadow_mult REAL NOT NULL, applied_mult REAL NOT NULL, features_json TEXT)"
 
@@ -30,13 +33,14 @@ def _finite(val: Any, default: float = 0.0) -> float:
 
 
 class Swing4HMetaSizer:
-    def __init__(self, cache_db_path: str = "datasets/market_cache.db", mode: str = "shadow", refit_interval_ms: int = 7 * 86_400_000, min_train_samples: int = 40, target_ann_vol: float = 0.25, target_risk_pct: float = 0.015) -> None:
+    def __init__(self, cache_db_path: str = "datasets/market_cache.db", mode: str = "shadow", refit_interval_ms: int = 7 * 86_400_000, min_train_samples: int = 40, target_ann_vol: float = 0.25, target_risk_pct: float = 0.015, train_symbols: Optional[Tuple[str, ...]] = None) -> None:
         if mode not in VALID_MODES:
             raise ValueError(f"Invalid mode {mode!r}; expected one of {VALID_MODES}")
         self.cache_db_path, self.mode = cache_db_path, mode
         self.refit_interval_ms, self.min_train_samples = int(refit_interval_ms), int(min_train_samples)
         self.target_ann_vol, self.target_risk_pct = float(target_ann_vol), float(target_risk_pct)
-        self._model, self._base_rate, self._train_n, self._last_fit_ms, self._last_fit_attempt_ms = None, 0.5, 0, None, None
+        self.train_symbols: Tuple[str, ...] = tuple(dict.fromkeys(str(s) for s in (train_symbols if train_symbols is not None else TRAINING_SYMBOLS) if s))
+        self._model, self._base_rate, self._train_n, self._train_symbols_count, self._last_fit_ms, self._last_fit_attempt_ms = None, 0.5, 0, 0, None, None
         self._funding_map, self._macro_map = {}, {}
         self._ensure_telemetry_table()
 
@@ -152,7 +156,7 @@ class Swing4HMetaSizer:
         cutoff = int(as_of_ms)
         self._last_fit_attempt_ms = cutoff
         if self._last_fit_ms is not None and cutoff < self._last_fit_ms:
-            self._model, self._train_n, self._base_rate, self._last_fit_ms = None, 0, 0.5, None
+            self._model, self._train_n, self._train_symbols_count, self._base_rate, self._last_fit_ms = None, 0, 0, 0.5, None
         if not self.cache_db_path or not os.path.exists(self.cache_db_path):
             return False
         candles_4h, funding_map, macro_map = {}, {}, {}
@@ -160,7 +164,7 @@ class Swing4HMetaSizer:
             with closing(_db_connect(f"file:{os.path.abspath(self.cache_db_path)}?mode=ro", uri=True, timeout=5.0)) as con:
                 with con:
                     q_c = "SELECT timestamp, open, high, low, close, volume FROM candles WHERE symbol=? AND timeframe='1h' AND timestamp < ? "
-                    for sym in CORE_SYMBOLS:
+                    for sym in self.train_symbols:
                         try:
                             df1 = pd.read_sql(q_c + "AND exchange='binance' ORDER BY timestamp ASC", con, params=(sym, cutoff))
                         except (sqlite3.Error, pd.errors.DatabaseError):
@@ -191,6 +195,7 @@ class Swing4HMetaSizer:
         self._funding_map, self._macro_map = funding_map, macro_map
 
         samples: List[Tuple[int, List[float], float]] = []
+        trained_syms: set[str] = set()
         for sym, df in candles_4h.items():
             ts_a, o_a, h_a, l_a, c_a = df["timestamp"].to_numpy(np.int64), df["open"].to_numpy(float), df["high"].to_numpy(float), df["low"].to_numpy(float), df["close"].to_numpy(float)
             atr_a, sma_a, h40_a, l40_a = df["atr_14"].to_numpy(float), df["sma_200"].to_numpy(float), df["h40"].to_numpy(float), df["l40"].to_numpy(float)
@@ -229,6 +234,7 @@ class Swing4HMetaSizer:
                             fund_sum = float(np.sum(ft[1][i0:i1]))
                     net_ret = sgn * ((exit_px - entry_px) / entry_px) - _RT_COST - sgn * fund_sum
                     samples.append((dec_ts, [float(f_dict[c]) for c in META_FEATURE_COLS], net_ret))
+                    trained_syms.add(sym)
                     cool_until = exit_j + SWING_4H_COOLDOWN_BARS
 
         if len(samples) < self.min_train_samples:
@@ -243,7 +249,9 @@ class Swing4HMetaSizer:
             return False
         pipe = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=1000))
         pipe.fit(X, y)
-        self._model, self._train_n, self._base_rate, self._last_fit_ms = pipe, len(samples), float(np.mean(y)), cutoff
+        self._model, self._train_n, self._train_symbols_count, self._base_rate, self._last_fit_ms = (
+            pipe, len(samples), len(trained_syms), float(np.mean(y)), cutoff
+        )
         return True
 
     def score_entry(self, symbol: str, side: str, df_4h_map: Dict[str, pd.DataFrame], context: Dict[str, Any], bar_ts_ms: int, mode_override: Optional[str] = None) -> Dict[str, Any]:
@@ -268,7 +276,7 @@ class Swing4HMetaSizer:
             "mode": eff_mode, "meta_prob": meta_prob, "meta_size_mult": meta_size_mult, "vol_target_mult": vol_target_mult,
             "atr_risk_parity_mult": float(diag["atr_risk_parity_mult"]), "rs_14d_mult": float(diag["rs_14d_mult"]),
             "combined_shadow_mult": combined_shadow_mult, "applied_mult": combined_shadow_mult if eff_mode == "active" else 1.0,
-            "train_n": int(self._train_n), "features": features,
+            "train_n": int(self._train_n), "train_symbols_count": int(self._train_symbols_count), "features": features,
         }
 
     def record_telemetry(self, timestamp: int, symbol: str, side: str, score_result: Dict[str, Any], position_id: Optional[str] = None) -> None:
