@@ -4,6 +4,19 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.20] - 2026-11-30 - Patch S7 (Evolutivo): Blindagem Pós-Mortem (Ridge Shrinkage/Floor, Bloqueio OnChain+Technical, Filtro S/R Direcional & Reset Limpo de Streak)
+
+### Added
+- **Filtro `NO_NEAR_SR` na entrada `DIRECTIONAL 1h` (`scripts/run_paper_simulation.py`):** Adicionadas constante `DIRECTIONAL_MIN_DIST_SR_PCT = 0.50`, flags configuráveis `enforce_directional_sr_filter=True` / `directional_min_dist_sr_pct=0.50` e helper `_directional_near_sr_blocked()` (bloqueia `SELL` com `dist_support_pct < 0.50%` e `BUY` com `dist_resistance_pct < 0.50%`, com *fail-open* quando o nível estrutural `nearest_ssl`/`nearest_bsl` é ausente/`NaN`). Validado OOS 2025–2026 (`PF 0.80 -> 0.85`, `MaxDD -16pp` nos dois anos).
+- **Persistência de `loss_streak_baseline` no `RollbackGuard` (`rollback_guard.py`, `flask_interface.py`):** Nova coluna migrada automaticamente em `circuit_breaker_state`, permitindo que `reset_circuit_breaker(current_loss_streak=..., current_equity=...)` e `/api/telemetry/circuit-breaker/reset` zerem de forma persistente a contagem de perdas consecutivas e o drawdown diário sem apagar trades históricos nem re-disparar `COOLDOWN` na leitura seguinte; o baseline limpa automaticamente assim que um `WIN` encerra a sequência antiga.
+- **Relatório OOS Consolidado (`datasets/reports/postmortem_20261130_losses_ablation_oos.json`) & Suíte TDD Independente (`tests/test_patch_s7_postmortem_hardening.py`):** Registro completo das ablações 2025–2026 + 15m intrabar (incluindo hipóteses refutadas: Early BE, `CAP1`, gate rígido `SentimentAligned` com `DSR=0.002` e corte `book_imb_10>=0.05` com `p=0.1818`).
+
+### Changed
+- **Endurecimento do Ridge no Auto-Learner (`learning_tracker.py`):** `MIN_SAMPLES_FOR_WEIGHTS` elevado de `5` para `12`, `RIDGE_LAMBDA` de `0.20` para `0.50`, `MAX_CALIBRATED_WEIGHT` ajustado de `2.50` para `2.00` e piso dedicado `PRIMARY_AGENT_MIN_WEIGHT = 0.50` para agentes primários (`TechnicalAgent`, `OrderFlowAgent`) aplicado nos limites do otimizador, pós-normalização e na leitura (`get_calibrated_weights_for_regime`), eliminando o colapso observado (`TechnicalAgent -> 0.19`). Validado causalmente OOS em 2025 e 2026.
+- **Bloqueio de Consenso `TechnicalAgent + OnChainAgent` Isolado (`consensus_judge.py`):** Adicionado `block_onchain_tech_only=True` em `ConsensusJudge`, retornando `HOLD` quando apenas `TechnicalAgent` e `OnChainAgent` votam a direção alvo sem confirmação de `OrderFlowAgent`, `MacroAgent` ou `SentimentAgent` (pior combinação relevante do comitê: `n=1193`, `WR 33.9%`, `PF 0.59`, `-380R` OOS).
+
+---
+
 ## [1.0.19] - 2026-11-30 - Patch S7 (Evolutivo): Árbitro Gemini Qualidade-Primeiro com Cascata Multi-Modelo, Gate Anti-No-Op & Deduplicação de Barras Fechadas
 
 ### Added

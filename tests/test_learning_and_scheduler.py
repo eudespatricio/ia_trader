@@ -68,8 +68,8 @@ class TestLearningTracker:
     def test_adaptive_weight_recalibration_by_regime(self, temp_db):
         tracker = LearningTracker(db_path=temp_db)
 
-        # Simula 6 decisões em SIDEWAYS_RANGE onde OrderFlow acerta e Macro erra
-        for i in range(6):
+        # Simula 12 decisões em SIDEWAYS_RANGE onde OrderFlow acerta e Macro erra (MIN_SAMPLES_FOR_WEIGHTS=12)
+        for i in range(12):
             signals = [
                 {"agent_name": "OrderFlowAgent", "direction": "BUY", "confidence": 0.85},
                 {"agent_name": "MacroAgent", "direction": "SELL", "confidence": 0.70},

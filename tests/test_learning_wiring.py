@@ -77,8 +77,8 @@ def test_close_records_consolidated_pnl_and_core_uses_calibrated_weights(engine)
 
 
 def test_hold_votes_not_penalized_and_close_flushes_snapshot(engine):
-    # Simula 6 decisões onde RiskSentinelAgent e SentimentAgent votam HOLD (abstenção/sem veto)
-    for i in range(6):
+    # Simula 12 decisões onde RiskSentinelAgent e SentimentAgent votam HOLD (MIN_SAMPLES_FOR_WEIGHTS=12)
+    for i in range(12):
         sig = _sig()
         sig.contributing_agents = [
             {"agent_name": "RiskSentinelAgent", "direction": "HOLD", "confidence": 0.5},
@@ -93,7 +93,7 @@ def test_hold_votes_not_penalized_and_close_flushes_snapshot(engine):
     # Agentes com voto HOLD preservam seu peso base (não caem para 0.40x por falsa acurácia 0%)
     assert weights["RiskSentinelAgent"] == pytest.approx(1.5)
     assert weights["SentimentAgent"] == pytest.approx(0.6)
-    # TechnicalAgent (6/6 WIN em BUY) aumenta acima do base 1.0
+    # TechnicalAgent (12/12 WIN em BUY) aumenta acima do base 1.0
     assert weights["TechnicalAgent"] > 1.0
 
     # close_position deve ter gravado performance_snapshots sincronizado com o saldo final
@@ -102,4 +102,4 @@ def test_hold_votes_not_penalized_and_close_flushes_snapshot(engine):
         "SELECT equity, total_trades FROM performance_snapshots ORDER BY id DESC LIMIT 1"
     ).fetchone()
     con.close()
-    assert snap_trades == 6 and snap_eq == pytest.approx(engine.equity, rel=1e-4)
+    assert snap_trades == 12 and snap_eq == pytest.approx(engine.equity, rel=1e-4)

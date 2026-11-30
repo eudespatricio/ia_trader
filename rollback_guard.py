@@ -113,6 +113,8 @@ class RollbackGuard:
         self.day_start_equity: Optional[float] = None
         self.high_water_equity_day: Optional[float] = None
         self.current_day_str: Optional[str] = None
+        self.loss_streak_baseline: int = 0
+        self._last_raw_losses: int = 0
         self.active_policy: RiskPolicy = RiskPolicy()
 
         self._ensure_tables()
@@ -150,9 +152,17 @@ class RollbackGuard:
                         reason TEXT NOT NULL,
                         cooldown_until INTEGER NOT NULL,
                         is_rollback_active INTEGER NOT NULL,
-                        updated_at INTEGER NOT NULL
+                        updated_at INTEGER NOT NULL,
+                        loss_streak_baseline INTEGER NOT NULL DEFAULT 0
                     )
                 """)
+                existing_cols = {
+                    row[1] for row in conn.execute("PRAGMA table_info(circuit_breaker_state)").fetchall()
+                }
+                if "loss_streak_baseline" not in existing_cols:
+                    conn.execute(
+                        "ALTER TABLE circuit_breaker_state ADD COLUMN loss_streak_baseline INTEGER NOT NULL DEFAULT 0"
+                    )
                 conn.execute("""
                     CREATE TABLE IF NOT EXISTS circuit_breaker_daily (
                         day_str TEXT PRIMARY KEY,
@@ -191,6 +201,8 @@ class RollbackGuard:
 
                     if self.status.is_rollback_active:
                         self.active_policy = DefensiveRiskPolicy()
+                    if "loss_streak_baseline" in row.keys() and row["loss_streak_baseline"] is not None:
+                        self.loss_streak_baseline = max(0, int(row["loss_streak_baseline"]))
 
                 # Carrega baseline diário mais recente
                 drow = conn.execute("SELECT * FROM circuit_breaker_daily ORDER BY updated_at DESC LIMIT 1").fetchone()
@@ -209,15 +221,16 @@ class RollbackGuard:
             with self._get_connection() as conn:
                 conn.execute("""
                     INSERT OR REPLACE INTO circuit_breaker_state (
-                        id, state, is_trading_allowed, reason, cooldown_until, is_rollback_active, updated_at
-                    ) VALUES (1, ?, ?, ?, ?, ?, ?)
+                        id, state, is_trading_allowed, reason, cooldown_until, is_rollback_active, updated_at, loss_streak_baseline
+                    ) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     self.status.state,
                     1 if self.status.is_trading_allowed else 0,
                     self.status.reason,
                     self.status.cooldown_until,
                     1 if self.status.is_rollback_active else 0,
-                    now_ms
+                    now_ms,
+                    int(self.loss_streak_baseline),
                 ))
                 if self.current_day_str and self.day_start_equity:
                     conn.execute("""
@@ -264,7 +277,12 @@ class RollbackGuard:
         consec_losses = int(m.get("max_consecutive_losses", 0))
         cur_streak_type = str(m.get("current_streak_type", "NONE"))
         cur_streak_count = int(m.get("current_streak_count", 0))
-        active_losses = cur_streak_count if cur_streak_type == "LOSS" else 0
+        raw_losses = cur_streak_count if cur_streak_type == "LOSS" else 0
+        self._last_raw_losses = raw_losses
+        # Se um WIN interrompeu a sequência antiga, limpa o baseline de reset automaticamente
+        if raw_losses < self.loss_streak_baseline:
+            self.loss_streak_baseline = 0
+        active_losses = max(0, raw_losses - self.loss_streak_baseline)
         
         total_trades = int(m.get("total_trades", 0))
         win_rate = float(m.get("win_rate", 0.0))
@@ -455,17 +473,36 @@ class RollbackGuard:
         self._persist_state()
         logger.error(f"🛑 EMERGENCY STOP ACIONADO: {reason}")
 
-    def reset_circuit_breaker(self, operator_note: str = "Reset manual autorizado"):
-        """Restaura os circuit breakers manualmente após revisão humana."""
+    def reset_circuit_breaker(
+        self,
+        operator_note: str = "Reset manual autorizado",
+        current_loss_streak: Optional[int] = None,
+        current_equity: Optional[float] = None,
+    ):
+        """Restaura os circuit breakers manualmente e zera contagens ativas (streak e DD diário)."""
+        if current_loss_streak is not None:
+            self.loss_streak_baseline = max(0, int(current_loss_streak))
+        else:
+            self.loss_streak_baseline = max(self.loss_streak_baseline, self._last_raw_losses)
         self.status = CircuitBreakerStatus(
             state="CLEAR",
             is_trading_allowed=True,
             reason=f"Circuit Breaker resetado manualmente. Nota: {operator_note}",
+            consecutive_losses=0,
+            daily_drawdown_pct=0.0,
             is_rollback_active=False,
             actions_taken=["MANUAL_RESET"]
         )
-        self.day_start_equity = None
+        if current_equity is not None and float(current_equity) > 0.0:
+            self.day_start_equity = float(current_equity)
+            self.high_water_equity_day = float(current_equity)
+            self.current_day_str = time.strftime("%Y-%m-%d", time.gmtime())
+        else:
+            self.day_start_equity = None
         self.active_policy = RiskPolicy()
         self._log_event("MANUAL_RESET", operator_note, 0.0, 0)
         self._persist_state()
-        logger.info(f"🔄 Circuit Breaker resetado com sucesso: {operator_note}")
+        logger.info(
+            f"🔄 Circuit Breaker resetado com sucesso: {operator_note} "
+            f"(loss_streak_baseline={self.loss_streak_baseline}, day_start_equity={self.day_start_equity})"
+        )

@@ -82,6 +82,14 @@ class LearningTracker:
 
     CALIBRATION_STALE_TTL_MS: int = 72 * 3_600_000  # 72h anti-deadlock cooldown (OOS-proven S6-3)
 
+    # Patch S7 (v1.0.20 — OOS 2025-2026): endurecimento do Ridge para impedir colapso de primários em amostras curtas
+    PRIMARY_AGENTS = frozenset({"TechnicalAgent", "OrderFlowAgent"})
+    PRIMARY_AGENT_MIN_WEIGHT: float = 0.50
+    CONTEXTUAL_AGENT_MIN_WEIGHT: float = 0.10
+    MAX_CALIBRATED_WEIGHT: float = 2.00
+    RIDGE_LAMBDA: float = 0.50
+    MIN_SAMPLES_FOR_WEIGHTS: int = 12
+
     @staticmethod
     def _get_pilot_epoch_ms(conn: sqlite3.Connection) -> Optional[int]:
         try:
@@ -131,8 +139,21 @@ class LearningTracker:
         except sqlite3.OperationalError:
             return (False, None)
 
-    def __init__(self, db_path: str = "datasets/market_cache.db"):
+    def __init__(
+        self,
+        db_path: str = "datasets/market_cache.db",
+        min_samples_for_weights: Optional[int] = None,
+        ridge_lambda: Optional[float] = None,
+        primary_min_weight: Optional[float] = None,
+    ):
         self.db_path = db_path
+        self.min_samples_for_weights = (
+            self.MIN_SAMPLES_FOR_WEIGHTS if min_samples_for_weights is None else int(min_samples_for_weights)
+        )
+        self.ridge_lambda = self.RIDGE_LAMBDA if ridge_lambda is None else float(ridge_lambda)
+        self.primary_min_weight = (
+            self.PRIMARY_AGENT_MIN_WEIGHT if primary_min_weight is None else float(primary_min_weight)
+        )
         self._ensure_tables()
         self._bootstrap_structural_sub_rules_if_empty()
 
@@ -441,7 +462,7 @@ class LearningTracker:
                     all_weights[r] = dict(self.DEFAULT_BASE_WEIGHTS)
                     active_agents = [
                         name for name in self.DEFAULT_BASE_WEIGHTS
-                        if (r, name) in stats and stats[(r, name)]["total"] >= 5
+                        if (r, name) in stats and stats[(r, name)]["total"] >= self.min_samples_for_weights
                     ]
 
                     calibrated_weights: Dict[str, float] = {}
@@ -459,14 +480,20 @@ class LearningTracker:
                             y = np.array([s["y"] for s in valid_samples], dtype=np.float64)
                             w_prior = np.array([self.DEFAULT_BASE_WEIGHTS[ag] for ag in active_agents], dtype=np.float64)
 
-                            lam = 0.20
+                            lam = self.ridge_lambda
                             def loss(w: np.ndarray) -> float:
                                 pred = S @ w
                                 mse = float(np.mean((pred - y) ** 2))
                                 reg = float(lam * np.sum((w - w_prior) ** 2))
                                 return mse + reg
 
-                            bounds = [(0.10, 2.50) for _ in active_agents]
+                            bounds = [
+                                (
+                                    self.primary_min_weight if ag in self.PRIMARY_AGENTS else self.CONTEXTUAL_AGENT_MIN_WEIGHT,
+                                    self.MAX_CALIBRATED_WEIGHT,
+                                )
+                                for ag in active_agents
+                            ]
                             res = minimize(loss, w_prior, bounds=bounds, method="L-BFGS-B")
                             w_opt = res.x if res.success else w_prior
 
@@ -475,6 +502,10 @@ class LearningTracker:
                                 prior_sum = float(np.sum(w_prior))
                                 opt_sum = float(np.sum(w_opt))
                                 w_final = w_opt * (prior_sum / opt_sum) if opt_sum > 0 else w_prior
+                                # Re-clamp pós-normalização: agentes primários nunca caem abaixo do piso mínimo
+                                for idx, ag in enumerate(active_agents):
+                                    if ag in self.PRIMARY_AGENTS and w_final[idx] < self.primary_min_weight:
+                                        w_final[idx] = self.primary_min_weight
                             else:
                                 w_final = w_opt
 
@@ -558,8 +589,12 @@ class LearningTracker:
                 """, (regime,)).fetchall()
 
                 for row in rows:
-                    if row["total_samples"] >= 5:
-                        weights[row["agent_name"]] = float(row["weight"])
+                    if row["total_samples"] >= self.min_samples_for_weights:
+                        ag_name = str(row["agent_name"])
+                        val = float(row["weight"])
+                        if ag_name in self.PRIMARY_AGENTS and val < self.primary_min_weight:
+                            val = self.primary_min_weight
+                        weights[ag_name] = val
         except Exception as e:
             logger.debug(f"Aviso ao buscar pesos calibrados: {e}")
 

@@ -269,7 +269,8 @@ class TestCoreOrchestrationAndResilience:
         context = {
             "proba_buy": 0.75,
             "proba_sell": 0.10,
-            "fear_and_greed": 15.0,  # Medo extremo -> Buy
+            "fear_and_greed": 60.0,  # Momentum de sentimento altista (trend_momentum -> Buy)
+            "fng_7d_chg": 10.0,
             "stablecoin_growth_pct_30d": 0.02,
             "atr_14": 2.0,
             "atr_median": 2.0,

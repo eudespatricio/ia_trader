@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 import signal
 import sys
@@ -152,6 +153,7 @@ SCALP_CANDLE_LIMIT = 400
 SCALP_MIN_WARMUP_CANDLES = 200
 # --- DAY TRADE / DIRECTIONAL 1h ---
 SWING_MIN_COMMITTEE_CONFIDENCE = STRATEGY_PROFILES["DIRECTIONAL"].min_committee_confidence   # 0.70 (perfil)
+DIRECTIONAL_MIN_DIST_SR_PCT = 0.50    # Patch S7 (v1.0.20): bloqueia SELL colado em suporte / BUY colado em resistência (<0.50%, OOS PF 0.80->0.85, MaxDD -16pp)
 SWING_STREAK_STOP_COOLDOWN_BARS = 2   # cooldown estendido (2h) após 2 STOP_LOSS consecutivos no símbolo
 SWING_MAX_LEVERAGE = 3.0              # teto de alavancagem 3x no modo S1 para day trade
 # --- SWING_4H (4h Trend-Following Donchian40 / ExitCh10) ---
@@ -335,6 +337,8 @@ class PaperTradingDaemon:
         directional_maker_entry: Optional[bool] = None,
         enable_realtime_monitor: bool = True,
         swing_4h_meta_mode: Optional[str] = None,
+        enforce_directional_sr_filter: bool = True,
+        directional_min_dist_sr_pct: float = DIRECTIONAL_MIN_DIST_SR_PCT,
     ):
         self.poll_interval = poll_interval_seconds
         self.engine = engine or PaperTradingEngine()
@@ -408,6 +412,8 @@ class PaperTradingDaemon:
         self.use_scalp_squeeze_ml15: bool = (not is_fake_loader) if use_scalp_squeeze_ml15 is None else bool(use_scalp_squeeze_ml15)
         self.enforce_gp_btc_macro: bool = False if enforce_gp_btc_macro is None else bool(enforce_gp_btc_macro)
         self.directional_maker_entry: bool = (not is_fake_loader) if directional_maker_entry is None else bool(directional_maker_entry)
+        self.enforce_directional_sr_filter: bool = bool(enforce_directional_sr_filter)
+        self.directional_min_dist_sr_pct: float = float(directional_min_dist_sr_pct)
         self.enable_realtime_monitor: bool = bool(enable_realtime_monitor)
         self.rt_tracker = RealtimePriceTracker()
         self._h1_dist_cache: Dict[str, Tuple[float, int, Optional[float]]] = {}
@@ -596,6 +602,52 @@ class PaperTradingDaemon:
             return "BUY", f"Scalp Squeeze KC BUY 15m: NATR {natr_bps:.0f}bps | VolZ {vz:+.1f} | H1_SMA200 {h1_d:+.2%}"
         if c < o and c < kc_lo_last and h1_d <= 0.0:
             return "SELL", f"Scalp Squeeze KC SELL 15m: NATR {natr_bps:.0f}bps | VolZ {vz:+.1f} | H1_SMA200 {h1_d:+.2%}"
+        return None
+
+    @staticmethod
+    def _directional_near_sr_blocked(
+        direction: str,
+        latest: Any,
+        dir_sig: Optional[Dict[str, Any]] = None,
+        min_dist_sr_pct: float = DIRECTIONAL_MIN_DIST_SR_PCT,
+    ) -> Optional[str]:
+        """Patch S7 (v1.0.20): bloqueia SELL colado em suporte / BUY colado em resistência (< min_dist_sr_pct).
+        Fail-open quando não há nível válido (NaN/None ou nearest_ssl/bsl <= 0) para não bloquear sem dado estrutural.
+        """
+        if min_dist_sr_pct <= 0.0 or direction not in ("BUY", "SELL"):
+            return None
+        key = "dist_support_pct" if direction == "SELL" else "dist_resistance_pct"
+        level_key = "nearest_ssl" if direction == "SELL" else "nearest_bsl"
+
+        def _extract_finite(src: Any, field: str) -> Optional[float]:
+            if src is None:
+                return None
+            raw = src.get(field) if hasattr(src, "get") else None
+            if raw is None:
+                return None
+            try:
+                val = float(raw)
+            except (TypeError, ValueError):
+                return None
+            return val if math.isfinite(val) else None
+
+        # Se a linha de features explicitamente informa nível estrutural ausente (<= 0), fail-open
+        lvl = _extract_finite(latest, level_key)
+        if lvl is not None and lvl <= 0.0:
+            return None
+
+        dist = _extract_finite(latest, key)
+        if dist is None and isinstance(dir_sig, dict):
+            for ag in dir_sig.get("contributing_agents") or ():
+                if isinstance(ag, dict) and ag.get("agent_name") == "TechnicalAgent":
+                    dist = _extract_finite(ag.get("metrics"), key)
+                    if dist is not None:
+                        break
+        if dist is None:
+            return None
+        if dist < min_dist_sr_pct:
+            sr_label = "suporte" if direction == "SELL" else "resistência"
+            return f"dist_{sr_label}={dist:.2f}% < {min_dist_sr_pct:.2f}%"
         return None
 
     def _count_open_same_dir_majors(
@@ -1814,6 +1866,19 @@ class PaperTradingDaemon:
                 if dir_sig.get("direction") in ["BUY", "SELL"] and not dir_sig.get("is_vetoed", False):
                     # Exige confiança institucional (>= SWING_MIN_COMMITTEE_CONFIDENCE, perfil DIRECTIONAL)
                     if dir_sig.get("confidence", 0.0) >= SWING_MIN_COMMITTEE_CONFIDENCE:
+                        if self.enforce_directional_sr_filter:
+                            sr_block = self._directional_near_sr_blocked(
+                                dir_sig["direction"],
+                                latest,
+                                dir_sig=dir_sig,
+                                min_dist_sr_pct=self.directional_min_dist_sr_pct,
+                            )
+                            if sr_block:
+                                logger.info(
+                                    f"[{sym}] DIRECTIONAL {dir_sig['direction']} bloqueado por proximidade de S/R ({sr_block})."
+                                )
+                                self._fr(DTN, sym, ts, "gate_blocked")
+                                continue
                         if self._count_open_same_dir_majors(dir_sig["direction"]) >= MAX_SAME_DIR_MAJORS:
                             logger.info(f"[{sym}] Swing bloqueado por trava de correlação ({MAX_SAME_DIR_MAJORS} majors {dir_sig['direction']} já abertos).")
                             self._fr(DTN, sym, ts, "margin")

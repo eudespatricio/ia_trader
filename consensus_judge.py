@@ -57,6 +57,7 @@ class ConsensusJudge:
         max_contextual_weight_ratio: Optional[float] = 0.35,
         require_technical_confirmation: bool = True,
         block_primary_opposition: bool = True,
+        block_onchain_tech_only: bool = True,
     ):
         self.min_consensus_threshold = min_consensus_threshold
         self.default_weights = default_weights or {
@@ -81,6 +82,9 @@ class ConsensusJudge:
         self.max_contextual_weight_ratio = self._validate_contextual_ratio(max_contextual_weight_ratio)
         self.require_technical_confirmation = bool(require_technical_confirmation)
         self.block_primary_opposition = bool(block_primary_opposition)
+        # Patch S7 (v1.0.20 — OOS 2025-2026): TechnicalAgent + OnChainAgent sozinhos (sem OrderFlow/Macro/Sentiment)
+        # formam a 2ª pior combinação do comitê (n=1193, WR=33.9%, PF=0.59, -380R); bloqueia por padrão.
+        self.block_onchain_tech_only = bool(block_onchain_tech_only)
 
     @staticmethod
     def _validate_contextual_ratio(ratio: Optional[float]) -> Optional[float]:
@@ -340,6 +344,14 @@ class ConsensusJudge:
                 0.50,
                 f"Conflito entre agentes primários (TechnicalAgent={tech_sig.direction} vs OrderFlowAgent={flow_sig.direction}). Operação bloqueada em HOLD.",
             )
+        if self.block_onchain_tech_only:
+            maj_names = {s.agent_name for s, _ in maj_entries}
+            if maj_names == {"TechnicalAgent", "OnChainAgent"}:
+                return (
+                    "HOLD",
+                    0.50,
+                    f"Consenso {target_dir} restrito a TechnicalAgent + OnChainAgent sem confirmação de OrderFlow/Macro/Sentiment. Operação bloqueada em HOLD.",
+                )
 
         maj_total_w = sum(w for _, w in maj_entries)
         maj_conf_w = sum(w * s.confidence for s, w in maj_entries)

@@ -2810,8 +2810,16 @@ def api_circuit_breaker_reset():
         data = request.get_json(silent=True) or {}
         note = data.get("note", "Reset manual via Dashboard")
         from rollback_guard import RollbackGuard
+        from performance_tracker import PerformanceTracker
         guard = RollbackGuard(db_path=DB_PATH)
-        guard.reset_circuit_breaker(operator_note=note)
+        tracker = PerformanceTracker(db_path=DB_PATH)
+        metrics = tracker.compute_metrics_from_db()
+        cur_losses = metrics.current_streak_count if metrics.current_streak_type == "LOSS" else 0
+        guard.reset_circuit_breaker(
+            operator_note=note,
+            current_loss_streak=cur_losses,
+            current_equity=metrics.current_equity,
+        )
         return jsonify({"status": "SUCCESS", "message": f"Circuit Breaker resetado: {note}"})
     except Exception as e:
         return jsonify({"status": "ERROR", "message": str(e)}), 500
