@@ -4,6 +4,21 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.19] - 2026-11-30 - Patch S7 (Evolutivo): Árbitro Gemini Qualidade-Primeiro com Cascata Multi-Modelo, Gate Anti-No-Op & Deduplicação de Barras Fechadas
+
+### Added
+- **Cascata Multi-Modelo no Árbitro Gemini (`chatgpt_assistant.py`, `scripts/run_paper_simulation.py`):** Adicionado suporte a `fallback_models` / `GEMINI_ARBITER_FALLBACK_MODELS` e `gemini-decision-1` (REST `v1beta/decisions`, escolha categórica com probabilidades calibradas), com seleção automática de `thinking_level` compatível por família (`low` para `gemini-4-*`/`gemini-3.8-flash`; `minimal` para `gemini-3.6-flash`/`gemini-3.5-flash-lite`/`gemini-3.1-flash-lite`).
+- **Suíte TDD Independente (`tests/test_patch_s7_arbiter_and_dedup.py`):** Contratos comportamentais para cascata qualidade-primeiro (`gemini-4-hydrogen` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-decision-1`), guarda anti-no-op de `HOLD` em `ConsensusJudge.judge_async`, e deduplicação por barra fechada em `SCALP` e `GOLDEN_POT`.
+
+### Changed
+- **Configuração Qualidade-Primeiro no Daemon (`scripts/run_paper_simulation.py`):** Timeout primário do `ChatGPTAssistant` elevado de `5.0s` para `8.0s` (`gemini-4-hydrogen` `low`, eliminando timeouts em picos medidos de `6.85s`), cascata padrão configurada para `gemini-4-hydrogen -> gemini-3.6-flash -> gemini-3.5-flash-lite -> gemini-decision-1`, e `consensus_judge.llm_timeout_seconds` ajustado para `>= 16.5s` (orçamento total seguro da cascata).
+
+### Fixed
+- **Chamadas LLM No-Op sobre `HOLD` (`consensus_judge.py`):** `ConsensusJudge.judge_async()` agora retorna imediatamente quando `base_decision.direction not in ("BUY", "SELL")`, eliminando chamadas inúteis ao Gemini cuja resposta era 100% descartada pela guarda P0 de não-criação de direção.
+- **Reavaliação e Logs Repetidos por Barra Fechada (`scripts/run_paper_simulation.py`):** Adicionado cache com poda automática (`> 500` chaves) para rejeições determinísticas da mesma vela fechada em `SCALP` (`_scalp_rejected_bars`: `low_confidence` ML 15m, `no_trigger`, `committee_disagree`/`veto`, com short-circuit pré-fetch na janela `SCALP_STALE_BAR_MAX_AGE_MS` — elimina repetição de `8x` como observado em `DOGEUSDT`) e no comitê do `GOLDEN_POT` (`_gp_committee_rejected_bars` por `(symbol, bar_id, direction)` — evita re-invocar comitê/Gemini múltiplas vezes na mesma vela de `5m` como observado em `EVAAUSDT`).
+
+---
+
 ## [1.0.18] - 2026-11-29 - Patch S6 (Final — rodando na S7): Promoções Validadas OOS (SCALP M3_SUBSET, ML 1h 8 Majors Platt, SWING_4H Meta-Sizer Ativo & GP G4 + Trail 1.2x)
 
 ### Added

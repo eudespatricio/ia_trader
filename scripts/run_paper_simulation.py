@@ -341,25 +341,33 @@ class PaperTradingDaemon:
         if risk_per_trade_pct is not None:
             self.engine.risk_per_trade_pct = risk_per_trade_pct
         if hasattr(self.engine, "core") and self.engine.core:
-            # Árbitro semântico exclusivamente via Gemini Interactions API (sem fallback para Ollama local)
+            # Árbitro semântico exclusivamente via Gemini API (qualidade primeiro + cascata de fallback rápida)
             judge = getattr(self.engine.core, "consensus_judge", None)
             if judge is not None:
-                judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 5.5) or 5.5), 5.5)
+                judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 16.5) or 16.5), 16.5)
             if hasattr(self.engine.core, "llm_assistant") and not getattr(self.engine.core.llm_assistant, "enabled", False):
                 gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
                 arbiter_model = (os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+                env_fallbacks = os.getenv("GEMINI_ARBITER_FALLBACK_MODELS")
+                arbiter_fallbacks = (
+                    tuple(m.strip() for m in env_fallbacks.split(",") if m.strip())
+                    if env_fallbacks is not None
+                    else ("gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-decision-1")
+                )
                 self.engine.core.llm_assistant = ChatGPTAssistant(
                     enabled=True,
                     provider="gemini",
                     model=arbiter_model,
+                    fallback_models=arbiter_fallbacks,
                     api_key=gemini_key,
-                    timeout=5.0,
+                    timeout=8.0,
                 )
+                chain_str = " -> ".join(self.engine.core.llm_assistant._resolve_gemini_model_chain())
                 if gemini_key:
-                    logger.info(f"🤖 Árbitro LLM configurado via Gemini API ({arbiter_model}, timeout=5.0s).")
+                    logger.info(f"🤖 Árbitro LLM configurado via Gemini API ({chain_str}, timeout_primario=8.0s).")
                 else:
                     logger.info(
-                        f"🤖 Árbitro LLM configurado em modo Gemini ({arbiter_model}, timeout=5.0s) — "
+                        f"🤖 Árbitro LLM configurado em modo Gemini ({chain_str}, timeout_primario=8.0s) — "
                         "aguardando GEMINI_API_KEY no .env (fallback determinístico ativo)."
                     )
         self.loader = loader or DataLoader()
@@ -385,6 +393,8 @@ class PaperTradingDaemon:
         self._ml_retrain_task: Optional[asyncio.Task] = None
         self._shutdown_requested: bool = False
         self._gp_climax_logged_keys: Set[Tuple[str, int, str]] = set()
+        self._gp_committee_rejected_bars: Dict[Tuple[str, int, str], str] = {}
+        self._scalp_rejected_bars: Dict[Tuple[str, int], Tuple[int, str]] = {}
         self.enable_live_context_enrichment: bool = not is_fake_loader
         micro_db = getattr(self.tape_agent, "db_path", MICROSTRUCTURE_DB)
         self.context_enricher = LiveContextEnricher(cache_db_path=self.engine.db_path, micro_db_path=micro_db)
@@ -1442,11 +1452,25 @@ class PaperTradingDaemon:
 
                 self._fi(GPN, sym, ts, "candidate")
 
+                gp_comm_key = (sym, int(bar_id), str(direction))
+                cached_gp_reject = self._gp_committee_rejected_bars.get(gp_comm_key)
+                if cached_gp_reject is not None:
+                    self._fr(GPN, sym, ts, cached_gp_reject)
+                    continue
+
                 committee = await self._committee_gate(
                     "GP", sym, direction, latest, close, atr, ts, GP_MIN_COMMITTEE_CONFIDENCE,
                     df_feat=df_feat, bar_ms=GP_BAR_MS)
                 if committee is None:
-                    self._fr(GPN, sym, ts, getattr(self, "_committee_reject", "other"))
+                    comm_reason = getattr(self, "_committee_reject", "other")
+                    if comm_reason in ("committee_disagree", "veto", "low_confidence"):
+                        if len(self._gp_committee_rejected_bars) > 500:
+                            min_keep = int(bar_id) - 12
+                            self._gp_committee_rejected_bars = {
+                                k: v for k, v in self._gp_committee_rejected_bars.items() if k[1] >= min_keep
+                            }
+                        self._gp_committee_rejected_bars[gp_comm_key] = comm_reason
+                    self._fr(GPN, sym, ts, comm_reason)
                     continue
                 self._fi(GPN, sym, ts, "committee_agree")
                 self._fi(GPN, sym, ts, "confidence_ok")
@@ -1503,6 +1527,16 @@ class PaperTradingDaemon:
                 self._fr(GPN, sym, bar_ref, "other")
                 logger.debug(f"Aviso ao avaliar golden pot para {sym}: {e}")
 
+    def _remember_scalp_bar_rejection(self, sym: str, bar_id: int, ts: int, reason: str) -> None:
+        """Cacheia rejeição determinística da vela fechada SCALP (evita recomputar/logar 8x na janela de 3m)."""
+        bar_i = int(bar_id)
+        if len(self._scalp_rejected_bars) > 500:
+            min_keep = bar_i - 12
+            self._scalp_rejected_bars = {
+                k: v for k, v in self._scalp_rejected_bars.items() if k[1] >= min_keep
+            }
+        self._scalp_rejected_bars[(sym, bar_i)] = (int(ts), reason)
+
     async def evaluate_scalp_opportunities(self) -> None:
         """
         SCALP (3m, BTC/ETH/SOL) via COMITÊ (ADDENDUM E7 / Atualização Intraday).
@@ -1551,6 +1585,15 @@ class PaperTradingDaemon:
                 self._fr(SCN, sym, nom, "margin")
                 continue
 
+            scalp_stale_limit = 0 if type(self.loader).__name__ == "FakeLoader" else SCALP_STALE_BAR_MAX_AGE_MS
+            if scalp_stale_limit > 0 and 0 <= (now_ts - nom) <= scalp_stale_limit:
+                expected_closed_bar_id = (nom // SCALP_BAR_MS) - 1
+                cached_pre = self._scalp_rejected_bars.get((sym, expected_closed_bar_id))
+                if cached_pre is not None:
+                    cached_ts, cached_reason = cached_pre
+                    self._fr(SCN, sym, cached_ts, cached_reason)
+                    continue
+
             bar_ref = nom
             try:
                 df = await self._scalp_fetch_closed_candles(sym, now_ts)
@@ -1570,10 +1613,13 @@ class PaperTradingDaemon:
                 bar_id = ts // SCALP_BAR_MS
                 candle_close_ts = ts + SCALP_BAR_MS
                 bar_age_ms = now_ts - candle_close_ts
-                scalp_stale_limit = 0 if type(self.loader).__name__ == "FakeLoader" else SCALP_STALE_BAR_MAX_AGE_MS
                 if scalp_stale_limit > 0 and bar_age_ms > scalp_stale_limit:
                     logger.debug(f"[{sym}] Scalp ignorado: vela 15m fechada há {bar_age_ms/1000:.1f}s (> {scalp_stale_limit/1000}s, stale candle).")
                     self._fr(SCN, sym, ts, "stale_bar")
+                    continue
+                cached_post = self._scalp_rejected_bars.get((sym, int(bar_id)))
+                if cached_post is not None:
+                    self._fr(SCN, sym, ts, cached_post[1])
                     continue
                 self._fi(SCN, sym, ts, "evaluated")
                 if self._scalp_entered_bar(bar_id):
@@ -1612,6 +1658,7 @@ class PaperTradingDaemon:
                             ml_ok = (p_buy >= SCALP_ML15_MIN_PROB and p_buy > p_sell) if cand_dir == "BUY" else (p_sell >= SCALP_ML15_MIN_PROB and p_sell > p_buy)
                             if not ml_ok:
                                 logger.info(f"[{sym}] Scalp Squeeze {cand_dir} bloqueado por ML 15m ({p_dir:.1%} < {SCALP_ML15_MIN_PROB:.0%}).")
+                                self._remember_scalp_bar_rejection(sym, bar_id, ts, "low_confidence")
                                 self._fr(SCN, sym, ts, "low_confidence")
                                 continue
                             cand_why = f"{cand_why} [ML15m: {p_dir:.1%}]"
@@ -1652,6 +1699,7 @@ class PaperTradingDaemon:
                             why = f"Scalp VWAP Reversion SELL: VWAP {vwap_dist:+.2f}% | RSI {rsi:.1f} | Vol Z {vol_z:+.1f}"
 
                 if not direction:
+                    self._remember_scalp_bar_rejection(sym, bar_id, ts, "no_trigger")
                     self._fr(SCN, sym, ts, "no_trigger")
                     continue
                 if self._count_open_same_dir_majors(direction, strategy_type="SCALP", symbols=scalp_syms) >= MAX_SAME_DIR_MAJORS:
@@ -1664,7 +1712,10 @@ class PaperTradingDaemon:
                     "Scalp", sym, direction, latest, close, atr, ts, SCALP_MIN_COMMITTEE_CONFIDENCE,
                     df_feat=df_feat, bar_ms=SCALP_BAR_MS)
                 if committee is None:
-                    self._fr(SCN, sym, ts, getattr(self, "_committee_reject", "other"))
+                    comm_reason = getattr(self, "_committee_reject", "other")
+                    if comm_reason in ("committee_disagree", "veto", "low_confidence"):
+                        self._remember_scalp_bar_rejection(sym, bar_id, ts, comm_reason)
+                    self._fr(SCN, sym, ts, comm_reason)
                     continue
                 self._fi(SCN, sym, ts, "committee_agree")
                 self._fi(SCN, sym, ts, "confidence_ok")

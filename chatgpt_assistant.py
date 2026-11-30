@@ -16,18 +16,28 @@ import os
 import subprocess
 import time
 import urllib.request
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 logger = logging.getLogger("ia_trader.chatgpt_assistant")
 
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+DEFAULT_GEMINI_FALLBACK_MODELS: tuple[str, ...] = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
+DECISION_MODEL_NAME = "gemini-decision-1"
+DECISIONS_API_URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
 DEPRECATED_GEMINI_PREFIXES = ("gemini-2.5", "gemini-2.0", "gemini-1.5")
+LOW_ONLY_THINKING_PREFIXES = ("gemini-4-", "gemini-3.8-flash")
+MINIMAL_THINKING_PREFIXES = ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-flash", "gemini-3-flash")
 MISSING_KEY_WARN_INTERVAL_S = 3600.0
 GEMINI_ARBITER_SYSTEM_INSTRUCTION = (
     "You are the Consensus Risk Auditor for IA Trader. "
     "Evaluate conflicting or borderline multi-agent trading signals strictly for risk sanity "
     "and return JSON matching the schema: direction ('BUY', 'SELL', 'HOLD'), confidence (0.0 to 1.0), and concise rationale."
 )
+ARBITER_DECISION_CRITERIA: Dict[str, str] = {
+    "BUY": "Approve long entry: directional confluence and risk/reward are clearly favorable.",
+    "SELL": "Approve short entry: directional confluence and risk/reward are clearly favorable.",
+    "HOLD": "Veto or stand aside: signals conflict materially, risk is elevated, or edge is weak.",
+}
 ARBITER_RESPONSE_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -67,6 +77,7 @@ class ChatGPTAssistant:
     """
 
     DEFAULT_GEMINI_MODEL = DEFAULT_GEMINI_MODEL
+    DEFAULT_GEMINI_FALLBACK_MODELS = DEFAULT_GEMINI_FALLBACK_MODELS
 
     def __init__(
         self,
@@ -76,6 +87,7 @@ class ChatGPTAssistant:
         base_url: Optional[str] = None,
         enabled: bool = False,
         timeout: float = 5.0,
+        fallback_models: Optional[Sequence[str]] = None,
     ):
         self.api_key = api_key
         self.provider = provider.lower()
@@ -86,17 +98,19 @@ class ChatGPTAssistant:
                 self.model = "llama3.1:latest"
         else:
             self.model = model
+        self.fallback_models: Optional[tuple[str, ...]] = (
+            tuple(str(m).strip() for m in fallback_models if str(m).strip())
+            if fallback_models is not None
+            else None
+        )
         self.base_url = (base_url.rstrip("/") if base_url else None) or _get_default_ollama_url()
         self.enabled = enabled
         self.timeout = timeout
         self._gemini_clients: Dict[str, Any] = {}
         self._last_missing_key_warn_mono: float = 0.0
 
-    def _resolve_gemini_model(self) -> str:
-        """Resolve modelo Gemini atual, respeitando GEMINI_ARBITER_MODEL e atualizando modelos legados."""
-        raw = str(self.model or "").strip()
-        if not raw or "gemini" not in raw.lower():
-            raw = (os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    @staticmethod
+    def _upgrade_legacy_gemini_model(raw: str) -> str:
         lowered = raw.lower()
         if any(lowered.startswith(prefix) for prefix in DEPRECATED_GEMINI_PREFIXES):
             logger.warning(
@@ -106,6 +120,60 @@ class ChatGPTAssistant:
             )
             return DEFAULT_GEMINI_MODEL
         return raw
+
+    def _resolve_gemini_model(self) -> str:
+        """Resolve modelo Gemini atual, respeitando GEMINI_ARBITER_MODEL e atualizando modelos legados."""
+        raw = str(self.model or "").strip()
+        if not raw or "gemini" not in raw.lower():
+            raw = (os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+        return self._upgrade_legacy_gemini_model(raw)
+
+    def _resolve_gemini_model_chain(self) -> List[str]:
+        """Monta a cascata ordenada (primário + fallbacks) sem duplicatas e sem modelos legados."""
+        primary = self._resolve_gemini_model()
+        chain: List[str] = [primary]
+        if self.fallback_models is not None:
+            raw_fallbacks: Sequence[str] = self.fallback_models
+        else:
+            env_fb = os.getenv("GEMINI_ARBITER_FALLBACK_MODELS")
+            if env_fb is not None:
+                raw_fallbacks = [m.strip() for m in env_fb.split(",") if m.strip()]
+            else:
+                raw_fallbacks = DEFAULT_GEMINI_FALLBACK_MODELS
+
+        for candidate in raw_fallbacks:
+            cand = str(candidate or "").strip()
+            if not cand or "gemini" not in cand.lower():
+                continue
+            cand = self._upgrade_legacy_gemini_model(cand)
+            if cand not in chain:
+                chain.append(cand)
+        return chain
+
+    @staticmethod
+    def _generation_config_for_model(model_name: str) -> Dict[str, Any]:
+        """Seleciona thinking_level compatível com o modelo (qualidade no primário, baixa latência nos fallbacks)."""
+        lowered = model_name.lower()
+        cfg: Dict[str, Any] = {"max_output_tokens": 1024}
+        if any(lowered.startswith(prefix) for prefix in LOW_ONLY_THINKING_PREFIXES):
+            cfg["thinking_level"] = "low"
+        elif any(lowered.startswith(prefix) for prefix in MINIMAL_THINKING_PREFIXES):
+            cfg["thinking_level"] = "minimal"
+        return cfg
+
+    def _timeout_for_attempt(self, attempt_index: int, model_name: str) -> float:
+        """Timeout por tentativa: primário usa self.timeout; fallbacks usam teto enxuto proporcional ao tier."""
+        base = max(0.5, float(self.timeout))
+        if attempt_index == 0:
+            return base
+        lowered = model_name.lower()
+        if lowered == DECISION_MODEL_NAME:
+            return min(base, 2.0)
+        if "flash-lite" in lowered:
+            return min(base, 2.5)
+        if "flash" in lowered:
+            return min(base, 3.5)
+        return min(base, 5.0)
 
     def _get_gemini_client(self, api_key: str) -> Any:
         client = self._gemini_clients.get(api_key)
@@ -188,8 +256,115 @@ class ChatGPTAssistant:
                 "fallback": True,
             }
 
+    @staticmethod
+    def _validate_arbiter_payload(
+        direction_raw: Any,
+        conf_raw: Any,
+        rationale_raw: Any,
+        model_name: str,
+    ) -> Dict[str, Any]:
+        direction = str(direction_raw or "").upper().strip()
+        if direction not in ("BUY", "SELL", "HOLD"):
+            raise ValueError(f"Direção inválida retornada pelo Gemini ({model_name}): {direction_raw!r}")
+        confidence = float(conf_raw)
+        if not math.isfinite(confidence):
+            raise ValueError(f"Confiança não finita retornada pelo Gemini ({model_name}): {conf_raw!r}")
+        confidence = max(0.0, min(1.0, confidence))
+        rationale = str(rationale_raw or "").strip() or f"Inferência Google Gemini ({model_name})."
+        return {
+            "direction": direction,
+            "confidence": confidence,
+            "rationale": rationale,
+            "model": model_name,
+            "fallback": False,
+        }
+
+    def _call_gemini_interaction_sync(
+        self,
+        api_key: str,
+        model_name: str,
+        prompt: str,
+        attempt_timeout: float,
+    ) -> Dict[str, Any]:
+        client = self._get_gemini_client(api_key)
+        interaction = client.interactions.create(
+            model=model_name,
+            system_instruction=GEMINI_ARBITER_SYSTEM_INSTRUCTION,
+            input=prompt,
+            store=False,
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": ARBITER_RESPONSE_SCHEMA,
+            },
+            generation_config=self._generation_config_for_model(model_name),
+            timeout=attempt_timeout,
+        )
+        text = getattr(interaction, "output_text", None)
+        if not text or not isinstance(text, str):
+            raise ValueError(f"Resposta vazia da Gemini Interactions API ({model_name})")
+        parsed = json.loads(text)
+        if not isinstance(parsed, dict) or "direction" not in parsed:
+            raise ValueError(f"JSON fora do contrato do árbitro ({model_name}): {parsed!r}")
+        return self._validate_arbiter_payload(
+            parsed.get("direction"),
+            parsed.get("confidence", 0.50),
+            parsed.get("rationale"),
+            model_name,
+        )
+
+    def _call_gemini_decision_sync(
+        self,
+        api_key: str,
+        prompt: str,
+        attempt_timeout: float,
+    ) -> Dict[str, Any]:
+        """Chama gemini-decision-1 (Decisions API v1beta) retornando escolha e probabilidade calibrada."""
+        questions = {
+            "direction": {
+                "type": "choice",
+                "instructions": f"{GEMINI_ARBITER_SYSTEM_INSTRUCTION} Choose the final risk-audited action.",
+                "criteria": ARBITER_DECISION_CRITERIA,
+            }
+        }
+        body = json.dumps(
+            {
+                "model": DECISION_MODEL_NAME,
+                "input": prompt,
+                "questions": questions,
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            DECISIONS_API_URL,
+            data=body,
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=attempt_timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        answers = data.get("answers") if isinstance(data, dict) else None
+        ans = answers.get("direction") if isinstance(answers, dict) else None
+        if not isinstance(ans, dict) or "choice" not in ans:
+            raise ValueError(f"Resposta fora do contrato da Decisions API: {data!r}")
+        probs = ans.get("probabilities") if isinstance(ans.get("probabilities"), dict) else {}
+        prob_str = ", ".join(
+            f"{k}={float(probs[k]):.2f}"
+            for k in ("BUY", "SELL", "HOLD")
+            if k in probs and isinstance(probs[k], (int, float))
+        )
+        rationale = (
+            f"Gemini Decision 1 calibrated choice ({prob_str})."
+            if prob_str
+            else "Gemini Decision 1 calibrated choice."
+        )
+        return self._validate_arbiter_payload(
+            ans.get("choice"),
+            ans.get("confidence", 0.50),
+            rationale,
+            DECISION_MODEL_NAME,
+        )
+
     async def _call_gemini(self, prompt: str) -> Dict[str, Any]:
-        """Chama a Google Gemini Interactions API com schema JSON estruturado e store=False."""
+        """Chama a cascata Google Gemini (primário qualidade-primeiro + fallbacks rápidos) com store=False."""
         api_key = self.api_key if self.api_key else (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
         if not api_key:
             now_mono = time.monotonic()
@@ -203,61 +378,68 @@ class ChatGPTAssistant:
                 "fallback": True,
             }
 
-        def _request_sync() -> Dict[str, Any]:
-            try:
-                client = self._get_gemini_client(api_key)
-                model_name = self._resolve_gemini_model()
-                interaction = client.interactions.create(
-                    model=model_name,
-                    system_instruction=GEMINI_ARBITER_SYSTEM_INSTRUCTION,
-                    input=prompt,
-                    store=False,
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": ARBITER_RESPONSE_SCHEMA,
-                    },
-                    generation_config={"max_output_tokens": 1024, "thinking_level": "low"},
-                    timeout=self.timeout,
-                )
-                text = getattr(interaction, "output_text", None)
-                if not text or not isinstance(text, str):
-                    raise ValueError("Resposta vazia da Gemini Interactions API")
-                parsed = json.loads(text)
-                if not isinstance(parsed, dict) or "direction" not in parsed:
-                    raise ValueError(f"JSON fora do contrato do árbitro: {parsed!r}")
-                direction = str(parsed["direction"]).upper().strip()
-                if direction not in ("BUY", "SELL", "HOLD"):
-                    raise ValueError(f"Direção inválida retornada pelo Gemini: {direction!r}")
-                raw_conf = parsed.get("confidence", 0.50)
-                confidence = float(raw_conf)
-                if not math.isfinite(confidence):
-                    raise ValueError(f"Confiança não finita retornada pelo Gemini: {raw_conf!r}")
-                confidence = max(0.0, min(1.0, confidence))
-                rationale = str(parsed.get("rationale") or "").strip() or "Inferência Google Gemini."
-                return {
-                    "direction": direction,
-                    "confidence": confidence,
-                    "rationale": rationale,
-                    "fallback": False,
-                }
-            except Exception as e:
-                logger.warning("Falha na chamada ao Google Gemini: %s. Ativando fallback determinístico.", e)
-                return {
-                    "direction": "HOLD",
-                    "confidence": 0.50,
-                    "rationale": f"Falha/Timeout no Gemini: {e}",
-                    "fallback": True,
-                }
+        chain = self._resolve_gemini_model_chain()
+        errors: List[str] = []
 
-        try:
-            return await asyncio.wait_for(asyncio.to_thread(_request_sync), timeout=self.timeout)
-        except asyncio.TimeoutError:
-            logger.warning("Timeout na chamada ao Google Gemini (%.1fs). Ativando fallback determinístico.", self.timeout)
-            return {
-                "direction": "HOLD",
-                "confidence": 0.50,
-                "rationale": f"Timeout de {self.timeout}s no Gemini",
-                "fallback": True,
-            }
+        for idx, model_name in enumerate(chain):
+            attempt_timeout = self._timeout_for_attempt(idx, model_name)
+            is_last = idx == len(chain) - 1
+            try:
+                if model_name.lower() == DECISION_MODEL_NAME:
+                    res = await asyncio.wait_for(
+                        asyncio.to_thread(self._call_gemini_decision_sync, api_key, prompt, attempt_timeout),
+                        timeout=attempt_timeout,
+                    )
+                else:
+                    res = await asyncio.wait_for(
+                        asyncio.to_thread(self._call_gemini_interaction_sync, api_key, model_name, prompt, attempt_timeout),
+                        timeout=attempt_timeout,
+                    )
+                if idx > 0:
+                    logger.info(
+                        "Árbitro Gemini resolvido via fallback '%s' (tentativa %d/%d).",
+                        model_name,
+                        idx + 1,
+                        len(chain),
+                    )
+                return res
+            except asyncio.TimeoutError:
+                err_msg = f"{model_name}: timeout {attempt_timeout:.1f}s"
+                errors.append(err_msg)
+                if not is_last:
+                    logger.warning(
+                        "Timeout no Google Gemini '%s' (%.1fs). Tentando fallback '%s'.",
+                        model_name,
+                        attempt_timeout,
+                        chain[idx + 1],
+                    )
+                else:
+                    logger.warning(
+                        "Timeout na chamada ao Google Gemini '%s' (%.1fs). Ativando fallback determinístico.",
+                        model_name,
+                        attempt_timeout,
+                    )
+            except Exception as e:
+                err_msg = f"{model_name}: {e}"
+                errors.append(err_msg)
+                if not is_last:
+                    logger.warning(
+                        "Falha no Google Gemini '%s' (%s). Tentando fallback '%s'.",
+                        model_name,
+                        e,
+                        chain[idx + 1],
+                    )
+                else:
+                    logger.warning(
+                        "Falha na chamada ao Google Gemini '%s': %s. Ativando fallback determinístico.",
+                        model_name,
+                        e,
+                    )
+
+        return {
+            "direction": "HOLD",
+            "confidence": 0.50,
+            "rationale": f"Falha/Timeout na cascata Gemini ({'; '.join(errors)})",
+            "fallback": True,
+        }
 

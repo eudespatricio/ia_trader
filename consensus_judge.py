@@ -383,17 +383,16 @@ class ConsensusJudge:
         if base_decision.is_vetoed or not use_llm or llm_assistant is None:
             return base_decision
 
+        # P0: O árbitro LLM atua estritamente como auditor de risco sobre entradas direcionais (BUY/SELL).
+        # Quando a decisão determinística já é HOLD, nenhuma resposta do LLM pode alterá-la (evita no-op/latência).
+        if base_decision.direction not in ("BUY", "SELL"):
+            return base_decision
+
         # Checa se há discórdia (ex: votos conflitantes BUY e SELL entre agentes com alta convicção)
-        # ou se o consenso é limítrofe com setup técnico ativo
         directions = {s.direction for s in signals if s.direction in ["BUY", "SELL"] and s.confidence >= 0.60}
         has_discordance = len(directions) > 1
-        is_borderline = (
-            base_decision.direction == "HOLD"
-            and abs(base_decision.aggregated_score) >= 0.20
-            and any(s.direction in ["BUY", "SELL"] and s.confidence >= 0.65 for s in signals)
-        )
 
-        if not has_discordance and not is_borderline:
+        if not has_discordance:
             return base_decision
 
         # Tentativa de arbitragem LLM com timeout rigoroso
