@@ -18,9 +18,18 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ### Fixed
 - **P0 em `PaperTradingEngine.execute_swing_4h_signal` (`smart_trade.py`, `scripts/run_paper_simulation.py`):** Adicionado e repassado `risk_scale_mult: float = 1.0` até `_open_ladder_position`, corrigindo no-op silencioso no dimensionamento real de margem/notional em modo `"active"` com `risk_per_trade_pct=0.01` (detectado na revisão cruzada imparcial).
+- **Complemento P1 — Retreino ML 24h Não-Bloqueante, Walk-Forward Único & Base Completa 8M (`scripts/run_paper_simulation.py`, `model_trainer.py`, `learning_tracker.py`):**
+  - Agendado `_run_daily_ml_retrain_background()` via `asyncio.create_task` com guarda de concorrência (`_ml_retrain_task`), `request_shutdown()` nos handlers `SIGINT`/`SIGTERM`, checagem de shutdown entre refresh/modelos e teardown ordenado (`rt_task` → `rt_tracker` → `funnel_flush` → `scanner.close` → cancel/bounded-wait `1.5s` do retreino → `loader.close`), eliminando o travamento de `5m18s` do loop principal.
+  - Adicionado `precomputed_eval_metrics` em `ModelTrainer.train_full_model` e repassado `wf_res` por `ModelEvolutionManager.run_retraining_cycle`, eliminando a execução duplicada de `train_walk_forward` em promoções (~50% menos CPU/duração).
+  - Elevado `DEFAULT_ML_1H_MAX_CANDLES` de `50000` para `100000` em `learning_tracker.py` (`ModelEvolutionManager.run_retraining_cycle` e wrappers `retrain_daily_models`) para evitar truncamento da base 1h dos 8 majors (`289k -> 239k` amostras OOS) e comparações Champion-Challenger em janelas desiguais.
+- **Complemento P2 — Higiene Operacional (`model_trainer.py`, `scripts/run_paper_simulation.py`, `.gitignore`):**
+  - Adicionada detecção estática `_lgbm_build_supports_cuda()` + cache `_COMPUTE_DEVICE_CACHE` em `resolve_compute_device`, eliminando mensagens `[LightGBM] [Fatal] CUDA Tree Learner was not enabled` no stderr em builds CPU.
+  - Deduplicado o log `GP bloqueado por exaustão de clímax` por `(symbol, bar_id, direction)` com poda automática de memória (`> 500` chaves), preservando bloqueio e registro no `signal_funnel` em todos os ciclos.
+  - Adicionado `models/archive/*.joblib` ao `.gitignore` para evitar `git status` sujo a cada rotação diária de modelos (preservando archives já versionados).
+  - Suíte independente adicionada: `tests/test_patch_s6_p1_p2_hardening.py` (`11` testes comportamentais).
 
 ### Verified
-- Revisão cruzada imparcial (`pro`, janela limpa): **`VERDICT: APPROVE`** (`0×P0/P1/P2`). Suíte não-UI: **`1040 passed, 1 skipped, 6 xfailed`** (`tests/test_patch_s7_promotions.py`: `14 passed`); E2E smoke RO em `datasets/market_cache.db`: **`E2E_SMOKE_OK`**.
+- Revisão cruzada imparcial (`pro`, janela limpa): **`VERDICT: APPROVE`** (`0×P0/P1/P2`). Suíte não-UI: **`1040 passed, 1 skipped, 6 xfailed`** (`tests/test_patch_s7_promotions.py`: `14 passed`); complemento P1/P2 validado com **`56 passed`** nos módulos afetados (`tests/test_patch_s6_p1_p2_hardening.py`: `11 passed`) e **`1051 passed`** na suíte completa não-UI/não-Playwright; E2E smoke RO em `datasets/market_cache.db`: **`E2E_SMOKE_OK`**.
 
 ---
 

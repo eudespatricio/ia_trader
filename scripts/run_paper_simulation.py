@@ -382,6 +382,9 @@ class PaperTradingDaemon:
         )
         self._last_ml_retrain_check_s: float = self._load_last_ml_retrain_check_s()
         self._last_training_majors_refresh_s: float = 0.0
+        self._ml_retrain_task: Optional[asyncio.Task] = None
+        self._shutdown_requested: bool = False
+        self._gp_climax_logged_keys: Set[Tuple[str, int, str]] = set()
         self.enable_live_context_enrichment: bool = not is_fake_loader
         micro_db = getattr(self.tape_agent, "db_path", MICROSTRUCTURE_DB)
         self.context_enricher = LiveContextEnricher(cache_db_path=self.engine.db_path, micro_db_path=micro_db)
@@ -1424,7 +1427,16 @@ class PaperTradingDaemon:
                 # Trava 2: Filtro de Exaustão de Clímax (Dump/Pump Extremo)
                 is_climax, climax_why = self._gp_check_climax_exhaustion(df_feat, direction, atr)
                 if is_climax:
-                    logger.info(f"[{sym}] GP bloqueado por exaustão de clímax ({direction}): {climax_why}.")
+                    climax_bar_id = int(ts // GP_BAR_MS)
+                    climax_key = (sym, climax_bar_id, str(direction))
+                    if climax_key not in self._gp_climax_logged_keys:
+                        if len(self._gp_climax_logged_keys) > 500:
+                            min_keep_bar = climax_bar_id - 12
+                            self._gp_climax_logged_keys = {
+                                k for k in self._gp_climax_logged_keys if k[1] >= min_keep_bar
+                            }
+                        self._gp_climax_logged_keys.add(climax_key)
+                        logger.info(f"[{sym}] GP bloqueado por exaustão de clímax ({direction}): {climax_why}.")
                     self._fr(GPN, sym, ts, "climax_exhaustion")
                     continue
 
@@ -2092,6 +2104,9 @@ class PaperTradingDaemon:
         )
         reports: Dict[str, Dict[str, Any]] = {}
         for mt in ("lgbm", "rf"):
+            if getattr(self, "_shutdown_requested", False):
+                logger.info(f"[ML EVOLUTION 24H:{mt}] Retreinamento interrompido antes do modelo {mt} por shutdown.")
+                break
             try:
                 rep = mgr.run_retraining_cycle(model_type=mt, calibration_method="platt")
                 reports[mt] = rep
@@ -2102,9 +2117,32 @@ class PaperTradingDaemon:
                 reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
         return reports
 
+    def request_shutdown(self) -> None:
+        """Sinaliza encerramento imediato (SIGINT/SIGTERM) e cancela retreino em background."""
+        self._shutdown_requested = True
+        self.is_running = False
+        retrain_task = getattr(self, "_ml_retrain_task", None)
+        if retrain_task is not None and not retrain_task.done():
+            retrain_task.cancel()
+
+    async def _run_daily_ml_retrain_background(self) -> None:
+        """Executa refresh 1h 8M + retreino diário em background sem bloquear o loop principal."""
+        try:
+            await self._refresh_training_majors_1h()
+            if getattr(self, "_shutdown_requested", False):
+                logger.info("[ML EVOLUTION 24H] Shutdown solicitado após refresh 1h; pulando retreino CPU.")
+                return
+            await asyncio.to_thread(self._run_daily_ml_retrain_models)
+        except asyncio.CancelledError:
+            logger.info("[ML EVOLUTION 24H] Tarefa de retreinamento em background cancelada no shutdown.")
+            raise
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Aviso no check diário de ML: {e}")
+
     async def run_loop(self, max_cycles: int = 0) -> None:
         """Loop principal do daemon em tempo real."""
         self.is_running = True
+        self._shutdown_requested = False
         logger.info("================================================================================")
         logger.info("🚀 MOTOR DE PAPER TRADING INICIADO EM MODO DEMO / SIMULAÇÃO CONTÍNUA")
         logger.info(f"   Saldo Inicial: ${self.engine.balance:,.2f} USD | Modo: 100% Simulação (Zero Risco)")
@@ -2119,6 +2157,7 @@ class PaperTradingDaemon:
             and type(self.loader).__name__ != "FakeLoader"
         )
         rt_task: Optional[asyncio.Task] = None
+        loop_cancelled = False
         loop_start_mono = time.monotonic()
 
         cycle = 0
@@ -2188,16 +2227,17 @@ class PaperTradingDaemon:
                         self._last_ml_retrain_check_s = float(init_ts)
                         self._save_last_ml_retrain_check_s(self._last_ml_retrain_check_s)
                     elif (now_s - last_retrain) >= 86400.0 and (time.monotonic() - loop_start_mono) >= 60.0:
-                        self._last_ml_retrain_check_s = now_s
-                        self._save_last_ml_retrain_check_s(now_s)
-                        try:
-                            await self._refresh_training_majors_1h()
-                            await asyncio.to_thread(self._run_daily_ml_retrain_models)
-                        except Exception as e:  # noqa: BLE001
-                            logger.warning(f"Aviso no check diário de ML: {e}")
+                        retrain_task = getattr(self, "_ml_retrain_task", None)
+                        if retrain_task is None or retrain_task.done():
+                            self._last_ml_retrain_check_s = now_s
+                            self._save_last_ml_retrain_check_s(now_s)
+                            self._ml_retrain_task = asyncio.create_task(
+                                self._run_daily_ml_retrain_background()
+                            )
 
                 await asyncio.sleep(self.poll_interval)
         except asyncio.CancelledError:
+            loop_cancelled = True
             logger.info("Daemon de Paper Trading recebendo sinal de interrupção...")
         finally:
             self.is_running = False
@@ -2206,11 +2246,27 @@ class PaperTradingDaemon:
                 await asyncio.gather(rt_task, return_exceptions=True)
             await asyncio.to_thread(self.rt_tracker.stop)
             try:
-                self.engine.funnel_flush()  # funil de sinais: grava o buffer pendente no shutdown
+                self.engine.funnel_flush()  # funil de sinais: grava o buffer pendente antes de qualquer espera de retreino
             except Exception as e:  # noqa: BLE001
                 logger.warning(f"signal_funnel: falha no flush final: {e}")
-            await self.loader.close()
             await self.scanner.close()
+            retrain_task = getattr(self, "_ml_retrain_task", None)
+            if retrain_task is not None:
+                force_cancel = bool(loop_cancelled or getattr(self, "_shutdown_requested", False))
+                if force_cancel:
+                    if not retrain_task.done():
+                        retrain_task.cancel()
+                    try:
+                        await asyncio.wait_for(
+                            asyncio.gather(retrain_task, return_exceptions=True),
+                            timeout=1.5,
+                        )
+                    except asyncio.TimeoutError:
+                        logger.warning("[ML EVOLUTION 24H] Timeout (1.5s) aguardando cancelamento do retreino no shutdown.")
+                else:
+                    await asyncio.gather(retrain_task, return_exceptions=True)
+                self._ml_retrain_task = None
+            await self.loader.close()
             logger.info("Daemon de Paper Trading encerrado graciosamente.")
 
 
@@ -2224,7 +2280,7 @@ async def main():
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         try:
-            loop.add_signal_handler(sig, lambda: setattr(daemon, "is_running", False))
+            loop.add_signal_handler(sig, daemon.request_shutdown)
         except NotImplementedError:
             pass
 

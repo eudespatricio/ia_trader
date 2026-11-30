@@ -77,12 +77,50 @@ def _atomic_joblib_dump(payload: Any, filepath: str, compress: int = 3) -> None:
 # 1. HARDWARE & DEVICE RESOLUTION
 # =====================================================================
 
+_LGBM_CUDA_BUILD_SUPPORTED: Optional[bool] = None
+_COMPUTE_DEVICE_CACHE: Dict[str, Tuple[str, Dict[str, Any]]] = {}
+
+
+def _lgbm_build_supports_cuda() -> bool:
+    """Inspeciona o binário lib_lightgbm uma única vez para evitar `[LightGBM] [Fatal]` no stderr."""
+    global _LGBM_CUDA_BUILD_SUPPORTED
+    if _LGBM_CUDA_BUILD_SUPPORTED is not None:
+        return _LGBM_CUDA_BUILD_SUPPORTED
+    if not HAS_LIGHTGBM:
+        _LGBM_CUDA_BUILD_SUPPORTED = False
+        return False
+    try:
+        pkg_dir = os.path.dirname(lgb.__file__)
+        lib_dir = os.path.join(pkg_dir, "lib")
+        search_roots = [lib_dir, pkg_dir]
+        for root in search_roots:
+            if not os.path.isdir(root):
+                continue
+            for fn in os.listdir(root):
+                if "lightgbm" in fn.lower() and (".so" in fn.lower() or fn.lower().endswith((".dll", ".dylib"))):
+                    so_path = os.path.join(root, fn)
+                    if os.path.isfile(so_path):
+                        with open(so_path, "rb") as fh:
+                            blob = fh.read()
+                        if b"CUDA Tree Learner was not enabled" in blob and b"CUDATreeLearner" not in blob:
+                            _LGBM_CUDA_BUILD_SUPPORTED = False
+                            return False
+                        _LGBM_CUDA_BUILD_SUPPORTED = True
+                        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.debug(f"Falha ao inspecionar suporte CUDA no binário LightGBM: {exc}")
+    # Se não foi possível determinar estaticamente, permite probe em runtime
+    _LGBM_CUDA_BUILD_SUPPORTED = True
+    return True
+
+
 def resolve_compute_device(requested_device: str = "auto", n_jobs: int = 12) -> Tuple[str, Dict[str, Any]]:
     """
     Detecta dinamicamente a disponibilidade de aceleração por hardware (GPU/CUDA).
     Se o build do LightGBM ou drivers não suportarem CUDA/OpenCL, aplica fallback
     automático para CPU multinúcleo (i7-11800H, n_jobs≈12).
     """
+    req_norm = (requested_device or "auto").lower()
     device_info = {
         "device": "cpu",
         "n_jobs": n_jobs,
@@ -90,13 +128,23 @@ def resolve_compute_device(requested_device: str = "auto", n_jobs: int = 12) -> 
         "detail": "CPU (i7-11800H / Multi-thread)"
     }
 
-    if not HAS_LIGHTGBM or requested_device.lower() == "cpu":
+    if not HAS_LIGHTGBM or req_norm == "cpu":
         logger.info(f"Dispositivo selecionado para treinamento: CPU (n_jobs={n_jobs}).")
         return "cpu", device_info
 
+    cached = _COMPUTE_DEVICE_CACHE.get(req_norm)
+    if cached is not None:
+        cached_dev, cached_info = cached
+        out_info = dict(cached_info)
+        out_info["n_jobs"] = n_jobs
+        return cached_dev, out_info
+
     # Teste em runtime para verificar suporte a CUDA ou GPU no LightGBM
     for candidate in ["cuda", "gpu"]:
-        if requested_device.lower() in ["auto", candidate]:
+        if req_norm in ["auto", candidate]:
+            if candidate == "cuda" and not _lgbm_build_supports_cuda():
+                logger.debug("LightGBM compilado sem suporte CUDA (-DUSE_CUDA=1); pulando probe CUDA.")
+                continue
             try:
                 test_clf = lgb.LGBMClassifier(
                     device=candidate,
@@ -112,11 +160,13 @@ def resolve_compute_device(requested_device: str = "auto", n_jobs: int = 12) -> 
                 device_info["gpu_supported"] = True
                 device_info["detail"] = f"Aceleração {candidate.upper()} ativa"
                 logger.info(f"Dispositivo selecionado para treinamento: {candidate.upper()} com sucesso.")
+                _COMPUTE_DEVICE_CACHE[req_norm] = (candidate, dict(device_info))
                 return candidate, device_info
             except Exception as exc:
                 logger.debug(f"LightGBM com device='{candidate}' indisponível: {exc}")
 
     logger.info(f"Fallback automático para CPU multinúcleo (n_jobs={n_jobs}).")
+    _COMPUTE_DEVICE_CACHE[req_norm] = ("cpu", dict(device_info))
     return "cpu", device_info
 
 
@@ -860,18 +910,23 @@ class ModelTrainer:
         timestamps: Optional[Any] = None,
         embargo_ms: Optional[Union[int, float]] = None,
         extra_metadata: Optional[Dict[str, Any]] = None,
+        precomputed_eval_metrics: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Treina o estimador com todo o conjunto histórico disponível,
-        avalia walk-forward para documentação e persiste o artefato com joblib.
+        avalia walk-forward para documentação (ou reutiliza `precomputed_eval_metrics`
+        para evitar validação duplicada) e persiste o artefato com joblib.
         """
-        # 1. Avaliação out-of-sample formal
-        eval_metrics = self.train_walk_forward(
-            X,
-            y,
-            timestamps=timestamps,
-            embargo_ms=embargo_ms,
-        )
+        # 1. Avaliação out-of-sample formal (reutiliza resultado pré-computado quando fornecido)
+        if isinstance(precomputed_eval_metrics, dict) and precomputed_eval_metrics:
+            eval_metrics = dict(precomputed_eval_metrics)
+        else:
+            eval_metrics = self.train_walk_forward(
+                X,
+                y,
+                timestamps=timestamps,
+                embargo_ms=embargo_ms,
+            )
 
         # 2. Treino final na base completa (ou split cronológico 80/20 com embargo quando calibrado)
         ts_arr = np.asarray(timestamps) if timestamps is not None else None

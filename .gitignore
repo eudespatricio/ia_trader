@@ -39,3 +39,6 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 logs/
+
+# Rotação automática de arquivos de modelos ML (preserva archives já versionados)
+models/archive/*.joblib

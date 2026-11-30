@@ -35,6 +35,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from db_conn import connect as _db_connect
 
+# Teto por símbolo no retreino 1h (8 majors têm ~53k-61k candles/ativo; 50k truncava 289k->239k OOS)
+DEFAULT_ML_1H_MAX_CANDLES: int = 100000
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
@@ -732,13 +735,13 @@ class LearningTracker:
         self,
         symbol: str = "BTCUSDT",
         timeframe: str = "1h",
-        max_candles: int = 50000,
+        max_candles: int = DEFAULT_ML_1H_MAX_CANDLES,
         model_type: str = "lgbm",
         **kwargs,
     ) -> Dict[str, Any]:
         """
         Executa ciclo diário de retreinamento e verificação Champion-Challenger para o modelo especificado
-        usando dados novos acumulados no SQLite (BTCUSDT 1h, max_candles=50000).
+        usando dados novos acumulados no SQLite (8 majors 1h, max_candles=DEFAULT_ML_1H_MAX_CANDLES).
         """
         mem = ModelEvolutionManager(db_path=self.db_path)
         return mem.run_retraining_cycle(
@@ -753,7 +756,7 @@ class LearningTracker:
 def retrain_daily_models(
     symbol: str = "BTCUSDT",
     timeframe: str = "1h",
-    max_candles: int = 50000,
+    max_candles: int = DEFAULT_ML_1H_MAX_CANDLES,
     model_type: str = "lgbm",
     db_path: str = "datasets/market_cache.db",
     **kwargs,
@@ -944,7 +947,7 @@ class ModelEvolutionManager:
         self,
         symbol: str = "BTCUSDT",
         timeframe: str = "1h",
-        max_candles: int = 50000,
+        max_candles: int = DEFAULT_ML_1H_MAX_CANDLES,
         model_type: str = "lgbm",
         horizon: int = 5,
         multiple_tp: float = 1.2,
@@ -1129,6 +1132,7 @@ class ModelEvolutionManager:
                     "symbols_used": list(symbols_used),
                     "calibration_method": cal_method_norm,
                 },
+                precomputed_eval_metrics=wf_res,
             )
             try:
                 from agents.technical_agent import TechnicalAgent
