@@ -425,8 +425,10 @@ class PaperTradingDaemon:
         self._scalp_rejected_bars: Dict[Tuple[str, int], Tuple[int, str]] = {}
         self._synced_4h_bars: Set[Tuple[str, int]] = set()
         self._gp_evaluated_bars: Set[Tuple[str, int]] = set()
+        self._gp_terminal_bars: Set[Tuple[str, int]] = set()
         self._scalp_evaluated_bars: Set[Tuple[str, int]] = set()
         self._swing_4h_evaluated_bars: Set[Tuple[str, int]] = set()
+        self._last_btc_regime: Optional[str] = None
         self._recent_gp_symbols: List[str] = []
         self._candle_sync_task: Optional[asyncio.Task] = None
         self.allow_gp_unavailable_fallback: bool = (
@@ -833,12 +835,15 @@ class PaperTradingDaemon:
             if cvd_60m.get("fresh"):
                 cvd_usd = float(cvd_60m.get("cvd_usd") or 0.0)
         try:
-            self._btc_regime_classifier.classify_from_df(
+            cls_res = self._btc_regime_classifier.classify_from_df(
                 h1_df,
                 symbol="BTCUSDT",
                 df_15m=m15_df,
                 btc_cvd_60m_usd=cvd_usd,
             )
+            reg_val = getattr(cls_res, "regime", None)
+            if isinstance(reg_val, str) and reg_val.strip():
+                self._last_btc_regime = reg_val.strip()
         except Exception as exc:  # noqa: BLE001
             logger.debug(f"Aviso ao persistir regime BTCUSDT: {exc}")
 
@@ -981,20 +986,48 @@ class PaperTradingDaemon:
         self.flow_early_cut_mgr.micro_db_path = micro_db
 
         with self.engine._lock:
-            open_positions = [
-                p for p in self.engine.positions.values()
+            # Snapshot scalar fields inside the engine lock so worker-thread evaluation
+            # never reads mutated PaperPosition attributes concurrently outside the lock.
+            pos_snapshots = [
+                {
+                    "position_id": str(p.position_id),
+                    "symbol": str(p.symbol).upper(),
+                    "side": str(p.side),
+                    "entry_price": float(p.entry_price),
+                    "current_price": float(p.current_price or 0.0),
+                    "stop_loss": float(p.stop_loss),
+                    "entry_atr": float(p.entry_atr or 0.0),
+                    "tp1_hit": bool(p.tp1_hit),
+                    "highest_price": float(p.highest_price or 0.0),
+                    "lowest_price": float(p.lowest_price or 0.0),
+                    "entry_timestamp": int(p.entry_timestamp),
+                    "strategy_type": str(getattr(p, "strategy_type", "") or ""),
+                }
+                for p in self.engine.positions.values()
                 if p.status == "OPEN" and p.side in ("LONG", "SHORT")
             ]
-        self.flow_early_cut_mgr.prune_closed([p.position_id for p in open_positions])
-        if not open_positions:
+        self.flow_early_cut_mgr.prune_closed([s["position_id"] for s in pos_snapshots])
+        if not pos_snapshots:
             return []
 
         micro_reader = MicrostructureReader(micro_db)
         closed_trades: List[Any] = []
         price_map = {str(k).upper(): float(v) for k, v in (prices or {}).items() if v is not None}
 
-        for pos in open_positions:
-            sym = pos.symbol.upper()
+        for snap in pos_snapshots:
+            pos_id = snap["position_id"]
+            sym = snap["symbol"]
+            side = snap["side"]
+            entry_price = snap["entry_price"]
+            cur_price = snap["current_price"]
+            stop_loss = snap["stop_loss"]
+            entry_atr = snap["entry_atr"]
+            tp1_hit = snap["tp1_hit"]
+            highest_price = snap["highest_price"]
+            lowest_price = snap["lowest_price"]
+            entry_timestamp = snap["entry_timestamp"]
+            strategy_type = snap["strategy_type"]
+
             px: Optional[float] = price_map.get(sym)
             if px is None or not math.isfinite(px) or px <= 0.0:
                 px = self.rt_tracker.peek(sym, max_age_s=60.0)
@@ -1008,58 +1041,58 @@ class PaperTradingDaemon:
                     except (TypeError, ValueError):
                         px = None
             if px is None or not math.isfinite(px) or px <= 0.0:
-                if pos.current_price and math.isfinite(pos.current_price) and pos.current_price > 0.0:
-                    px = float(pos.current_price)
+                if cur_price and math.isfinite(cur_price) and cur_price > 0.0:
+                    px = cur_price
                 else:
                     continue
 
-            initial_sl = float(pos.stop_loss)
+            initial_sl = stop_loss
             if (
-                pos.entry_price > 0.0
-                and pos.entry_atr > 0.0
-                and (pos.tp1_hit or abs(initial_sl - pos.entry_price) / pos.entry_price < 0.002)
+                entry_price > 0.0
+                and entry_atr > 0.0
+                and (tp1_hit or abs(initial_sl - entry_price) / entry_price < 0.002)
             ):
-                prof = STRATEGY_PROFILES.get(pos.strategy_type)
+                prof = STRATEGY_PROFILES.get(strategy_type)
                 sl_mult = float(prof.sl_atr_mult) if prof is not None else 1.5
                 initial_sl = (
-                    pos.entry_price - sl_mult * pos.entry_atr
-                    if pos.side == "LONG"
-                    else pos.entry_price + sl_mult * pos.entry_atr
+                    entry_price - sl_mult * entry_atr
+                    if side == "LONG"
+                    else entry_price + sl_mult * entry_atr
                 )
 
-            risk_dist = abs(pos.entry_price - initial_sl)
+            risk_dist = abs(entry_price - initial_sl)
             mfe_r = 0.0
             if risk_dist > 0.0:
-                if pos.side == "LONG":
-                    best_px = max(float(pos.highest_price or pos.entry_price), px, float(pos.entry_price))
-                    mfe_r = (best_px - pos.entry_price) / risk_dist
+                if side == "LONG":
+                    best_px = max(highest_price or entry_price, px, entry_price)
+                    mfe_r = (best_px - entry_price) / risk_dist
                 else:
-                    low_ref = float(pos.lowest_price) if (pos.lowest_price and pos.lowest_price > 0.0) else float(pos.entry_price)
-                    best_px = min(low_ref, px, float(pos.entry_price))
-                    mfe_r = (pos.entry_price - best_px) / risk_dist
+                    low_ref = lowest_price if (lowest_price and lowest_price > 0.0) else entry_price
+                    best_px = min(low_ref, px, entry_price)
+                    mfe_r = (entry_price - best_px) / risk_dist
 
             decision = self.flow_early_cut_mgr.evaluate_position(
-                position_id=pos.position_id,
+                position_id=pos_id,
                 symbol=sym,
-                side=pos.side,
-                entry_price=float(pos.entry_price),
+                side=side,
+                entry_price=entry_price,
                 initial_stop_loss=initial_sl,
                 current_price=float(px),
-                entry_ts_ms=int(pos.entry_timestamp),
+                entry_ts_ms=entry_timestamp,
                 now_ms=eff_now_ms,
-                tp1_hit=bool(pos.tp1_hit),
+                tp1_hit=tp1_hit,
                 mfe_r=mfe_r,
-                strategy_type=str(getattr(pos, "strategy_type", "") or ""),
+                strategy_type=strategy_type,
             )
             if decision.should_cut:
                 trade = self.engine.close_position(
-                    pos.position_id,
+                    pos_id,
                     float(px),
                     eff_now_ms,
                     reason=FLOW_INVERSION_REASON,
                 )
                 if trade is not None:
-                    self.flow_early_cut_mgr.clear_position(pos.position_id)
+                    self.flow_early_cut_mgr.clear_position(pos_id)
                     closed_trades.append(trade)
                     logger.info(
                         f"[ACTIVE_MGMT] [{sym}] {FLOW_INVERSION_REASON} @ ${trade.price:,.4f} | "
@@ -1557,6 +1590,26 @@ class PaperTradingDaemon:
             return dict(feats) if isinstance(feats, dict) else None
         return None
 
+    def _resolve_current_regime(self, explicit_regime: Optional[str] = None) -> str:
+        """Resolves current BTC market regime from explicit arg or MarketRegimeClassifier state."""
+        if explicit_regime is not None:
+            exp = str(explicit_regime).strip()
+            if exp and exp.upper() != "UNKNOWN":
+                return exp
+        clf = getattr(self, "_btc_regime_classifier", None)
+        candidates = (
+            getattr(clf, "last_regime", None),
+            getattr(getattr(clf, "_last_classification", None), "regime", None),
+            getattr(clf, "_last_persisted_regime", None),
+            getattr(self, "_last_btc_regime", None),
+        )
+        for cand in candidates:
+            if cand is not None:
+                val = str(cand).strip()
+                if val and val.upper() != "UNKNOWN":
+                    return val
+        return "UNKNOWN"
+
     def _record_counterfactual_reject(
         self,
         ts_ms: int,
@@ -1581,11 +1634,7 @@ class PaperTradingDaemon:
         side_up = str(side or "").strip().upper()
         if side_up not in ("BUY", "SELL", "LONG", "SHORT"):
             return None
-        eff_reg = str(
-            regime
-            or getattr(getattr(self, "_btc_regime_classifier", None), "last_regime", None)
-            or "UNKNOWN"
-        )
+        eff_reg = self._resolve_current_regime(regime)
         eff_sr = str(sub_rule or "").strip()
         if not eff_sr and agent_votes and hasattr(lt, "extract_structural_sub_rule"):
             try:
@@ -1931,12 +1980,14 @@ class PaperTradingDaemon:
                 continue
 
             expected_closed_bar_id = (nom // GP_BAR_MS) - 1
-            if (
-                self.stale_bar_max_age_ms > 0
-                and (sym, expected_closed_bar_id) in self._gp_evaluated_bars
-                and (now_ts - nom) > self.stale_bar_max_age_ms
-            ):
-                continue
+            if self.stale_bar_max_age_ms > 0:
+                if (sym, expected_closed_bar_id) in self._gp_terminal_bars:
+                    continue
+                if (
+                    (sym, expected_closed_bar_id) in self._gp_evaluated_bars
+                    and (now_ts - nom) > self.stale_bar_max_age_ms
+                ):
+                    continue
 
             bar_ref = nom
             try:
@@ -1964,6 +2015,9 @@ class PaperTradingDaemon:
                     if int(bar_id) >= expected_closed_bar_id and (sym, int(bar_id)) in self._gp_evaluated_bars:
                         continue
                     logger.debug(f"[{sym}] GP ignorado: vela 5m fechada há {bar_age_ms/1000:.1f}s (> {self.stale_bar_max_age_ms/1000}s, stale candle).")
+                    if int(bar_id) >= expected_closed_bar_id:
+                        self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                        self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "stale_candle")
                     continue
 
@@ -1971,17 +2025,20 @@ class PaperTradingDaemon:
                 # Limite de 1 entrada GP por vela de 5m (qualquer símbolo) e cooldown por símbolo
                 if self._gp_entered_bar(bar_id):
                     self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                    self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "bar_limit")
                     break
                 if self._gp_in_cooldown(sym, bar_id):
                     logger.debug(f"[{sym}] GP em cooldown ({GP_COOLDOWN_BARS} barras).")
                     self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                    self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "cooldown")
                     continue
 
                 trig = self.gp_momentum_trigger(df_feat)
                 if trig is None:
                     self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                    self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "no_trigger")
                     continue
                 direction, why = trig
@@ -2001,11 +2058,15 @@ class PaperTradingDaemon:
                         px_tg = float(latest["close"])
                         atr_tg = float(latest.get("atr_14", px_tg * 0.008))
                         sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, px_tg, atr_tg)
+                        tg_sub_rule = str(tg_why or "").split("(", 1)[0].strip()
                         self._record_counterfactual_reject(
                             ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_tg, "gp_timing_guard",
-                            sl_hyp=sl_h, tp_hyp=tp_h, micro_snapshot=tg_diag if isinstance(tg_diag, dict) else None,
+                            sl_hyp=sl_h, tp_hyp=tp_h,
+                            sub_rule=tg_sub_rule,
+                            micro_snapshot=tg_diag if isinstance(tg_diag, dict) else None,
                         )
                         self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                        self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                         logger.info(f"[{sym}] GP {direction} bloqueado por gp_timing_guard: {tg_why}.")
                         self._fr(GPN, sym, ts, "gp_timing_guard")
                         continue
@@ -2018,16 +2079,24 @@ class PaperTradingDaemon:
                             logger.info(f"[{sym}] GP BUY bloqueado por Macro BTC ({btc_dist:+.2%} < -1.5% SMA200).")
                             px_m = float(latest["close"])
                             sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, px_m, float(latest.get("atr_14", px_m * 0.008)))
-                            self._record_counterfactual_reject(ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_m, "gate_blocked", sl_hyp=sl_h, tp_hyp=tp_h)
+                            self._record_counterfactual_reject(
+                                ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_m, "gate_blocked",
+                                sl_hyp=sl_h, tp_hyp=tp_h, sub_rule="gp_btc_macro_bearish",
+                            )
                             self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                            self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                             self._fr(GPN, sym, ts, "gate_blocked")
                             continue
                         if direction == "SELL" and btc_dist > GP_BTC_MACRO_MAX_COUNTER_DIST:
                             logger.info(f"[{sym}] GP SELL bloqueado por Macro BTC ({btc_dist:+.2%} > +1.5% SMA200).")
                             px_m = float(latest["close"])
                             sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, px_m, float(latest.get("atr_14", px_m * 0.008)))
-                            self._record_counterfactual_reject(ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_m, "gate_blocked", sl_hyp=sl_h, tp_hyp=tp_h)
+                            self._record_counterfactual_reject(
+                                ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_m, "gate_blocked",
+                                sl_hyp=sl_h, tp_hyp=tp_h, sub_rule="gp_btc_macro_bullish",
+                            )
                             self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                            self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                             self._fr(GPN, sym, ts, "gate_blocked")
                             continue
 
@@ -2048,6 +2117,7 @@ class PaperTradingDaemon:
                         self._gp_climax_logged_keys.add(climax_key)
                         logger.info(f"[{sym}] GP bloqueado por exaustão de clímax ({direction}): {climax_why}.")
                     self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                    self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "climax_exhaustion")
                     continue
 
@@ -2057,6 +2127,7 @@ class PaperTradingDaemon:
                 cached_gp_reject = self._gp_committee_rejected_bars.get(gp_comm_key)
                 if cached_gp_reject is not None:
                     self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                    self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, cached_gp_reject)
                     continue
 
@@ -2081,6 +2152,7 @@ class PaperTradingDaemon:
                             }
                         self._gp_committee_rejected_bars[gp_comm_key] = comm_reason
                         self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                        self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, comm_reason)
                     continue
                 self._fi(GPN, sym, ts, "committee_agree")
@@ -2136,6 +2208,7 @@ class PaperTradingDaemon:
                     self._fr_open(GPN, sym, ts)
                 if pos:
                     self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                    self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._update_last_tick_bar_ts_on_open(sym, pos)
                     self._fi(GPN, sym, ts, "executed")
                     logger.info(

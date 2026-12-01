@@ -1115,5 +1115,10 @@ Ao avançar qualquer tarefa ou módulo, a entrada deve seguir o padrão:
     - *T6 (Microestrutura & Gestão Ativa):* `compute_cascaded_depth_notionals` e `compute_bps_band_imbalance_from_levels` ativos no coletor/`TapeReadingAgent`; `FlowThesisInversionManager` integrado com `enable_flow_early_cut=False` aguardando shadow 24h e correção do gap P2 de lock (`docs/gaps.md`).
   - **Governança & Verificação:** Marco `S7_PATCH` (`v1.0.19–v1.0.21`, `2026-11-30+`) registrado em `performance_tracker.py` (`PATCH_MILESTONES`); suíte completa validada (`1162 passed, 1 skipped, 0 failed` após ajuste do fixture de `test_reset_pilot.py`); serviços `microstructure_collector`, `flask_interface` e `run_paper_simulation` reiniciados via `SystemSupervisor` com validação em banco/logs ao vivo.
 
+- **Patch S7 (Evolutivo) `v1.0.22` — Hotfixes Pós-Shadow 2h (2026-12-01):**
+  - **Origem:** Validação ao vivo de 2h (`25` ciclos × `5m`, `13:49–15:49 BRT`) que aprovou T1–T6 em produção (`SCALP` `0%` stale em `48/48`, `counterfactual_ledger` `10/10 PARTIAL`, `gp_timing_guard` ativo em `PIEVERSEUSDT`) e expôs 3 gaps cirúrgicos em `scripts/run_paper_simulation.py`.
+  - **Correções:** `_gp_terminal_bars` eliminando re-fetches/logs 8x dentro da barra `5m` (preservando `_flow_gate` transitório) e marcando `stale_candle` em `bar_id >= expected_closed_bar_id`; `_resolve_current_regime()` lendo `_last_classification.regime`/`_last_persisted_regime` de `MarketRegimeClassifier` + `sub_rule` em `gp_timing_guard`/`gp_btc_macro`; snapshot escalar sob `self.engine._lock` em `check_flow_early_cuts` (`docs/gaps.md` P2 fechado).
+  - **Verificação:** 16 testes independentes novos (`tests/test_s7_shadow_fixes.py`), code review independente `APPROVED`, suíte completa verde e reinício limpo via `SystemSupervisor`.
+
 
 

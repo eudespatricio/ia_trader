@@ -4,6 +4,16 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.22] - 2026-12-01 - Patch S7 (Evolutivo): Hotfixes Pós-Shadow 2h (GP Dedup 5m, CF Regime/Sub-Rule & Lock Snapshot T6)
+
+### Fixed
+- **Dedup de Barra Terminal `5m` & `stale_candle` no `GOLDEN_POT` (`scripts/run_paper_simulation.py`):** Adicionado `self._gp_terminal_bars` para pular imediatamente re-fetches e re-avaliações repetidas dentro dos `120s` iniciais de uma mesma barra `5m` após desfechos determinísticos (`no_trigger`, `gp_timing_guard`, `gp_btc_macro`, `climax_exhaustion`, `cooldown`, `bar_limit`, `committee`, `executed`), preservando re-tentativas transitórias de `_flow_gate`. Em `stale_candle` para `bar_id >= expected_closed_bar_id`, marca a barra avaliada/terminal após o 1º registro (eliminando 11+ fetches redundantes por ciclo enquanto mantém recuperação imediata se o candle estiver genuinamente atrasado).
+- **`regime` e `sub_rule` no `counterfactual_ledger` (`scripts/run_paper_simulation.py`):** Adicionado `_resolve_current_regime()` lendo os atributos reais de `MarketRegimeClassifier` (`_last_classification.regime`, `_last_persisted_regime`, além de `last_regime` e `_last_btc_regime`), corrigindo o fallback silencioso para `"UNKNOWN"` em rejeições `GOLDEN_POT`; propagados `sub_rule` em `gp_timing_guard` (ex.: `btc_cvd_15m_bullish`) e `gp_btc_macro_bearish`/`gp_btc_macro_bullish`.
+- **Thread-Safety em `check_flow_early_cuts` (`scripts/run_paper_simulation.py`):** Captura de snapshot escalar imutável de todos os campos de `PaperPosition` dentro de `with self.engine._lock:` antes de avaliação em worker thread (`asyncio.to_thread`), fechando o gap P2 em `docs/gaps.md`.
+- **Suíte Independente (`tests/test_s7_shadow_fixes.py`):** 16 testes comportamentais isolados cobrindo dedup `5m`, `_flow_gate` transitório, `stale_candle` atual vs atrasado, resolução real de regime/sub_rule no `counterfactual_ledger` e mutação concorrente pós-lock em `check_flow_early_cuts`.
+
+---
+
 ## [1.0.21] - 2026-12-01 - Patch S7 (Evolutivo): Ondas T1–T6 (Blindagem Blue-Sky/Stale/4h/Microestrutura, Regime Rápido 15m, GP Timing Guards, ML v3 Two-Stage, Counterfactual Ledger & Book Desaturated)
 
 ### Added

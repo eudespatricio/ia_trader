@@ -170,8 +170,10 @@ Patch S6 Onda 4 (`v1.0.17`, `2026-11-27`) solidifica a persistência (`market_re
 
 ---
 
-## 4. Gaps P2/P3 Não-Bloqueantes (Waves T5 & T6)
+## 4. Gaps P2/P3 Não-Bloqueantes (Waves T5, T6 & Shadow Pós-S7)
 
-1. **`scripts/run_paper_simulation.py:983-1055` [P2 Open]:** `check_flow_early_cuts` copia referências a `PaperPosition` sob `self.engine._lock` e lê atributos mutáveis (`current_price`, `stop_loss`, `tp1_hit`) fora do lock quando chamado via `asyncio.to_thread`; no follow-up antes de habilitar `enable_flow_early_cut=True`, capturar snapshot escalar dentro de `with self.engine._lock:`.
-2. **`scripts/eval_t6_micro_active_mgmt.py:287,312-315` [P3 Open]:** Proteger `MAX(ts_ms) FROM book_features` caso `None` em DB vazio e descontar fração de taxa de entrada nas pernas `TP1`/`TP2` de Part B2.
-3. **Calibração & Shadow 24h (`T4` / `T6`):** Modelos Challenger `TwoStage_v3` permanecem retidos em `models/challengers/` aguardando histórico de microestrutura mais longo (`BSS=-0.0738 <= 0`); `enable_flow_early_cut` permanece `False` por padrão até 24h de shadow com `FlowEarlyCutConfig.conservative()`.
+1. **`scripts/run_paper_simulation.py` (`check_flow_early_cuts`) [RESOLVED — `v1.0.22`]:** Corrigido para capturar snapshot escalar imutável de todos os campos de `PaperPosition` dentro de `with self.engine._lock:` antes de executar avaliação em worker thread (`tests/test_s7_shadow_fixes.py`).
+2. **`scripts/run_paper_simulation.py` (`GOLDEN_POT` dedup `_gp_terminal_bars` + `counterfactual_ledger` `regime`/`sub_rule`) [RESOLVED — `v1.0.22`]:** Rejeições terminais de barra `5m` (`no_trigger`, `gp_timing_guard`, `climax_exhaustion`, `gp_btc_macro`, `stale_candle` em `bar_id >= expected_closed_bar_id`) agora marcam `_gp_terminal_bars` evitando re-fetches/logs repetidos 8x; `_resolve_current_regime()` corrigiu `regime="UNKNOWN"` lendo `_last_classification.regime`/`_last_persisted_regime` reais de `MarketRegimeClassifier` e populando `sub_rule`.
+3. **`scripts/eval_t6_micro_active_mgmt.py:287,312-315` [P3 Open]:** Proteger `MAX(ts_ms) FROM book_features` caso `None` em DB vazio e descontar fração de taxa de entrada nas pernas `TP1`/`TP2` de Part B2.
+4. **`scripts/microstructure_collector.py` (`binance_series` HTTP 400 em altcoins Bitget) [P3 Open]:** Cachear símbolos inexistentes na Binance (`1000PEPEUSDT`, `JCTUSDT`, `VANAUSDT`) no endpoint `takerlongshortRatio` ou rebaixar HTTP 400 de símbolo inexistente para `DEBUG`.
+5. **Calibração & Shadow 24h (`T4` / `T6`):** Modelos Challenger `TwoStage_v3` permanecem retidos em `models/challengers/` aguardando histórico de microestrutura mais longo (`BSS=-0.0738 <= 0`); `enable_flow_early_cut` permanece `False` por padrão até 24h de shadow com `FlowEarlyCutConfig.conservative()`.

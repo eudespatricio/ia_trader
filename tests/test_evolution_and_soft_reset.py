@@ -50,7 +50,7 @@ class TestPatchMilestones:
         assert by_id["S7_PATCH"]["start_date"] == "2026-11-30"
         assert by_id["S7_PATCH"]["end_date"] is None
         assert "1.0.19" in str(by_id["S7_PATCH"]["version"])
-        assert "1.0.21" in str(by_id["S7_PATCH"]["version"])
+        assert "1.0.22" in str(by_id["S7_PATCH"]["version"])
 
         for idx, m in enumerate(milestones):
             start = datetime.date.fromisoformat(m["start_date"])

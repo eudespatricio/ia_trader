@@ -630,7 +630,7 @@ class PerformanceTracker:
             "id": "S7_PATCH",
             "short": "Patch S7",
             "label": "Patch S7 (Evolutivo) — Árbitro, Pós-Mortem & Ondas T1–T6",
-            "version": "v1.0.19–v1.0.21",
+            "version": "v1.0.19–v1.0.22",
             "start_date": "2026-11-30",
             "end_date": None,
             "marker_date": "2026-11-30",
