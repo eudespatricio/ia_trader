@@ -4,6 +4,25 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.21] - 2026-12-01 - Patch S7 (Evolutivo): Ondas T1–T6 (Blindagem Blue-Sky/Stale/4h/Microestrutura, Regime Rápido 15m, GP Timing Guards, ML v3 Two-Stage, Counterfactual Ledger & Book Desaturated)
+
+### Added
+- **Wave T2c — Leitores Fail-Closed de Microestrutura (`data/microstructure_reader.py`, `funding_carry.py`):** `IndexPriceStaleGuard` (detecta congelamento de `derivs.index_price` com `>= 3` ticks e aciona fallback Binance / `NULL` fail-closed em `scripts/microstructure_collector.py`), `MicrostructureReader` com TTL estrito (`BOOK_MAX_AGE_S=120s`, `DERIVS_MAX_AGE_S=180s`), fixação de símbolos com posição `OPEN` em `active_symbols` (`get_open_position_symbols`, `resolve_active_symbols`, `sync_active_symbols_table`), `validate_live_carry_snapshot()` e flag `book_stale` no `flask_interface.py`.
+- **Wave T3b/T3c — Regime Rápido `15m` & Timing Guards de `GOLDEN_POT` (`agents/regime_classifier.py`, `agents/gp_timing_guard.py`, `agents/golden_pot_agent.py`):** `detect_fast_regime_transition()` (`15m` EMA/ADX + `BTC CVD 60m`) integrado ao `_update_btc_regime`, coerência de sinal VWAP no breakout GP (`GP_SWING_BREAKOUT_MAX_VWAP_DIST_PCT=10%`) e `evaluate_gp_timing_guards()` ativo em produção (`enforce_gp_timing_guards=True`) bloqueando entradas contra-squeeze/funding extremo e registrando motivo `gp_timing_guard` no `signal_funnel`.
+- **Wave T4 — Features ML v3, Arquitetura Two-Stage & Retreino `15m` (`data/ml_features_v3.py`, `ml_two_stage.py`, `scripts/train_15m_scalp_models.py`, `scripts/eval_t4_two_stage_ab.py`):** Feature set `v3` com microestrutura live + RS vs BTC, `TwoStageMetaModel` (direção + meta-labeling purgado), integração de `_run_daily_ml_retrain_15m()` no ciclo de 24h do daemon e geração de challengers slim em `models/challengers/` (retidos por gate rigoroso `BSS=-0.0738 <= 0`).
+- **Wave T5 — Counterfactual Ledger & Decomposição Causal (`counterfactual_ledger.py`, `learning_attribution.py`, `learning_tracker.py`):** Tabelas `counterfactual_ledger` (com registro em rejeições live e pontuação periódica `COUNTERFACTUAL_SCORE_INTERVAL_S=900s` zero-lookahead em `scripts/run_paper_simulation.py`) e `trade_causal_attribution`, além de `recalibrate_agent_weights_hierarchical()`, `evaluate_challenger_economic()` (ativo no `ModelEvolutionManager`) e `load_hard_negative_events()`.
+- **Wave T6 — Imbalance Desaturado por Bandas bps & Gestão Ativa (`data/book_imbalance.py`, `agents/active_position_manager.py`):** `compute_cascaded_depth_notionals()` e `compute_bps_band_imbalance_from_levels()` ativos no coletor e `TapeReadingAgent` (eliminando saturação `±1.00` em pares de tick largo); `FlowThesisInversionManager` integrado ao daemon com `enable_flow_early_cut=False` por padrão até fechamento de shadow 24h.
+- **Marco `S7_PATCH` na Evolução do Dashboard (`performance_tracker.py`) & Suítes TDD Independentes (`tests/test_wave_t1_t2_p0_hardening.py` .. `tests/test_wave_t6_micro_active_mgmt.py`):** `PATCH_MILESTONES` atualizado com `S6_PATCH` fechado em `2026-11-29` e `S7_PATCH` (`v1.0.19–v1.0.21`) a partir de `2026-11-30`; 52 testes comportamentais novos para T1–T6 e scripts de replay read-only `scripts/eval_t3..t6*.py`.
+
+### Fixed
+- **Wave T1 — Blue-Sky `NaN`-Tail Drop (`data/feature_engineering.py`):** `clean_features(drop_na=True)` isola `OPTIONAL_STRUCTURE_COLUMNS` (`nearest_bsl/ssl`, `dist_resistance/support_pct`) do `dropna()` global, removendo apenas o prefixo de warmup das colunas core e preservando 100% da vela live em rompimentos; adicionadas guardas para `stoch_k` e `bb_pband` planos.
+- **Wave T2a/T2b — Self-Heal `4h` & Eliminação de `stale_bar` Crônico (`data/data_loader.py`, `scripts/run_paper_simulation.py`):** `DataLoader.get_candles()` com busca incremental e self-heal `4h` a partir de `1h` (`sync_4h_from_1h` / `persist_resampled_4h`), sync assíncrono desacoplado de velas, limiares alinhados (`GP=120s`, `SCALP=180s`, `SWING_4H=900s`), deduplicação por barra avaliada e desativação de `allow_gp_unavailable_fallback` em produção.
+- **Wave T3a — Filtro S/R Direcional Live (`scripts/run_paper_simulation.py`):** `_directional_near_sr_blocked()` avalia contra o preço live (`RealtimePriceTracker.peek`) e libera rompimentos reais (`DIRECTIONAL_SR_BREAKOUT_CLEAR_PCT=0.15%`).
+- **Wave T4a — Higiene ML (`model_trainer.py`):** Exclusão de `DEAD_ML_FEATURES` (`ob_spread`, `ob_imbalance`, `macro_cpi`, `macro_fedfunds`, `macro_sp500`), regularização LGBM/RF/ET (`min_samples_leaf=50`, `subsample=0.7`, `colsample_bytree=0.6`) e remoção de arrays OOS brutos dos artefatos `.joblib` (`_slim_eval_metrics`).
+- **Fixture `circuit_breaker_state` (`tests/test_reset_pilot.py`):** Atualizado `INSERT` do fixture para 8 colunas (`loss_streak_baseline` introduzida em `v1.0.20`).
+
+---
+
 ## [1.0.20] - 2026-11-30 - Patch S7 (Evolutivo): Blindagem Pós-Mortem (Ridge Shrinkage/Floor, Bloqueio OnChain+Technical, Filtro S/R Direcional & Reset Limpo de Streak)
 
 ### Added

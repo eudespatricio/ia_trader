@@ -167,3 +167,11 @@ Patch S6 Onda 4 (`v1.0.17`, `2026-11-27`) solidifica a persistência (`market_re
    - Sanitização em `eval_and_train_ml_v2.py` unificada em `_sanitize_feature_frame()` usando explicitamente `_NEUTRAL_DEFAULTS` (ex.: `macro_vix_level = 18.0` em vez de `0.0`); manter conjuntos `lgbm+rf` homogêneos na promoção.
 2. **Wave P3 — Pivotar ML para Meta-Labeling Condicionado (López de Prado):**
    - Classificador direcional autônomo barra-a-barra em `1h`/`15m` mostrou ser insuficiente após custos (`E[R] <= 0.002` / `DSR=0.0`). A próxima pesquisa ML deve treinar **Meta-Labeling binário (`P[win | sinal]`)** exclusivamente sobre eventos já filtrados por `SCALP Squeeze Keltner` ou pelo Comitê Multi-Agente, em vez de prever todas as barras do mercado.
+
+---
+
+## 4. Gaps P2/P3 Não-Bloqueantes (Waves T5 & T6)
+
+1. **`scripts/run_paper_simulation.py:983-1055` [P2 Open]:** `check_flow_early_cuts` copia referências a `PaperPosition` sob `self.engine._lock` e lê atributos mutáveis (`current_price`, `stop_loss`, `tp1_hit`) fora do lock quando chamado via `asyncio.to_thread`; no follow-up antes de habilitar `enable_flow_early_cut=True`, capturar snapshot escalar dentro de `with self.engine._lock:`.
+2. **`scripts/eval_t6_micro_active_mgmt.py:287,312-315` [P3 Open]:** Proteger `MAX(ts_ms) FROM book_features` caso `None` em DB vazio e descontar fração de taxa de entrada nas pernas `TP1`/`TP2` de Part B2.
+3. **Calibração & Shadow 24h (`T4` / `T6`):** Modelos Challenger `TwoStage_v3` permanecem retidos em `models/challengers/` aguardando histórico de microestrutura mais longo (`BSS=-0.0738 <= 0`); `enable_flow_early_cut` permanece `False` por padrão até 24h de shadow com `FlowEarlyCutConfig.conservative()`.

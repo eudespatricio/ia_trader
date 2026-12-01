@@ -55,7 +55,11 @@ def env(tmp_path, monkeypatch):
                     "VALUES (?,1,1,1,1,1,1,1,1,1,1)", (i,))
         con.execute("INSERT INTO market_regime VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     (i, "BULL_TREND", "BULLISH", 0.5, "a", "r", 1, 1, 1, 1, 50))
-    con.execute("INSERT INTO circuit_breaker_state VALUES (1,'COOLDOWN',0,'perdas',9999999999999,1,1)")
+    con.execute(
+        "INSERT INTO circuit_breaker_state "
+        "(id, state, is_trading_allowed, reason, cooldown_until, is_rollback_active, updated_at, loss_streak_baseline) "
+        "VALUES (1,'COOLDOWN',0,'perdas',9999999999999,1,1,0)"
+    )
     con.execute("INSERT INTO agent_learning_memory (decision_id,timestamp,symbol,regime,consensus_direction,"
                 "consensus_confidence,agent_signals_json,position_id) VALUES ('d1',1,'BTC','BULL','LONG',0.5,'{}','p0')")
     con.execute("INSERT INTO signal_funnel VALUES (3600000, 'SCALP', 'evaluated', 9)")

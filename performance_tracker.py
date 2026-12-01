@@ -619,12 +619,22 @@ class PerformanceTracker:
         {
             "id": "S6_PATCH",
             "short": "Patch S6",
-            "label": "Patch S6 — Ondas 1–4 & Promoções OOS (rodando na S7)",
+            "label": "Patch S6 — Ondas 1–4 & Promoções OOS",
             "version": "v1.0.12–v1.0.18",
             "start_date": "2026-11-23",
-            "end_date": None,
+            "end_date": "2026-11-29",
             "marker_date": "2026-11-23",
             "summary": "Ondas 1–4 (TradFi GP, Tape REST, Árbitro Gemini) + Promoções OOS (Scalp 6M, ML 1h Platt 8M, Meta 4H ativo, GP G4 trail 1.2x).",
+        },
+        {
+            "id": "S7_PATCH",
+            "short": "Patch S7",
+            "label": "Patch S7 (Evolutivo) — Árbitro, Pós-Mortem & Ondas T1–T6",
+            "version": "v1.0.19–v1.0.21",
+            "start_date": "2026-11-30",
+            "end_date": None,
+            "marker_date": "2026-11-30",
+            "summary": "Cascata Gemini qualidade-primeiro, blindagem pós-mortem (Ridge floor, S/R live), correções P0 (Blue-Sky NaN, 4h self-heal, stale_bar, TTL/index micro), regime rápido 15m, GP timing guards, ML v3/Two-Stage (challenger) e counterfactual ledger.",
         },
     ]
 

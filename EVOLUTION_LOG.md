@@ -1104,4 +1104,16 @@ Ao avançar qualquer tarefa ou módulo, a entrada deve seguir o padrão:
     - *3. Filtro `NO_NEAR_SR` (`dist_support/resistance >= 0.35%–0.50%`):* maior ganho estrutural (`PF 0.80 -> 0.85`, `MaxDD -16pp` em 2025 e 2026; teria bloqueado SOL hoje com `0.27%`).
     - *4. Opcional `SentimentAgent != opposing`:* veto defensivo apenas quando o sentimento contradiz explicitamente a direção (evitou `2/2` losses live `-$210.38` e elevou o stack de `PF 0.85 -> 0.86`, `Sh -2.12 -> -1.91` sem cortar frequência).
 
+- **Patch S7 (Evolutivo) `v1.0.21` — Implementação e Entrada Online das Ondas `T1–T6` (2026-12-01):**
+  - **Origem:** Diagnóstico ao vivo do exercício *Frontier Shadow* (108 ciclos de 5m, 22:32–07:56 BRT) que identificou paralisia total do piloto online (`0` trades) por `NaN`-tail drop em rompimentos, `97,6%` de `reject:stale_bar` em `SCALP`, tabela `candles(4h)` congelada desde `11-13`, freeze de `23m` em `derivs.index_price`, S/R estático bloqueando `121x` após rompimento e saturação `±1.00` de `book_imb`.
+  - **Entregas Ativas em Produção (`v1.0.21`):**
+    - *T1 (Blue-Sky `NaN`-Tail):* `OPTIONAL_STRUCTURE_COLUMNS` isoladas do `dropna()` em `data/feature_engineering.py` preservando a vela live em novos topos/fundos.
+    - *T2 (`4h` / `stale_bar` / Microestrutura):* self-heal `4h` via `1h` + fetch incremental em `data/data_loader.py`, sync desacoplado e `GP=120s/SCALP=180s/SWING_4H=900s` em `scripts/run_paper_simulation.py`, `IndexPriceStaleGuard` + pin de posições abertas + `sync_active_symbols_table` em `scripts/microstructure_collector.py`, TTL `120s` de book (`allow_gp_unavailable_fallback=False`) e validação fail-closed em `funding_carry.py`.
+    - *T3 (S/R Live / Regime Rápido / GP Guards):* `_directional_near_sr_blocked` com preço live e liberação em rompimento (`+0.15%`), `detect_fast_regime_transition` `15m` em `agents/regime_classifier.py`, coerência VWAP em `agents/golden_pot_agent.py` e `evaluate_gp_timing_guards` ativo (`enforce_gp_timing_guards=True`).
+    - *T4 (ML v3 / Two-Stage / Retreino `15m`):* `DEAD_ML_FEATURES` removidas, regularização + `.joblib` slim em `model_trainer.py`, retreino diário `15m` acoplado ao daemon (`_run_daily_ml_retrain_15m`), e challengers `TwoStage_v3` retidos em `models/challengers/` por gate econômico/Brier (`BSS=-0.0738 <= 0`).
+    - *T5 (Learning Chain):* `counterfactual_ledger` gravando rejeições live e pontuando a cada `15m` zero-lookahead, `evaluate_challenger_economic` ativo no `ModelEvolutionManager`, além de `trade_causal_attribution` e `recalibrate_agent_weights_hierarchical` validados em replay (`scripts/eval_t5_learning_replay.py`).
+    - *T6 (Microestrutura & Gestão Ativa):* `compute_cascaded_depth_notionals` e `compute_bps_band_imbalance_from_levels` ativos no coletor/`TapeReadingAgent`; `FlowThesisInversionManager` integrado com `enable_flow_early_cut=False` aguardando shadow 24h e correção do gap P2 de lock (`docs/gaps.md`).
+  - **Governança & Verificação:** Marco `S7_PATCH` (`v1.0.19–v1.0.21`, `2026-11-30+`) registrado em `performance_tracker.py` (`PATCH_MILESTONES`); suíte completa validada (`1162 passed, 1 skipped, 0 failed` após ajuste do fixture de `test_reset_pilot.py`); serviços `microstructure_collector`, `flask_interface` e `run_paper_simulation` reiniciados via `SystemSupervisor` com validação em banco/logs ao vivo.
+
+
 
