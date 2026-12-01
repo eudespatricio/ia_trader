@@ -34,6 +34,14 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from db_conn import connect as _db_connect
+from counterfactual_ledger import CounterfactualLedger
+from learning_attribution import (
+    DEFAULT_DECAY_LAMBDA,
+    HierarchicalBetaShrinkage,
+    TradeAttribution,
+    decompose_trade_attribution,
+    evaluate_economic_promotion_gate,
+)
 
 # Teto por símbolo no retreino 1h (8 majors têm ~53k-61k candles/ativo; 50k truncava 289k->239k OOS)
 DEFAULT_ML_1H_MAX_CANDLES: int = 100000
@@ -168,7 +176,7 @@ class LearningTracker:
     def _ensure_tables(self):
         """Cria tabelas de memória episódica e calibração de pesos."""
         try:
-            with self._get_connection() as conn:
+            with closing(self._get_connection()) as conn:
                 # 1. Memória de decisões
                 conn.execute("""
                     CREATE TABLE IF NOT EXISTS agent_learning_memory (
@@ -224,7 +232,31 @@ class LearningTracker:
                         updated_at INTEGER NOT NULL
                     )
                 """)
+                # 5. Atribuição causal 4-eixos pós-trade / shadow (Wave T5)
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS trade_causal_attribution (
+                        trade_id TEXT PRIMARY KEY,
+                        source TEXT NOT NULL,
+                        timestamp INTEGER NOT NULL,
+                        symbol TEXT NOT NULL,
+                        strategy TEXT NOT NULL,
+                        side TEXT NOT NULL,
+                        regime TEXT,
+                        live_regime TEXT,
+                        realized_r REAL,
+                        mfe_r REAL,
+                        mae_r REAL,
+                        capture_eff REAL,
+                        total_cost_r REAL,
+                        timing_label TEXT,
+                        exit_label TEXT,
+                        cost_viable INTEGER,
+                        payload_json TEXT
+                    )
+                """)
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_tca_ts ON trade_causal_attribution(timestamp)")
                 conn.commit()
+            CounterfactualLedger(self.db_path).ensure_table()
         except Exception as e:
             logger.warning(f"Aviso ao inicializar tabelas do LearningTracker: {e}")
 
@@ -255,7 +287,7 @@ class LearningTracker:
         signals_json = json.dumps(signals_data)
 
         try:
-            with self._get_connection() as conn:
+            with closing(self._get_connection()) as conn:
                 conn.execute("""
                     INSERT OR REPLACE INTO agent_learning_memory (
                         decision_id, timestamp, symbol, regime,
@@ -291,7 +323,7 @@ class LearningTracker:
             outcome = outcome_label
 
         try:
-            with self._get_connection() as conn:
+            with closing(self._get_connection()) as conn:
                 conn.execute("""
                     UPDATE agent_learning_memory
                     SET outcome = ?, realized_pnl = ?
@@ -682,13 +714,16 @@ class LearningTracker:
     def recalibrate_structural_sub_rules(
         self, window: int = 20, alpha: float = 4.0, beta: float = 4.0,
         min_samples: int = 5, mute_wr_threshold: float = 0.44,
+        *, include_counterfactuals: bool = True, cf_weight: float = 0.5, decay_lambda: float = 1.0,
     ) -> Dict[str, Dict[str, Any]]:
-        """Auto-calibração Bayesiana Beta(alpha, beta) em janela deslizante por `sub_rule`."""
+        """Auto-calibração Bayesiana Beta(alpha, beta) em janela deslizante por `sub_rule`, com shadow recovery CF."""
         now_ms = int(time.time() * 1000)
         eff_window = max(1, int(window))
+        lam = float(decay_lambda)
+        w_cf = max(0.0, float(cf_weight))
         stats_out: Dict[str, Dict[str, Any]] = {}
         try:
-            with self._get_connection() as conn:
+            with closing(self._get_connection()) as conn:
                 rows = conn.execute(
                     "SELECT agent_signals_json, outcome, realized_pnl FROM agent_learning_memory "
                     "WHERE outcome IN ('WIN', 'LOSS') ORDER BY timestamp DESC, rowid DESC"
@@ -698,24 +733,71 @@ class LearningTracker:
                     try:
                         parsed = json.loads(row["agent_signals_json"])
                         signals_list = parsed if isinstance(parsed, list) else []
-                    except Exception:
+                    except (TypeError, ValueError):
                         signals_list = []
                     sub_rule = self.extract_structural_sub_rule(signals_list)
                     bucket = buckets.setdefault(sub_rule, [])
                     if len(bucket) < eff_window:
                         bucket.append((str(row["outcome"]), float(row["realized_pnl"] or 0.0)))
 
-                for sub_rule, trades in buckets.items():
-                    n = len(trades)
-                    wins = sum(1 for outcome, _ in trades if outcome == "WIN")
+                cf_buckets: Dict[str, List[float]] = {}
+                if include_counterfactuals and w_cf > 0.0:
+                    has_cf_tbl = conn.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='counterfactual_ledger'"
+                    ).fetchone()
+                    if has_cf_tbl is not None:
+                        cf_rows = conn.execute(
+                            "SELECT sub_rule, COALESCE(r_2h, r_1h) AS ref_r FROM counterfactual_ledger "
+                            "WHERE status IN ('SCORED', 'PARTIAL') AND sub_rule IS NOT NULL AND sub_rule != '' "
+                            "AND COALESCE(r_2h, r_1h) IS NOT NULL ORDER BY ts_ms DESC, rowid DESC"
+                        ).fetchall()
+                        for cf_row in cf_rows:
+                            sr = str(cf_row["sub_rule"]).strip()
+                            if not sr:
+                                continue
+                            cb = cf_buckets.setdefault(sr, [])
+                            if len(cb) < eff_window:
+                                cb.append(float(cf_row["ref_r"]))
+
+                all_sub_rules = list(dict.fromkeys(list(buckets.keys()) + list(cf_buckets.keys())))
+                for sub_rule in all_sub_rules:
+                    trades = buckets.get(sub_rule, [])
+                    cf_rs = cf_buckets.get(sub_rule, []) if include_counterfactuals else []
+                    n_exec = len(trades)
+                    wins_exec = sum(1 for outcome, _ in trades if outcome == "WIN")
                     cum_pnl = float(sum(pnl for _, pnl in trades))
-                    post_wr = float((wins + alpha) / (n + alpha + beta))
-                    if n >= min_samples and post_wr < mute_wr_threshold and cum_pnl < 0.0:
-                        is_muted, multiplier = True, 0.0
-                    elif n < min_samples:
-                        is_muted, multiplier = False, 1.0
+
+                    # Exact S5 legacy Beta(alpha, beta) lock when no matching CFs and decay_lambda == 1.0
+                    if (not include_counterfactuals) or (len(cf_rs) == 0 and lam == 1.0):
+                        n = n_exec
+                        wins = wins_exec
+                        post_wr = float((wins + alpha) / (n + alpha + beta))
+                        if n >= min_samples and post_wr < mute_wr_threshold and cum_pnl < 0.0:
+                            is_muted, multiplier = True, 0.0
+                        elif n < min_samples:
+                            is_muted, multiplier = False, 1.0
+                        else:
+                            is_muted, multiplier = False, round(min(1.25, max(0.25, post_wr / 0.50)), 4)
                     else:
-                        is_muted, multiplier = False, round(min(1.25, max(0.25, post_wr / 0.50)), 4)
+                        exec_w = sum((lam ** i) * (1.0 if out == "WIN" else 0.0) for i, (out, _) in enumerate(trades))
+                        exec_n = sum((lam ** i) for i in range(n_exec))
+                        cf_w = sum(w_cf * (lam ** j) * (1.0 if r_v > 0.0 else 0.0) for j, r_v in enumerate(cf_rs))
+                        cf_n = sum(w_cf * (lam ** j) for j in range(len(cf_rs)))
+                        shadow_net_r = float(sum(cf_rs))
+                        eff_n = exec_n + cf_n
+                        post_wr = float((exec_w + cf_w + alpha) / (eff_n + alpha + beta))
+                        n = n_exec + int(round(cf_n))
+                        wins = wins_exec + int(round(cf_w))
+                        if eff_n < min_samples:
+                            is_muted, multiplier = False, 1.0
+                        elif post_wr < mute_wr_threshold and cum_pnl < 0.0 and shadow_net_r <= 0.0:
+                            is_muted, multiplier = True, 0.0
+                        elif post_wr >= mute_wr_threshold and (cum_pnl >= 0.0 or shadow_net_r > 0.0):
+                            is_muted, multiplier = False, round(min(1.25, max(0.25, post_wr / 0.50)), 4)
+                        elif cum_pnl < 0.0 and post_wr < mute_wr_threshold:
+                            is_muted, multiplier = True, 0.0
+                        else:
+                            is_muted, multiplier = False, round(min(1.25, max(0.25, post_wr / 0.50)), 4)
 
                     conn.execute(
                         "INSERT OR REPLACE INTO structural_sub_rule_calibration ("
@@ -733,11 +815,265 @@ class LearningTracker:
             logger.error(f"Erro ao recalibrar sub-regras estruturais: {e}")
         return stats_out
 
+    def record_trade_attribution(
+        self,
+        trade_id: str,
+        *,
+        source: str = "EXECUTED",
+        timestamp: Optional[int] = None,
+        symbol: str = "UNKNOWN",
+        strategy: str = "DIRECTIONAL",
+        side: str = "BUY",
+        entry_price: float = 1.0,
+        sl_price: Optional[float] = None,
+        realized_r: float = 0.0,
+        mfe_r: float = 0.0,
+        mae_r: float = 0.0,
+        mae_before_05r: Optional[float] = None,
+        fees_r: float = 0.0,
+        slippage_r: float = 0.0,
+        close_reason: str = "",
+        regime: Optional[str] = None,
+        live_regime: Optional[str] = None,
+        roundtrip_be_8h: Optional[float] = None,
+        attribution: Optional[TradeAttribution] = None,
+    ) -> TradeAttribution:
+        """Calcula e persiste decomposição causal 4-eixos em `trade_causal_attribution`."""
+        attr = attribution or decompose_trade_attribution(
+            side=side,
+            entry_price=entry_price,
+            sl_price=sl_price,
+            realized_r=realized_r,
+            mfe_r=mfe_r,
+            mae_r=mae_r,
+            mae_before_05r=mae_before_05r,
+            fees_r=fees_r,
+            slippage_r=slippage_r,
+            strategy=strategy,
+            close_reason=close_reason,
+            live_regime=live_regime,
+            recorded_regime=regime,
+            roundtrip_be_8h=roundtrip_be_8h,
+        )
+        ts_val = int(timestamp) if timestamp is not None else int(time.time() * 1000)
+        payload = json.dumps(attr.to_dict())
+        try:
+            with closing(self._get_connection()) as conn:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO trade_causal_attribution (
+                        trade_id, source, timestamp, symbol, strategy, side, regime, live_regime,
+                        realized_r, mfe_r, mae_r, capture_eff, total_cost_r, timing_label,
+                        exit_label, cost_viable, payload_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(trade_id),
+                        str(source or "EXECUTED").upper(),
+                        ts_val,
+                        str(symbol or "UNKNOWN").upper(),
+                        str(strategy or "DIRECTIONAL").upper(),
+                        str(side or "BUY").upper(),
+                        regime,
+                        live_regime,
+                        attr.realized_r,
+                        attr.mfe_r,
+                        attr.mae_r,
+                        attr.capture_eff,
+                        attr.total_cost_r,
+                        attr.timing_label,
+                        attr.exit_label,
+                        1 if attr.cost_viable else 0,
+                        payload,
+                    ),
+                )
+                conn.commit()
+        except Exception as exc:
+            logger.warning(f"Erro ao persistir trade_causal_attribution ({trade_id}): {exc}")
+        return attr
+
+    def record_counterfactual(
+        self,
+        ts_ms: int,
+        strategy: str,
+        symbol: str,
+        side: str,
+        ref_price: float,
+        reject_stage: str,
+        **kwargs: Any,
+    ) -> str:
+        """Delega gravação de candidato rejeitado ao `CounterfactualLedger`."""
+        micro_db = kwargs.pop("micro_db_path", None)
+        if not kwargs.get("sub_rule") and kwargs.get("agent_votes"):
+            kwargs["sub_rule"] = self.extract_structural_sub_rule(kwargs["agent_votes"])
+        ledger = CounterfactualLedger(db_path=self.db_path, micro_db_path=micro_db)
+        return ledger.record_counterfactual(
+            ts_ms, strategy, symbol, side, ref_price, reject_stage, **kwargs
+        )
+
+    def score_pending_counterfactuals(
+        self,
+        micro_db_path: Optional[str] = None,
+        now_ms: Optional[int] = None,
+        **kwargs: Any,
+    ) -> Dict[str, int]:
+        """Pontua contrafactuais pendentes contra `microstructure.db` read-only."""
+        ledger = CounterfactualLedger(db_path=self.db_path, micro_db_path=micro_db_path)
+        return ledger.score_pending(now_ms=now_ms, **kwargs)
+
+    def recalibrate_agent_weights_hierarchical(
+        self,
+        now_ms: Optional[int] = None,
+        *,
+        include_counterfactuals: bool = True,
+        decay_lambda: float = DEFAULT_DECAY_LAMBDA,
+        strategy: str = "DIRECTIONAL",
+    ) -> Dict[str, Dict[str, float]]:
+        """Calibra pesos por regime via `HierarchicalBetaShrinkage` (com decaimento exponencial e CFs)."""
+        eff_now_ms = int(now_ms) if now_ms is not None else int(time.time() * 1000)
+        regimes_list = ["BULL_TREND", "BEAR_TREND", "SIDEWAYS_RANGE", "HIGH_VOLATILITY_PANIC"]
+        all_weights: Dict[str, Dict[str, float]] = {}
+        obs: List[Dict[str, Any]] = []
+        emp_stats: Dict[Tuple[str, str], List[Tuple[float, bool]]] = {}
+
+        try:
+            with closing(self._get_connection()) as conn:
+                mem_rows = conn.execute(
+                    "SELECT timestamp, regime, consensus_direction, agent_signals_json, outcome "
+                    "FROM agent_learning_memory WHERE outcome IN ('WIN', 'LOSS') ORDER BY timestamp ASC"
+                ).fetchall()
+                for row in mem_rows:
+                    reg = str(row["regime"] or "UNKNOWN").strip()
+                    if reg and reg not in regimes_list:
+                        regimes_list.append(reg)
+                    outcome = str(row["outcome"])
+                    cons_dir = str(row["consensus_direction"]).upper()
+                    target_dir = (
+                        "BUY"
+                        if ((outcome == "WIN" and cons_dir == "BUY") or (outcome == "LOSS" and cons_dir == "SELL"))
+                        else "SELL"
+                    )
+                    try:
+                        signals = json.loads(row["agent_signals_json"])
+                    except (TypeError, ValueError):
+                        continue
+                    if not isinstance(signals, list):
+                        continue
+                    ts = int(row["timestamp"] or 0)
+                    for sig in signals:
+                        if not isinstance(sig, dict):
+                            continue
+                        ag_name = str(sig.get("agent_name") or "").strip()
+                        v_dir = str(sig.get("direction") or "HOLD").upper()
+                        if not ag_name or v_dir not in ("BUY", "SELL"):
+                            continue
+                        is_win = v_dir == target_dir
+                        conf = float(sig.get("confidence", 0.5) or 0.5)
+                        obs.append(
+                            {
+                                "regime": reg,
+                                "strategy": strategy,
+                                "agent": ag_name,
+                                "win": is_win,
+                                "timestamp": ts,
+                                "weight": 1.0,
+                            }
+                        )
+                        emp_stats.setdefault((reg.upper(), ag_name), []).append((conf, is_win))
+
+                if include_counterfactuals:
+                    has_cf = conn.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='counterfactual_ledger'"
+                    ).fetchone()
+                    if has_cf is not None:
+                        cf_rows = conn.execute(
+                            "SELECT ts_ms, strategy, side, regime, agent_votes_json, COALESCE(r_2h, r_1h) AS ref_r "
+                            "FROM counterfactual_ledger WHERE status IN ('SCORED', 'PARTIAL') "
+                            "AND COALESCE(r_2h, r_1h) IS NOT NULL ORDER BY ts_ms ASC"
+                        ).fetchall()
+                        for cf in cf_rows:
+                            ref_r = float(cf["ref_r"])
+                            if abs(ref_r) < 1e-9:
+                                continue
+                            reg = str(cf["regime"] or "UNKNOWN").strip()
+                            if reg and reg not in regimes_list:
+                                regimes_list.append(reg)
+                            cf_side = str(cf["side"] or "BUY").upper()
+                            target_dir = cf_side if ref_r > 0.0 else ("SELL" if cf_side == "BUY" else "BUY")
+                            cf_strat = str(cf["strategy"] or strategy).strip().upper()
+                            try:
+                                votes = json.loads(cf["agent_votes_json"] or "[]")
+                            except (TypeError, ValueError):
+                                continue
+                            if not isinstance(votes, list):
+                                continue
+                            ts_cf = int(cf["ts_ms"] or 0)
+                            for sig in votes:
+                                if not isinstance(sig, dict):
+                                    continue
+                                ag_name = str(sig.get("agent_name") or "").strip()
+                                v_dir = str(sig.get("direction") or "HOLD").upper()
+                                if not ag_name or v_dir not in ("BUY", "SELL"):
+                                    continue
+                                obs.append(
+                                    {
+                                        "regime": reg,
+                                        "strategy": cf_strat,
+                                        "agent": ag_name,
+                                        "win": (v_dir == target_dir),
+                                        "timestamp": ts_cf,
+                                        "weight": 0.5,
+                                    }
+                                )
+
+                hbs = HierarchicalBetaShrinkage(decay_lambda=decay_lambda).fit(obs)
+                for reg in regimes_list:
+                    all_weights[reg] = {}
+                    for ag_name, base_w in self.DEFAULT_BASE_WEIGHTS.items():
+                        cal_w = (
+                            1.5
+                            if ag_name == "RiskSentinelAgent"
+                            else round(hbs.calibrated_weight(reg, strategy, ag_name, base_w), 4)
+                        )
+                        post = hbs.posterior(reg, strategy, ag_name)
+                        preds = emp_stats.get((reg.upper(), ag_name), [])
+                        tot = len(preds)
+                        acc = (sum(1 for _, ok in preds if ok) / tot) if tot > 0 else float(post["mean"])
+                        brier = (
+                            round(sum((c - (1.0 if ok else 0.0)) ** 2 for c, ok in preds) / tot, 4)
+                            if tot > 0
+                            else 0.0
+                        )
+                        ece = (
+                            round(abs(acc - (sum(c for c, _ in preds) / tot)), 4)
+                            if tot >= 5
+                            else 0.0
+                        )
+                        all_weights[reg][ag_name] = cal_w
+                        conn.execute(
+                            "INSERT OR REPLACE INTO agent_regime_weights "
+                            "(regime, agent_name, weight, accuracy, total_samples, updated_at) "
+                            "VALUES (?, ?, ?, ?, ?, ?)",
+                            (reg, ag_name, cal_w, acc, tot, eff_now_ms),
+                        )
+                        conn.execute(
+                            "INSERT OR REPLACE INTO agent_regime_calibration "
+                            "(regime, agent_name, ece, brier_score, updated_at) "
+                            "VALUES (?, ?, ?, ?, ?)",
+                            (reg, ag_name, ece, brier, eff_now_ms),
+                        )
+                conn.commit()
+        except Exception as exc:
+            logger.error(f"Erro em recalibrate_agent_weights_hierarchical: {exc}")
+            for reg in regimes_list:
+                all_weights.setdefault(reg, dict(self.DEFAULT_BASE_WEIGHTS))
+        return all_weights
+
     def get_sub_rule_multipliers(self) -> Dict[str, float]:
         """Retorna mapa `{sub_rule: float(multiplier)}` persistido no SQLite (vazio se tabela vazia)."""
         mults: Dict[str, float] = {}
         try:
-            with self._get_connection() as conn:
+            with closing(self._get_connection()) as conn:
                 rows = conn.execute("SELECT sub_rule, multiplier FROM structural_sub_rule_calibration").fetchall()
                 for row in rows:
                     mults[str(row["sub_rule"])] = float(row["multiplier"])
@@ -934,6 +1270,84 @@ class ModelEvolutionManager:
             metric_name="emitted_signals_accuracy",
         )
 
+    def evaluate_challenger_economic(
+        self,
+        champion_metrics: Optional[Dict[str, Any]],
+        challenger_metrics: Optional[Dict[str, Any]],
+        **kwargs: Any,
+    ) -> Tuple[bool, str]:
+        """Gate econômico + calibração OOS (5 critérios estritos) para promoção Champion-Challenger."""
+        return evaluate_economic_promotion_gate(champion_metrics, challenger_metrics, **kwargs)
+
+    @staticmethod
+    def load_hard_negative_events(
+        conn: sqlite3.Connection,
+        since_ms: Optional[int] = None,
+    ) -> List[Dict[str, Any]]:
+        """Extrai eventos hard-negative (`mae_r <= -0.8` ou `r_1h <= -0.8`) do SQLite."""
+        tables = {
+            str(r[0])
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        events: List[Dict[str, Any]] = []
+        min_ts = int(since_ms) if since_ms is not None else None
+
+        if "counterfactual_ledger" in tables:
+            if min_ts is None:
+                rows = conn.execute(
+                    "SELECT symbol, ts_ms, mae_r, r_1h FROM counterfactual_ledger "
+                    "WHERE status IN ('SCORED', 'PARTIAL') "
+                    "AND ((mae_r IS NOT NULL AND mae_r <= -0.8) OR (r_1h IS NOT NULL AND r_1h <= -0.8)) "
+                    "ORDER BY ts_ms ASC"
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT symbol, ts_ms, mae_r, r_1h FROM counterfactual_ledger "
+                    "WHERE status IN ('SCORED', 'PARTIAL') AND ts_ms >= ? "
+                    "AND ((mae_r IS NOT NULL AND mae_r <= -0.8) OR (r_1h IS NOT NULL AND r_1h <= -0.8)) "
+                    "ORDER BY ts_ms ASC",
+                    (min_ts,),
+                ).fetchall()
+            for r in rows:
+                events.append(
+                    {
+                        "symbol": str(r[0]).upper(),
+                        "ts_ms": int(r[1]),
+                        "mae_r": float(r[2]) if r[2] is not None else None,
+                        "r_1h": float(r[3]) if r[3] is not None else None,
+                        "source": "counterfactual_ledger",
+                    }
+                )
+
+        if "trade_causal_attribution" in tables:
+            if min_ts is None:
+                rows = conn.execute(
+                    "SELECT symbol, timestamp, mae_r, realized_r FROM trade_causal_attribution "
+                    "WHERE ((mae_r IS NOT NULL AND mae_r <= -0.8) OR (realized_r IS NOT NULL AND realized_r <= -0.8)) "
+                    "ORDER BY timestamp ASC"
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT symbol, timestamp, mae_r, realized_r FROM trade_causal_attribution "
+                    "WHERE timestamp >= ? "
+                    "AND ((mae_r IS NOT NULL AND mae_r <= -0.8) OR (realized_r IS NOT NULL AND realized_r <= -0.8)) "
+                    "ORDER BY timestamp ASC",
+                    (min_ts,),
+                ).fetchall()
+            for r in rows:
+                events.append(
+                    {
+                        "symbol": str(r[0]).upper(),
+                        "ts_ms": int(r[1]),
+                        "mae_r": float(r[2]) if r[2] is not None else None,
+                        "r_1h": float(r[3]) if r[3] is not None else None,
+                        "source": "trade_causal_attribution",
+                    }
+                )
+        return events
+
     @staticmethod
     def _load_symbol_candles_from_conn(
         conn: sqlite3.Connection,
@@ -991,6 +1405,7 @@ class ModelEvolutionManager:
         force_promote: bool = False,
         symbols: Optional[Tuple[str, ...]] = None,
         calibration_method: str = "platt",
+        use_economic_gate: bool = False,
     ) -> Dict[str, Any]:
         """
         Executa uma rodada completa de treinamento Walk-Forward + avaliação Champion-Challenger
@@ -1000,7 +1415,7 @@ class ModelEvolutionManager:
         import shutil
         from datetime import datetime, timezone
         from data.feature_engineering import FeatureEngineer
-        from model_trainer import ModelTrainer
+        from model_trainer import DEAD_ML_FEATURES, ModelTrainer
 
         model_type_norm = model_type.lower()
         cal_method_norm = (calibration_method or "none").lower()
@@ -1015,7 +1430,10 @@ class ModelEvolutionManager:
                 if isinstance(champ_payload, dict):
                     fp = champ_payload.get("feature_pipeline")
                     sv = champ_payload.get("schema_version")
-                    if fp == "ml_features_v2" or (sv is not None and str(sv).startswith("2.")):
+                    if not force_promote and (
+                        fp in ("ml_features_v2", "ml_features_v3")
+                        or (sv is not None and str(sv).startswith(("2.", "3.")))
+                    ):
                         return {
                             "status": "SKIPPED_V2_GUARD",
                             "symbol": symbol,
@@ -1023,7 +1441,7 @@ class ModelEvolutionManager:
                             "model_type": model_type,
                             "rationale": (
                                 f"Retreinamento v1 bloqueado (SKIPPED_V2_GUARD): Champion atual ({filename}) "
-                                f"opera com schema v2 (feature_pipeline={fp!r}, schema_version={sv!r})."
+                                f"opera com schema avancado (feature_pipeline={fp!r}, schema_version={sv!r})."
                             ),
                         }
                     loaded_metrics = champ_payload.get("metrics", {})
@@ -1042,8 +1460,8 @@ class ModelEvolutionManager:
             candidate_symbols = (symbol,)
 
         symbol_raw_dfs: Dict[str, pd.DataFrame] = {}
-        with closing(_db_connect(self.db_path, timeout=15.0)) as conn:
-            with conn:
+        if os.path.exists(self.db_path):
+            with closing(_db_connect(f"file:{os.path.abspath(self.db_path)}?mode=ro", uri=True, timeout=15.0)) as conn:
                 for sym in candidate_symbols:
                     df_sym = self._load_symbol_candles_from_conn(conn, sym, timeframe, int(max_candles))
                     if len(df_sym) >= 500:
@@ -1077,7 +1495,7 @@ class ModelEvolutionManager:
             "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
             "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
             "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
-        }
+        } | set(DEAD_ML_FEATURES)
         structural_optional_nan = {"dist_resistance_pct", "dist_support_pct"}
         ref_df = per_symbol_feats[symbols_used[0]]
         feature_cols = [
@@ -1147,6 +1565,11 @@ class ModelEvolutionManager:
                 f"(acc={challenger_acc:.4f}, global={challenger_global:.4f}, "
                 f"log_loss={challenger_ll:.4f}, roc_auc_ovr={challenger_auc:.4f})."
             )
+        elif use_economic_gate:
+            promoted, rationale = self.evaluate_challenger_economic(
+                champion_metrics=champ_metrics,
+                challenger_metrics=wf_res,
+            )
         else:
             promoted, rationale = self.evaluate_challenger_joint(
                 champion_metrics=champ_metrics,
@@ -1156,7 +1579,9 @@ class ModelEvolutionManager:
         if promoted:
             if os.path.exists(filepath):
                 ts_tag = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-                arch_path = os.path.join(self.model_dir, "archive", f"{model_type}_model_v1_{ts_tag}.joblib")
+                arch_dir = os.path.join(self.model_dir, "archive")
+                os.makedirs(arch_dir, exist_ok=True)
+                arch_path = os.path.join(arch_dir, f"{model_type}_model_v1_{ts_tag}.joblib")
                 shutil.copy2(filepath, arch_path)
             trainer.train_full_model(
                 X,
@@ -1192,6 +1617,251 @@ class ModelEvolutionManager:
             "challenger_log_loss": round(challenger_ll, 6),
             "challenger_roc_auc_ovr": round(challenger_auc, 6),
             "challenger_ece": round(challenger_ece, 6),
+            "emitted_signals_count": int(wf_res.get("emitted_signals_count", 0)),
+            "rationale": rationale,
+        }
+
+    def run_15m_retraining_cycle(
+        self,
+        symbols: Tuple[str, ...] = ("BTCUSDT", "ETHUSDT", "SOLUSDT"),
+        max_candles: int = 25_000,
+        model_type: str = "lgbm",
+        horizon: int = 8,
+        multiple_tp: float = 1.8,
+        multiple_sl: float = 1.0,
+        use_two_stage: bool = False,
+        force_promote: bool = False,
+        calibration_method: str = "isotonic",
+    ) -> Dict[str, Any]:
+        """Executa ciclo Champion-Challenger dedicado para o ensemble 15m SCALP."""
+        import shutil
+        from datetime import datetime, timezone
+        from data.feature_engineering import FeatureEngineer
+        from ml_two_stage import TwoStageMetaModel, evaluate_two_stage_walk_forward
+        from model_trainer import DEAD_ML_FEATURES, ModelTrainer, _atomic_joblib_dump, _slim_eval_metrics
+
+        model_type_norm = str(model_type or "lgbm").lower()
+        cal_method_norm = str(calibration_method or "isotonic").lower()
+        os.makedirs(self.model_dir, exist_ok=True)
+        filename = f"{model_type_norm}_15m_v1.joblib"
+        filepath = os.path.join(self.model_dir, filename)
+        champ_metrics: Dict[str, Any] = {}
+        champ_is_two_stage = False
+        if os.path.exists(filepath):
+            try:
+                champ_payload = ModelTrainer.load_model(filepath)
+                if isinstance(champ_payload, dict):
+                    fp = champ_payload.get("feature_pipeline")
+                    sv = champ_payload.get("schema_version")
+                    champ_is_two_stage = bool(champ_payload.get("two_stage", False))
+                    if not force_promote and (
+                        fp in ("ml_features_v2", "ml_features_v3")
+                        or (sv is not None and str(sv).startswith(("2.", "3.")))
+                    ):
+                        return {
+                            "status": "SKIPPED_V2_GUARD",
+                            "timeframe": "15m",
+                            "model_type": model_type_norm,
+                            "rationale": f"Champion 15m atual ({filename}) opera com schema {fp or sv}.",
+                        }
+                    if isinstance(champ_payload.get("metrics"), dict):
+                        champ_metrics = dict(champ_payload["metrics"])
+            except Exception as exc:
+                logger.warning(f"Aviso ao ler Champion 15m atual ({filepath}): {exc}")
+
+        candidate_symbols = tuple(dict.fromkeys(str(s) for s in symbols if s))
+        symbol_raw_dfs: Dict[str, pd.DataFrame] = {}
+        if os.path.exists(self.db_path):
+            with closing(_db_connect(f"file:{os.path.abspath(self.db_path)}?mode=ro", uri=True, timeout=15.0)) as conn:
+                for sym in candidate_symbols:
+                    df_sym = self._load_symbol_candles_from_conn(conn, sym, "15m", int(max_candles))
+                    if len(df_sym) >= 500:
+                        symbol_raw_dfs[sym] = df_sym
+
+        if not symbol_raw_dfs:
+            return {
+                "status": "SKIPPED",
+                "timeframe": "15m",
+                "model_type": model_type_norm,
+                "reason": f"Candles insuficientes (< 500) para {candidate_symbols} 15m.",
+            }
+
+        symbols_used = list(symbol_raw_dfs.keys())
+        fe = FeatureEngineer()
+        per_symbol_feats: Dict[str, pd.DataFrame] = {}
+        for sym in symbols_used:
+            df_feat = fe.compute_all_features(symbol_raw_dfs[sym], drop_na=False)
+            if "nearest_bsl" in df_feat.columns and "dist_resistance_pct" in df_feat.columns:
+                no_bsl = df_feat["nearest_bsl"].isna() | (df_feat["nearest_bsl"] <= 0.0)
+                df_feat.loc[no_bsl, "dist_resistance_pct"] = np.nan
+            if "nearest_ssl" in df_feat.columns and "dist_support_pct" in df_feat.columns:
+                no_ssl = df_feat["nearest_ssl"].isna() | (df_feat["nearest_ssl"] <= 0.0)
+                df_feat.loc[no_ssl, "dist_support_pct"] = np.nan
+            if len(df_feat) > 210:
+                df_feat = df_feat.iloc[210:].reset_index(drop=True)
+            per_symbol_feats[sym] = df_feat
+
+        non_stationary = {
+            "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
+            "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
+            "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
+        } | set(DEAD_ML_FEATURES)
+        structural_optional_nan = {"dist_resistance_pct", "dist_support_pct"}
+        ref_df = per_symbol_feats[symbols_used[0]]
+        feature_cols = [
+            c for c in ref_df.select_dtypes(include=["number"]).columns
+            if c not in non_stationary
+            and all(c in d.columns for d in per_symbol_feats.values())
+            and (
+                c in structural_optional_nan
+                or all(d[c].notna().mean() > 0.95 for d in per_symbol_feats.values())
+            )
+        ]
+
+        is_lgbm = model_type_norm == "lgbm"
+        base_cols = ["timestamp", "open", "high", "low", "close", "atr_14"]
+        trainer = ModelTrainer(
+            model_type=model_type_norm,
+            horizon=horizon,
+            multiple_tp=multiple_tp,
+            multiple_sl=multiple_sl,
+            confidence_threshold=0.45,
+            models_dir=self.model_dir,
+            calibration_method=cal_method_norm if cal_method_norm in ("none", "platt", "isotonic") else "isotonic",
+        )
+
+        X_parts: List[pd.DataFrame] = []
+        y_parts: List[pd.Series] = []
+        ohlcv_parts: List[pd.DataFrame] = []
+        ts_parts: List[np.ndarray] = []
+        sym_parts: List[np.ndarray] = []
+
+        for sym in symbols_used:
+            df_sub = per_symbol_feats[sym][base_cols + feature_cols].copy().replace([np.inf, -np.inf], np.nan)
+            if is_lgbm or use_two_stage:
+                fill_zero_cols = [c for c in df_sub.columns if c not in structural_optional_nan]
+                df_sub[fill_zero_cols] = df_sub[fill_zero_cols].fillna(0.0)
+            else:
+                df_sub = df_sub.fillna(0.0)
+            X_sym, y_sym = trainer.prepare_dataset(df_sub, feature_columns=feature_cols)
+            ohlcv_sym = df_sub.loc[X_sym.index, base_cols].copy()
+            X_parts.append(X_sym)
+            y_parts.append(y_sym)
+            ohlcv_parts.append(ohlcv_sym)
+            ts_parts.append(ohlcv_sym["timestamp"].to_numpy(dtype=np.int64))
+            sym_parts.append(np.full(len(X_sym), sym, dtype=object))
+
+        X_cat = pd.concat(X_parts, axis=0, ignore_index=True)
+        y_cat = pd.concat(y_parts, axis=0, ignore_index=True)
+        ohlcv_cat = pd.concat(ohlcv_parts, axis=0, ignore_index=True)
+        ts_cat = np.concatenate(ts_parts)
+        sym_cat = np.concatenate(sym_parts)
+
+        order = np.argsort(ts_cat, kind="mergesort")
+        X = X_cat.iloc[order].reset_index(drop=True)
+        y = y_cat.iloc[order].reset_index(drop=True)
+        ohlcv = ohlcv_cat.iloc[order].reset_index(drop=True)
+        ts_arr = ts_cat[order]
+        sym_arr = sym_cat[order]
+        embargo_ms = float(horizon) * 900_000.0
+
+        if use_two_stage:
+            wf_res = evaluate_two_stage_walk_forward(
+                X, ohlcv, model_type=model_type_norm, n_splits=4, timestamps=ts_arr, symbol_ids=sym_arr,
+                horizon=horizon, tp_mult=multiple_tp, sl_mult=multiple_sl, calibration_method=cal_method_norm,
+                embargo_ms=embargo_ms,
+            )
+            if force_promote:
+                promoted, rationale = True, f"PROMOÇÃO FORÇADA 15m 2-stage ({model_type_norm})."
+            elif all(
+                k in wf_res
+                for k in ("net_expectancy_r", "brier_skill_score", "max_drawdown_r")
+            ) and (
+                "profit_factor" in wf_res or "profit_factor_oos" in wf_res
+            ) and (
+                "coverage" in wf_res or "coverage_pct" in wf_res
+            ):
+                econ_cand = {
+                    **wf_res,
+                    "profit_factor": wf_res.get("profit_factor", wf_res.get("profit_factor_oos")),
+                    "coverage": wf_res.get("coverage", wf_res.get("coverage_pct")),
+                }
+                econ_champ = (
+                    {
+                        **champ_metrics,
+                        "profit_factor": champ_metrics.get("profit_factor", champ_metrics.get("profit_factor_oos")),
+                        "coverage": champ_metrics.get("coverage", champ_metrics.get("coverage_pct")),
+                    }
+                    if (champ_metrics and champ_is_two_stage)
+                    else None
+                )
+                promoted, rationale = self.evaluate_challenger_economic(econ_champ, econ_cand)
+            elif not wf_res.get("gate_passed", False):
+                promoted, rationale = False, "PROMOÇÃO REJEITADA: gate 2-stage OOS não atingido."
+            elif champ_metrics and champ_is_two_stage:
+                promoted, rationale = self.evaluate_challenger_joint(champ_metrics, wf_res)
+            else:
+                promoted, rationale = True, "PROMOÇÃO APROVADA: 2-stage passou gate OOS econômico."
+        else:
+            wf_res = trainer.train_walk_forward(X, y, n_splits=4, timestamps=ts_arr, embargo_ms=embargo_ms)
+            if force_promote:
+                promoted, rationale = True, f"PROMOÇÃO FORÇADA 15m ({model_type_norm})."
+            else:
+                promoted, rationale = self.evaluate_challenger_joint(champ_metrics, wf_res)
+
+        if promoted:
+            if os.path.exists(filepath):
+                ts_tag = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                arch_dir = os.path.join(self.model_dir, "archive")
+                os.makedirs(arch_dir, exist_ok=True)
+                arch_path = os.path.join(arch_dir, f"{model_type_norm}_15m_v1_{ts_tag}.joblib")
+                shutil.copy2(filepath, arch_path)
+            if use_two_stage:
+                final_mdl = TwoStageMetaModel(
+                    model_type=model_type_norm, calibration_method=cal_method_norm,
+                    tp_mult=multiple_tp, sl_mult=multiple_sl,
+                )
+                final_mdl.fit(X, ohlcv, timestamps=ts_arr, symbol_ids=sym_arr, horizon=horizon, embargo_ms=embargo_ms)
+                payload: Dict[str, Any] = {
+                    "model": final_mdl,
+                    "model_type": model_type_norm,
+                    "two_stage": True,
+                    "calibration_method": cal_method_norm,
+                    "features": list(feature_cols),
+                    "feature_names": list(feature_cols),
+                    "horizon": horizon,
+                    "multiple_tp": multiple_tp,
+                    "multiple_sl": multiple_sl,
+                    "timeframe": "15m",
+                    "symbols_used": list(symbols_used),
+                    "metrics": _slim_eval_metrics(wf_res),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "version": "2.0.0",
+                }
+                _atomic_joblib_dump(payload, filepath, compress=3)
+            else:
+                trainer.train_full_model(
+                    X, y, save_name=filename, timestamps=ts_arr, embargo_ms=embargo_ms,
+                    extra_metadata={"timeframe": "15m", "symbols_used": list(symbols_used), "calibration_method": cal_method_norm},
+                    precomputed_eval_metrics=wf_res,
+                )
+            try:
+                from agents.technical_agent import TechnicalAgent
+                TechnicalAgent.invalidate_default_model_cache()
+            except Exception as exc:
+                logger.debug(f"Aviso ao invalidar cache de modelo do TechnicalAgent: {exc}")
+
+        return {
+            "status": "PROMOTED" if promoted else "RETAINED",
+            "symbols_used": list(symbols_used),
+            "timeframe": "15m",
+            "model_type": model_type_norm,
+            "two_stage": bool(use_two_stage),
+            "calibration_method": cal_method_norm,
+            "samples_evaluated": int(wf_res.get("samples_evaluated", 0)),
+            "features_count": len(feature_cols),
+            "challenger_log_loss": round(float(wf_res.get("log_loss", 0.0)), 6),
+            "challenger_roc_auc_ovr": round(float(wf_res.get("roc_auc_ovr", 0.0)), 6),
             "emitted_signals_count": int(wf_res.get("emitted_signals_count", 0)),
             "rationale": rationale,
         }

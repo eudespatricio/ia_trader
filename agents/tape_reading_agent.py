@@ -18,6 +18,10 @@ import json
 import logging
 import os
 import sqlite3
+from data.book_imbalance import (
+    compute_bps_band_imbalance_from_levels,
+    compute_row_vol_weighted_imbalance,
+)
 from db_conn import connect as _db_connect
 import time
 import urllib.parse
@@ -40,6 +44,7 @@ MICROPRICE_DEV_MIN_BPS = 0.0
 SPREAD_MAX_BPS = 5.0
 BOOK_MAX_AGE_S = 120
 TICK_MAX_AGE_S = 180
+ACTIVE_SYMBOLS_TTL_MS = 300_000
 
 # Item 2 & 3: Score contínuo e absorção institucional
 FLOW_SCORE_MIN = 0.12
@@ -64,7 +69,13 @@ class TapeReadingAgent:
     ):
         self.db_path = db_path or MICROSTRUCTURE_DB
         self.use_continuous_flow = use_continuous_flow
-        self.covered_symbols = set(covered_symbols) if covered_symbols else set(COVERED_SYMBOLS)
+        self._manual_covered_symbols: set = (
+            {str(s).upper() for s in covered_symbols} if covered_symbols else set()
+        )
+        self._base_covered_symbols: set = (
+            set(self._manual_covered_symbols) if covered_symbols else set(COVERED_SYMBOLS)
+        )
+        self.covered_symbols = set(self._base_covered_symbols)
         self._fallback_cache_ttl_ms = int(fallback_cache_ttl_ms)
         self._fallback_err_cooldown_ms = int(fallback_err_cooldown_ms)
         self._live_fallback_cache: Dict[str, Tuple[int, Dict[str, Any], bool]] = {}
@@ -90,10 +101,15 @@ class TapeReadingAgent:
         return con
 
     def add_covered_symbol(self, sym: str) -> None:
-        self.covered_symbols.add(str(sym).upper())
+        s = str(sym).upper()
+        self._manual_covered_symbols.add(s)
+        self.covered_symbols.add(s)
 
     def set_covered_symbols(self, symbols: Any) -> None:
-        self.covered_symbols = {str(s).upper() for s in symbols}
+        syms = {str(s).upper() for s in symbols}
+        self._base_covered_symbols = set(syms)
+        self._manual_covered_symbols = set(syms)
+        self.covered_symbols = set(syms)
 
     def refresh_covered_symbols_from_db(self, now_ms: Optional[int] = None) -> None:
         """Sincroniza símbolos monitorados a partir da tabela active_symbols gerenciada pelo coletor."""
@@ -104,11 +120,10 @@ class TapeReadingAgent:
             con = self._connect_ro()
             rows = con.execute(
                 "SELECT symbol FROM active_symbols WHERE updated_at >= ?",
-                (now_ms - 3600_000,)
+                (now_ms - ACTIVE_SYMBOLS_TTL_MS,)
             ).fetchall()
-            for r in rows:
-                if r[0]:
-                    self.covered_symbols.add(str(r[0]).upper())
+            db_syms = {str(r[0]).upper() for r in rows if r and r[0]}
+            self.covered_symbols = set(self._base_covered_symbols) | self._manual_covered_symbols | db_syms
         except Exception as e:
             if "no such table" in str(e).lower():
                 logger.debug(f"Tabela active_symbols ausente ao sincronizar: {e}")
@@ -161,7 +176,13 @@ class TapeReadingAgent:
                 ask_n10 = sum(float(p) * float(q) for p, q in asks[:10])
             if (bid_n10 + ask_n10) <= 0:
                 return _cache_and_return(self._unavailable(sym, "book_incomplete", now_ms))
-            book_imb = (bid_n10 - ask_n10) / (bid_n10 + ask_n10)
+            book_imb_vw, vw_meta = compute_bps_band_imbalance_from_levels(bids, asks, mid)
+            book_imb_desaturated = False
+            if (bid_n10 <= 0.0 or ask_n10 <= 0.0) and not vw_meta["saturated"]:
+                book_imb = float(book_imb_vw)
+                book_imb_desaturated = True
+            else:
+                book_imb = (bid_n10 - ask_n10) / (bid_n10 + ask_n10)
 
             q_trades = f"https://fapi.binance.com/fapi/v1/aggTrades?symbol={urllib.parse.quote(sym)}&limit=500"
             req_t = urllib.request.Request(q_trades, headers={"User-Agent": "ia-trader-tape/1.0"})
@@ -190,6 +211,8 @@ class TapeReadingAgent:
                 "n_trades_5m": len(recent),
                 "taker_imb_5m": taker,
                 "book_imb_10": book_imb,
+                "book_imb_vw": float(book_imb_vw),
+                "book_imb_desaturated": book_imb_desaturated,
                 "microprice_dev": mdev,
                 "spread_bps": spread,
                 "flow_score": round(flow_score, 4),
@@ -342,18 +365,19 @@ class TapeReadingAgent:
         try:
             # --- Schema-aware book_features ---
             book_cols = [row[1] for row in con.execute("PRAGMA table_info(book_features)").fetchall()]
-            has_book_fine = all(c in book_cols for c in ("bid_n5", "ask_n5", "bid_n2", "ask_n2"))
-            if has_book_fine:
-                books = con.execute(
-                    "SELECT ts_ms, spread_bps, microprice_dev_bps, bid_n10, ask_n10, "
-                    "bid_n5, ask_n5, bid_n2, ask_n2 "
-                    "FROM book_features WHERE symbol=? AND ts_ms<=? ORDER BY ts_ms DESC LIMIT ?",
-                    (sym, now_ms, BOOK_SNAPSHOTS)).fetchall()
-            else:
-                books = con.execute(
-                    "SELECT ts_ms, spread_bps, microprice_dev_bps, bid_n10, ask_n10 "
-                    "FROM book_features WHERE symbol=? AND ts_ms<=? ORDER BY ts_ms DESC LIMIT ?",
-                    (sym, now_ms, BOOK_SNAPSHOTS)).fetchall()
+            opt_book_cols = (
+                "bid_n5", "ask_n5", "bid_n2", "ask_n2",
+                "mid", "bid_sz1", "ask_sz1",
+                "bid_n25", "ask_n25", "bid_n50", "ask_n50", "bid_n100", "ask_n100",
+            )
+            sel_book_cols = ["ts_ms", "spread_bps", "microprice_dev_bps", "bid_n10", "ask_n10"] + [
+                c for c in opt_book_cols if c in book_cols
+            ]
+            books = con.execute(
+                f"SELECT {', '.join(sel_book_cols)} "
+                "FROM book_features WHERE symbol=? AND ts_ms<=? ORDER BY ts_ms DESC LIMIT ?",
+                (sym, now_ms, BOOK_SNAPSHOTS),
+            ).fetchall()
 
             # --- Schema-aware tick_agg ---
             win_start = now_ms - TAKER_WINDOW_MIN * 60_000
@@ -443,29 +467,43 @@ class TapeReadingAgent:
                 feats["taker_source"] = "tick_agg"
                 feats["tick_saturated_ratio"] = round(sat_ratio, 2)
 
-            # Processamento de book imbalance com fallback de colunas
+            # Filtra snapshots antigos fora da janela BOOK_MAX_AGE_S antes de agregar imbalance/microprice
+            books = [r for r in books if 0 <= (now_ms - int(r[0])) <= BOOK_MAX_AGE_S * 1000]
+
+            # Processamento de book imbalance com desaturação volume-weighted e fallback de colunas
             imbs: List[float] = []
+            vw_imbs: List[float] = []
+            book_imb_desaturated = False
             for r in books:
-                if has_book_fine:
-                    b, a = r[3], r[4]  # bid_n10/ask_n10
-                    if b is None or a is None or (float(b) + float(a)) <= 0.0:
-                        b, a = r[5], r[6]  # fallback bid_n5/ask_n5
-                    if b is None or a is None or (float(b) + float(a)) <= 0.0:
-                        b, a = r[7], r[8]  # fallback bid_n2/ask_n2
-                    if b is None or a is None or (float(b) + float(a)) <= 0.0:
-                        continue
-                    imbs.append((float(b) - float(a)) / (float(b) + float(a)))
+                row_dict = dict(zip(sel_book_cols, r))
+                imb_vw_i, meta_vw_i = compute_row_vol_weighted_imbalance(row_dict)
+                vw_imbs.append(float(imb_vw_i))
+
+                narrow_val: Optional[float] = None
+                for bk, ak in (("bid_n10", "ask_n10"), ("bid_n5", "ask_n5"), ("bid_n2", "ask_n2")):
+                    bv, av = row_dict.get(bk), row_dict.get(ak)
+                    if bv is not None and av is not None and float(bv) > 0.0 and float(av) > 0.0:
+                        narrow_val = (float(bv) - float(av)) / (float(bv) + float(av))
+                        break
+
+                if narrow_val is not None:
+                    imbs.append(narrow_val)
+                elif not meta_vw_i["saturated"]:
+                    imbs.append(float(imb_vw_i))
+                    book_imb_desaturated = True
                 else:
-                    b, a = r[3], r[4]
-                    if b is None or a is None or (float(b) + float(a)) <= 0.0:
-                        continue
-                    imbs.append((float(b) - float(a)) / (float(b) + float(a)))
+                    for bk, ak in (("bid_n10", "ask_n10"), ("bid_n5", "ask_n5"), ("bid_n2", "ask_n2")):
+                        bv, av = row_dict.get(bk), row_dict.get(ak)
+                        if bv is not None and av is not None and (float(bv) + float(av)) > 0.0:
+                            imbs.append((float(bv) - float(av)) / (float(bv) + float(av)))
+                            break
 
             devs = [float(r[2]) for r in books if r[2] is not None]
             spread = books[0][1]
             if not imbs or not devs or spread is None:
                 return self._unavailable(sym, "book_incomplete", now_ms, feats)
             book_imb = sum(imbs) / len(imbs)
+            book_imb_vw = (sum(vw_imbs) / len(vw_imbs)) if vw_imbs else book_imb
             mdev = sum(devs) / len(devs)
             spread = float(spread)
 
@@ -475,6 +513,8 @@ class TapeReadingAgent:
             feats.update({
                 "taker_imb_5m": taker,
                 "book_imb_10": book_imb,
+                "book_imb_vw": book_imb_vw,
+                "book_imb_desaturated": book_imb_desaturated,
                 "microprice_dev": mdev,
                 "spread_bps": spread,
                 "flow_score": round(flow_score, 4),

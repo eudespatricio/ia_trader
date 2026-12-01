@@ -53,10 +53,94 @@ class CarrySimulationResult:
     summary_metrics: Dict[str, Any]
 
 
+def validate_live_carry_snapshot(
+    derivs_snapshot: Optional[Dict[str, Any]],
+    book_snapshot: Optional[Dict[str, Any]],
+    now_ms: Optional[int] = None,
+    max_book_age_s: float = 120.0,
+    max_derivs_age_s: float = 180.0,
+    stale_index_ticks: int = 3,
+) -> Tuple[bool, str]:
+    """Fail-closed live snapshot validator for delta-neutral Funding Carry entry/monitoring."""
+    if not isinstance(book_snapshot, dict) or not book_snapshot:
+        return (False, "missing_book")
+    try:
+        if now_ms is not None and book_snapshot.get("ts_ms") is not None:
+            book_age_s = (int(now_ms) - int(book_snapshot["ts_ms"])) / 1000.0
+        elif book_snapshot.get("age_s") is not None:
+            book_age_s = float(book_snapshot["age_s"])
+        else:
+            return (False, "missing_book_age")
+    except (TypeError, ValueError):
+        return (False, "invalid_book_age")
+    if not math.isfinite(book_age_s) or book_age_s < 0.0 or book_age_s > float(max_book_age_s):
+        return (False, "book_stale")
+    if book_snapshot.get("mid") is not None:
+        try:
+            mid_v = float(book_snapshot["mid"])
+        except (TypeError, ValueError):
+            return (False, "invalid_book_mid")
+        if not math.isfinite(mid_v) or mid_v <= 0.0:
+            return (False, "invalid_book_mid")
+
+    if not isinstance(derivs_snapshot, dict) or not derivs_snapshot:
+        return (False, "missing_derivs")
+    if derivs_snapshot.get("fresh") is False:
+        return (False, "derivs_stale")
+    try:
+        if now_ms is not None and derivs_snapshot.get("ts_ms") is not None:
+            derivs_age_s = (int(now_ms) - int(derivs_snapshot["ts_ms"])) / 1000.0
+        elif derivs_snapshot.get("age_s") is not None:
+            derivs_age_s = float(derivs_snapshot["age_s"])
+        elif derivs_snapshot.get("fresh") is True:
+            derivs_age_s = 0.0
+        else:
+            return (False, "missing_derivs_age")
+    except (TypeError, ValueError):
+        return (False, "invalid_derivs_age")
+    if not math.isfinite(derivs_age_s) or derivs_age_s < 0.0 or derivs_age_s > float(max_derivs_age_s):
+        return (False, "derivs_stale")
+
+    try:
+        n_stale = int(derivs_snapshot.get("index_stale_ticks") or 0)
+    except (TypeError, ValueError):
+        return (False, "invalid_index_stale_ticks")
+    if n_stale >= int(stale_index_ticks):
+        return (False, "stale_index_price")
+
+    if derivs_snapshot.get("basis_valid") is False:
+        return (False, str(derivs_snapshot.get("reason") or "basis_invalid"))
+
+    basis_bps = derivs_snapshot.get("basis_bps")
+    if basis_bps is None:
+        return (False, "missing_basis_bps")
+    try:
+        b_val = float(basis_bps)
+    except (TypeError, ValueError):
+        return (False, "invalid_basis_bps")
+    if not math.isfinite(b_val):
+        return (False, "invalid_basis_bps")
+
+    if "index_price" in derivs_snapshot:
+        ix = derivs_snapshot.get("index_price")
+        if ix is None:
+            return (False, "stale_index_price")
+        try:
+            ix_v = float(ix)
+        except (TypeError, ValueError):
+            return (False, "invalid_index_price")
+        if not math.isfinite(ix_v) or ix_v <= 0.0:
+            return (False, "invalid_index_price")
+
+    return (True, "ok")
+
+
 class FundingCarrySimulator:
     """
     Simulador de carry trade delta-neutro spot + perp.
     """
+
+    validate_live_carry_snapshot = staticmethod(validate_live_carry_snapshot)
 
     def __init__(
         self,

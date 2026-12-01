@@ -96,7 +96,11 @@ class _DefaultMLEnsemble:
 
     @staticmethod
     def _is_lightgbm_estimator(estimator: Any) -> bool:
+        if getattr(estimator, "model_type", None) == "lgbm" and hasattr(estimator, "predict_meta"):
+            return True
         base = getattr(estimator, "base_estimator", estimator)
+        if getattr(base, "model_type", None) == "lgbm" and hasattr(base, "predict_meta"):
+            return True
         return type(base).__module__.startswith("lightgbm")
 
     def predict_proba(self, X: Any) -> np.ndarray:
@@ -127,6 +131,25 @@ class _DefaultMLEnsemble:
         if X_df is None and arr is not None and self.feature_names and arr.shape[1] == len(self.feature_names):
             X_df = pd.DataFrame(arr, columns=self.feature_names)
 
+        has_bsl = (
+            ("nearest_bsl" in X.columns)
+            if isinstance(X, pd.DataFrame)
+            else (
+                ("nearest_bsl" in X)
+                if isinstance(X, (dict, pd.Series))
+                else (X_df is not None and "nearest_bsl" in X_df.columns)
+            )
+        )
+        has_ssl = (
+            ("nearest_ssl" in X.columns)
+            if isinstance(X, pd.DataFrame)
+            else (
+                ("nearest_ssl" in X)
+                if isinstance(X, (dict, pd.Series))
+                else (X_df is not None and "nearest_ssl" in X_df.columns)
+            )
+        )
+
         probs = []
         for m, fnames in self.models_with_features:
             is_lgbm = self._is_lightgbm_estimator(m)
@@ -150,6 +173,21 @@ class _DefaultMLEnsemble:
                             X_sub[col] = np.where(np.isfinite(col_vals), col_vals, np.nan)
                         else:
                             X_sub[col] = np.where(np.isfinite(col_vals), col_vals, 0.0)
+                if is_lgbm:
+                    if has_bsl and "nearest_bsl" in X_df.columns and "dist_resistance_pct" in X_sub.columns:
+                        bsl = pd.to_numeric(X_df["nearest_bsl"], errors="coerce").to_numpy(dtype=np.float64)
+                        bad_bsl = ~np.isfinite(bsl) | (bsl <= 0.0)
+                        if bad_bsl.any():
+                            X_sub["dist_resistance_pct"] = np.where(
+                                bad_bsl, np.nan, X_sub["dist_resistance_pct"].to_numpy(dtype=np.float64)
+                            )
+                    if has_ssl and "nearest_ssl" in X_df.columns and "dist_support_pct" in X_sub.columns:
+                        ssl = pd.to_numeric(X_df["nearest_ssl"], errors="coerce").to_numpy(dtype=np.float64)
+                        bad_ssl = ~np.isfinite(ssl) | (ssl <= 0.0)
+                        if bad_ssl.any():
+                            X_sub["dist_support_pct"] = np.where(
+                                bad_ssl, np.nan, X_sub["dist_support_pct"].to_numpy(dtype=np.float64)
+                            )
             elif arr is not None:
                 if fnames and arr.shape[1] == len(fnames):
                     X_sub = pd.DataFrame(arr, columns=fnames)
@@ -198,14 +236,23 @@ def _disable_estimator_parallelism(estimator: Any, _seen: Optional[set] = None) 
         except (AttributeError, TypeError):
             pass
 
-    # Recurse into sub-estimators
-    for attr_name in ("estimator", "base_estimator"):
+    # Recurse into sub-estimators (including TwoStageMetaModel & calibrators)
+    for attr_name in ("estimator", "base_estimator", "stage1_model", "stage2_model", "calibrator_"):
         try:
             sub_est = getattr(estimator, attr_name, None)
         except Exception:
             sub_est = None
         if sub_est is not None:
             _disable_estimator_parallelism(sub_est, _seen)
+
+    try:
+        calibrators = getattr(estimator, "calibrators_", None)
+    except Exception:
+        calibrators = None
+    if isinstance(calibrators, (list, tuple)):
+        for sub_est in calibrators:
+            if sub_est is not None:
+                _disable_estimator_parallelism(sub_est, _seen)
 
     try:
         estimators = getattr(estimator, "estimators_", None)

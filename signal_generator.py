@@ -9,6 +9,7 @@ Transforma o resultado do Juiz de Consenso em uma ordem parametrizada e segura:
 from __future__ import annotations
 
 import math
+import time
 import uuid
 from dataclasses import dataclass, field, asdict
 from typing import Any, Dict, List, Optional
@@ -19,19 +20,19 @@ from consensus_judge import ConsensusDecision
 @dataclass
 class TradeSignal:
     """Sinal operacional final pronto para roteamento ou backtest."""
-    signal_id: str
-    timestamp: int
-    symbol: str
-    direction: str              # 'BUY', 'SELL', 'HOLD'
-    entry_price: float
-    stop_loss: float
-    take_profit: float
-    atr: float
-    confidence: float
-    consensus_score: float
-    position_size: float
-    risk_dollars: float
-    rationale: str
+    signal_id: str = field(default_factory=lambda: f"sig_{uuid.uuid4().hex[:12]}")
+    timestamp: int = field(default_factory=lambda: int(time.time() * 1000))
+    symbol: str = ""
+    direction: str = "HOLD"     # 'BUY', 'SELL', 'HOLD'
+    entry_price: float = 0.0
+    stop_loss: float = 0.0
+    take_profit: float = 0.0
+    atr: float = 0.0
+    confidence: float = 0.0
+    consensus_score: float = 0.0
+    position_size: float = 0.0
+    risk_dollars: float = 0.0
+    rationale: str = ""
     is_vetoed: bool = False
     contributing_agents: List[Dict[str, Any]] = field(default_factory=list)
     metrics: Dict[str, Any] = field(default_factory=dict)

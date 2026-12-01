@@ -49,6 +49,7 @@ NON_CRYPTO_SUBTYPES = frozenset({
 })
 
 GP_QUOTE_SUFFIXES = ("USDT", "USDC", "USD", "PERP")
+GP_SWING_BREAKOUT_MAX_VWAP_DIST_PCT: float = 10.0
 
 # Lista estática canônica de ativos-base não-cripto (TradFi, ações, ETFs, pré-IPO, commodities e índices)
 # Nota: Criptoativos COIN lastreados/RWA (PAXG, XAUT, MANTRA, CFG, AIGENSYN, etc.) NÃO entram aqui.
@@ -333,6 +334,10 @@ class GoldenPotAgent:
 
         if is_bull_breakout or is_bear_breakout:
             direction = "BUY" if is_bull_breakout else "SELL"
+            if direction == "BUY" and not (0.0 <= dist_vwap_pct <= GP_SWING_BREAKOUT_MAX_VWAP_DIST_PCT):
+                return None
+            if direction == "SELL" and not (-GP_SWING_BREAKOUT_MAX_VWAP_DIST_PCT <= dist_vwap_pct <= 0.0):
+                return None
             momentum_score = min(abs(chg_pct) * 5.0, 50.0)
             proximity_score = 25.0 if (range_pos_pct >= 95.0 or range_pos_pct <= 5.0) else 15.0
             total_score = round(min(momentum_score + proximity_score + vol_score, 98.0), 1)

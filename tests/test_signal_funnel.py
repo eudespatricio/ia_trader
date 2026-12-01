@@ -42,7 +42,7 @@ def test_constants_contract():
                                         "cooldown", "bar_limit", "quota", "margin", "breaker", "gate_blocked",
                                         "excluded_symbol", "other", "stale_bar", "stale_candle",
                                         "climax_exhaustion", "confidence", "stale_data", "tape_veto",
-                                        "kill_switch"]
+                                        "kill_switch", "gp_timing_guard"]
 
 
 def test_table_schema(temp_db):

@@ -17,6 +17,7 @@ Classificar de forma 100% autônoma, matemática e sem lookahead bias o regime a
 from __future__ import annotations
 
 import logging
+import math
 import os
 import sqlite3
 from db_conn import connect as _db_connect
@@ -56,11 +57,111 @@ DEFAULT_DB_PATH = os.path.join(
 )
 
 
+def _opt_finite(v: Optional[float]) -> Optional[float]:
+    if v is None or isinstance(v, bool):
+        return None
+    try:
+        fv = float(v)
+    except (TypeError, ValueError):
+        return None
+    return fv if math.isfinite(fv) else None
+
+
+def detect_fast_regime_transition(
+    df_15m: Optional[pd.DataFrame],
+    btc_cvd_60m_usd: Optional[float] = None,
+    btc_cvd_60m_z: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Causal 15m EMA9/EMA21 + Wilder ADX(14) + 60m BTC CVD detector for fast macro regime shifts."""
+    cvd_usd = _opt_finite(btc_cvd_60m_usd)
+    cvd_z = _opt_finite(btc_cvd_60m_z)
+    base_out: Dict[str, Any] = {
+        "triggered": False,
+        "regime": None,
+        "bias": None,
+        "transition_state": "insufficient_data",
+        "adx_14": 0.0,
+        "ema_spread_pct": 0.0,
+        "ema_slope_pct": 0.0,
+        "ret_1h_pct": 0.0,
+        "btc_cvd_60m_usd": cvd_usd,
+        "btc_cvd_60m_z": cvd_z,
+    }
+    if df_15m is None or df_15m.empty or len(df_15m) < 25:
+        return base_out
+    if not {"high", "low", "close"}.issubset(df_15m.columns):
+        return base_out
+
+    high = df_15m["high"].astype(float).reset_index(drop=True)
+    low = df_15m["low"].astype(float).reset_index(drop=True)
+    close = df_15m["close"].astype(float).reset_index(drop=True)
+    c_last = float(close.iloc[-1])
+    if not math.isfinite(c_last) or c_last <= 0.0:
+        return base_out
+
+    ema_9 = close.ewm(span=9, adjust=False).mean()
+    ema_21 = close.ewm(span=21, adjust=False).mean()
+    e9_last = float(ema_9.iloc[-1])
+    e21_last = float(ema_21.iloc[-1])
+    e9_prev2 = float(ema_9.iloc[-3])
+    c_prev4 = float(close.iloc[-5])
+
+    ema_spread_pct = ((e9_last - e21_last) / e21_last) * 100.0 if e21_last > 0.0 else 0.0
+    ema_slope_pct = ((e9_last - e9_prev2) / e9_prev2) * 100.0 if e9_prev2 > 0.0 else 0.0
+    ret_1h_pct = ((c_last - c_prev4) / c_prev4) * 100.0 if c_prev4 > 0.0 else 0.0
+
+    up_move = high.diff()
+    down_move = -low.diff()
+    plus_dm = pd.Series(np.where((up_move > down_move) & (up_move > 0.0), up_move, 0.0), index=close.index)
+    minus_dm = pd.Series(np.where((down_move > up_move) & (down_move > 0.0), down_move, 0.0), index=close.index)
+    prev_c = close.shift(1)
+    tr = pd.concat([(high - low), (high - prev_c).abs(), (low - prev_c).abs()], axis=1).max(axis=1).fillna(0.0)
+    atr_s = tr.ewm(alpha=1.0 / 14.0, adjust=False).mean()
+    denom_atr = atr_s.replace(0.0, np.nan)
+    plus_di = 100.0 * plus_dm.ewm(alpha=1.0 / 14.0, adjust=False).mean() / denom_atr
+    minus_di = 100.0 * minus_dm.ewm(alpha=1.0 / 14.0, adjust=False).mean() / denom_atr
+    di_sum = (plus_di + minus_di).replace(0.0, np.nan)
+    dx = (100.0 * (plus_di - minus_di).abs() / di_sum).fillna(0.0)
+    adx_raw = float(dx.ewm(alpha=1.0 / 14.0, adjust=False).mean().iloc[-1])
+    adx_14 = adx_raw if math.isfinite(adx_raw) else 0.0
+
+    ema_spread_pct = ema_spread_pct if math.isfinite(ema_spread_pct) else 0.0
+    ema_slope_pct = ema_slope_pct if math.isfinite(ema_slope_pct) else 0.0
+    ret_1h_pct = ret_1h_pct if math.isfinite(ret_1h_pct) else 0.0
+
+    bull_flow_ok = (
+        (cvd_z is not None and cvd_z >= 1.5)
+        or (cvd_z is None and cvd_usd is not None and cvd_usd >= 15_000_000.0)
+        or (cvd_z is None and cvd_usd is None and adx_14 >= 25.0 and ret_1h_pct >= 0.80)
+    )
+    bear_flow_ok = (
+        (cvd_z is not None and cvd_z <= -1.5)
+        or (cvd_z is None and cvd_usd is not None and cvd_usd <= -15_000_000.0)
+        or (cvd_z is None and cvd_usd is None and adx_14 >= 25.0 and ret_1h_pct <= -0.80)
+    )
+
+    out = dict(
+        base_out,
+        transition_state="NONE",
+        adx_14=float(adx_14),
+        ema_spread_pct=float(ema_spread_pct),
+        ema_slope_pct=float(ema_slope_pct),
+        ret_1h_pct=float(ret_1h_pct),
+    )
+    if c_last > e9_last > e21_last and ema_spread_pct >= 0.15 and ema_slope_pct > 0.0 and adx_14 >= 20.0 and bull_flow_ok:
+        out.update(triggered=True, regime="BULL_TREND", bias="BULLISH", transition_state="FAST_BULL_BREAKOUT")
+    elif c_last < e9_last < e21_last and ema_spread_pct <= -0.15 and ema_slope_pct < 0.0 and adx_14 >= 20.0 and bear_flow_ok:
+        out.update(triggered=True, regime="BEAR_TREND", bias="BEARISH", transition_state="FAST_BEAR_BREAKDOWN")
+    return out
+
+
 class MarketRegimeClassifier:
     """
     Classificador Quantitativo de Regimes de Mercado.
     Avalia a estrutura do BTC e ETH para ditar o contexto macro para todos os agentes.
     """
+
+    detect_fast_regime_transition = staticmethod(detect_fast_regime_transition)
 
     def __init__(self, db_path: Any = _UNSET, min_persist_interval_s: float = 300.0):
         # None ou "" desativa explicitamente a persistência em banco (evita poluição em testes/enricher).
@@ -105,7 +206,15 @@ class MarketRegimeClassifier:
         except Exception as e:
             logger.warning(f"Erro ao inicializar tabela market_regime: {e}")
 
-    def classify_from_df(self, df: pd.DataFrame, symbol: str = "BTCUSDT") -> RegimeClassification:
+    def classify_from_df(
+        self,
+        df: pd.DataFrame,
+        symbol: str = "BTCUSDT",
+        *,
+        df_15m: Optional[pd.DataFrame] = None,
+        btc_cvd_60m_usd: Optional[float] = None,
+        btc_cvd_60m_z: Optional[float] = None,
+    ) -> RegimeClassification:
         """
         Classifica o regime a partir de um DataFrame de velas (mínimo 50 períodos, ideal 100+).
         """
@@ -211,6 +320,29 @@ class MarketRegimeClassifier:
             confidence = 0.75
             recs = ["SCALP_REVERSION", "GOLDEN_POT_REVERSION"]
             rationale = f"Mercado oscilando em faixa lateral (RSI {rsi:.1f}, ret 24p {ret_24p:+.2f}%). Regime excelente para reversão à média e scalps cirúrgicos."
+            if df_15m is not None:
+                fast = detect_fast_regime_transition(
+                    df_15m,
+                    btc_cvd_60m_usd=btc_cvd_60m_usd,
+                    btc_cvd_60m_z=btc_cvd_60m_z,
+                )
+                if fast.get("triggered"):
+                    confidence = 0.72
+                    if fast["regime"] == "BULL_TREND":
+                        regime = "BULL_TREND"
+                        bias = "BULLISH"
+                        recs = ["SWING_BREAKOUT", "MOMENTUM_TREND", "SCALP_LONG"]
+                    else:
+                        regime = "BEAR_TREND"
+                        bias = "BEARISH"
+                        recs = ["SWING_SHORT", "SCALP_SHORT", "DEFENSIVE_REDUCE_SIZE"]
+                    rationale = (
+                        f"[FAST_15M_TRANSITION] Transição rápida 15m ({fast['transition_state']}): "
+                        f"ADX15m {fast['adx_14']:.1f}, EMA9/21 {fast['ema_spread_pct']:+.2f}%, ret1h {fast['ret_1h_pct']:+.2f}%."
+                    )
+                    metrics["fast_transition"] = 1.0
+                    metrics["fast_adx_15m"] = float(fast["adx_14"])
+                    metrics["fast_ema_spread_15m_pct"] = float(fast["ema_spread_pct"])
 
         classification = RegimeClassification(
             regime=regime,

@@ -668,9 +668,9 @@ def get_flow_gate_stats(limit: int = 10) -> Dict[str, Any]:
     return {"available": available, "counts": counts, "pct": pct, "total": total, "last": last}
 
 
-def get_tape_data_ages(symbol: str) -> Dict[str, Optional[float]]:
+def get_tape_data_ages(symbol: str) -> Dict[str, Any]:
     """Idade (s) do último snapshot de book e do último minuto de ticks do coletor (mode=ro)."""
-    out: Dict[str, Optional[float]] = {"book_age_s": None, "tick_age_s": None}
+    out: Dict[str, Any] = {"book_age_s": None, "tick_age_s": None, "book_stale": True}
     try:
         con = _ro_connect(MICRO_DB_PATH)
         try:
@@ -685,6 +685,7 @@ def get_tape_data_ages(symbol: str) -> Dict[str, Optional[float]]:
             con.close()
     except Exception as e:
         logger.debug(f"microstructure.db indisponível: {e}")
+    out["book_stale"] = bool(out["book_age_s"] is None or out["book_age_s"] > 120.0)
     return out
 
 

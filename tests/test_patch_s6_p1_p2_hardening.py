@@ -150,6 +150,7 @@ def _stub_daemon_cycle_evaluations(
     daemon.evaluate_scalp_opportunities = _noop
     daemon.evaluate_swing_opportunities = _noop
     daemon.evaluate_swing_4h_opportunities = _noop
+    daemon._run_daily_ml_retrain_15m = lambda *a, **k: {}
     return state
 
 
@@ -305,6 +306,7 @@ def test_p1_1_ml_retrain_runs_in_background_non_blocking_with_concurrency_guard_
 
     monkeypatch.setattr(daemon, "_refresh_training_majors_1h", _fake_refresh)
     monkeypatch.setattr(daemon, "_run_daily_ml_retrain_models", _blocking_retrain)
+    monkeypatch.setattr(daemon, "_run_daily_ml_retrain_15m", lambda *a, **k: {})
 
     async def _scenario():
         loop_task = asyncio.create_task(daemon.run_loop(max_cycles=0))
@@ -336,7 +338,8 @@ def test_p1_1_ml_retrain_runs_in_background_non_blocking_with_concurrency_guard_
             assert counts["refresh"] == 1
             assert counts["retrain"] == 1
 
-            # Release background retrain and wait for clean completion
+            # Restore fresh check timestamp and release background retrain
+            daemon._last_ml_retrain_check_s = time.time()
             retrain_release_ev.set()
             await asyncio.wait_for(task_ref, timeout=5.0)
             assert retrain_finished_ev.is_set()
@@ -498,6 +501,7 @@ def test_p1_1_request_shutdown_during_refresh_orders_teardown_and_skips_cpu_retr
 
     monkeypatch.setattr(daemon2, "_refresh_training_majors_1h", _refresh_sets_shutdown)
     monkeypatch.setattr(daemon2, "_run_daily_ml_retrain_models", _cpu_retrain_should_not_run)
+    monkeypatch.setattr(daemon2, "_run_daily_ml_retrain_15m", _cpu_retrain_should_not_run)
     asyncio.run(daemon2._run_daily_ml_retrain_background())
     assert cpu_calls["count"] == 0
 
@@ -716,7 +720,8 @@ def test_p1_2_evolution_manager_calls_walk_forward_strictly_once_on_force_promot
     saved_path = os.path.join(model_dir, "rf_model_v1.joblib")
     assert os.path.exists(saved_path)
     loaded = ModelTrainer.load_model(saved_path)
-    _assert_metrics_equal(loaded["metrics"], wf_calls[0])
+    from model_trainer import _slim_eval_metrics
+    _assert_metrics_equal(loaded["metrics"], _slim_eval_metrics(wf_calls[0]))
 
 
 # ---------------------------------------------------------------------------

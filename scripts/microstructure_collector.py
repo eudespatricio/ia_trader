@@ -16,6 +16,7 @@ Uso:
 """
 import json
 import logging
+import math
 import os
 import signal
 import sqlite3
@@ -24,11 +25,13 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from typing import Dict
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
+from data.book_imbalance import compute_cascaded_depth_notionals
+from data.microstructure_reader import IndexPriceStaleGuard
 from db_conn import connect as _db_connect
 from scripts.binance_ws_collector import BinanceFuturesWSCollector
 
@@ -156,6 +159,85 @@ def get_active_golden_pot_symbols(top_n: int = DEFAULT_GP_TOP_N) -> list:
             conn.close()
 
 
+def get_open_position_symbols(cache_db: Optional[str] = None) -> List[str]:
+    """Lê posições OPEN em paper_positions (mode=ro) para fixá-las na cobertura ativa do coletor."""
+    target_db = cache_db or CACHE_DB
+    if not target_db or not os.path.exists(target_db):
+        return []
+    conn: Optional[sqlite3.Connection] = None
+    try:
+        conn = _db_connect(f"file:{os.path.abspath(target_db)}?mode=ro", uri=True, timeout=5.0)
+        conn.execute("PRAGMA busy_timeout=5000")
+        rows = conn.execute(
+            "SELECT DISTINCT UPPER(symbol) FROM paper_positions WHERE status='OPEN'"
+        ).fetchall()
+        out: List[str] = []
+        seen = set()
+        for r in rows:
+            if not r or not r[0]:
+                continue
+            sym = str(r[0]).upper().strip()
+            if sym and sym not in seen:
+                seen.add(sym)
+                out.append(sym)
+        return out
+    except Exception as e:  # noqa: BLE001
+        if "no such table" not in str(e).lower():
+            log.debug("Falha ao consultar paper_positions em %s: %s", target_db, e)
+        return []
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def resolve_active_symbols(
+    base_symbols: Optional[Sequence[str]] = None,
+    open_symbols: Optional[Sequence[str]] = None,
+    gp_symbols: Optional[Sequence[str]] = None,
+    max_active: int = MAX_ACTIVE_SYMBOLS,
+) -> List[str]:
+    """Resolve cobertura ativa com prioridade: open_symbols -> base_symbols -> gp_symbols (nunca despeja OPEN)."""
+    base_list = BASE_SYMBOLS if base_symbols is None else list(base_symbols)
+    open_list = list(open_symbols or [])
+    gp_list = list(gp_symbols or [])
+
+    unique_open: List[str] = []
+    seen = set()
+    for s in open_list:
+        sym = str(s or "").upper().strip()
+        if sym and sym not in seen:
+            seen.add(sym)
+            unique_open.append(sym)
+
+    cap = max(int(max_active), len(unique_open))
+    out: List[str] = list(unique_open)
+    for group in (base_list, gp_list):
+        for s in group:
+            if len(out) >= cap:
+                break
+            sym = str(s or "").upper().strip()
+            if sym and sym not in seen:
+                seen.add(sym)
+                out.append(sym)
+    return out
+
+
+def sync_active_symbols_table(conn: sqlite3.Connection, symbols: Sequence[str], now_ms: int) -> None:
+    """Remove símbolos rotacionados de active_symbols e faz upsert da lista atual."""
+    clean_syms = list(dict.fromkeys(str(s).upper().strip() for s in (symbols or []) if str(s).strip()))
+    ts = int(now_ms)
+    if clean_syms:
+        placeholders = ",".join("?" for _ in clean_syms)
+        conn.execute(f"DELETE FROM active_symbols WHERE symbol NOT IN ({placeholders})", tuple(clean_syms))
+        conn.executemany(
+            "INSERT OR REPLACE INTO active_symbols (symbol, updated_at) VALUES (?, ?)",
+            [(s, ts) for s in clean_syms],
+        )
+    else:
+        conn.execute("DELETE FROM active_symbols")
+    conn.commit()
+
+
 def connect():
     c = sqlite3.connect(DB_PATH, timeout=30)
     c.execute("PRAGMA busy_timeout=30000")
@@ -221,16 +303,18 @@ def book_snapshot(sym):
     try:
         fine = get_json(BITGET + "/merge-depth", {"symbol": sym, "productType": PT, "precision": "scale1", "limit": "max"}, retries=1)["data"]
         coarse = get_json(BITGET + "/merge-depth", {"symbol": sym, "productType": PT, "precision": "scale2", "limit": "max"}, retries=1)["data"]
-        # topo do livro preciso: usa a melhor precisão disponível
-        top = get_json(BITGET + "/merge-depth", {"symbol": sym, "productType": PT, "precision": "scale0", "limit": "5"}, retries=1)["data"]
+        # topo do livro preciso: usa a melhor precisão disponível com profundidade máxima para cascata fina
+        top = get_json(BITGET + "/merge-depth", {"symbol": sym, "productType": PT, "precision": "scale0", "limit": "max"}, retries=1)["data"]
         ba, bb = float(top["asks"][0][0]), float(top["bids"][0][0])
         sa, sb = float(top["asks"][0][1]), float(top["bids"][0][1])
         mid = (ba + bb) / 2
         micro = (ba * sb + bb * sa) / (sa + sb) if (sa + sb) > 0 else mid
-        f_a = depth_notional(fine["asks"], mid, BOOK_WINDOWS_FINE, "ask")
-        f_b = depth_notional(fine["bids"], mid, BOOK_WINDOWS_FINE, "bid")
-        c_a = depth_notional(coarse["asks"], mid, BOOK_WINDOWS_COARSE, "ask")
-        c_b = depth_notional(coarse["bids"], mid, BOOK_WINDOWS_COARSE, "bid")
+        bid_scales = [top["bids"], fine["bids"], coarse["bids"]]
+        ask_scales = [top["asks"], fine["asks"], coarse["asks"]]
+        f_b = compute_cascaded_depth_notionals(bid_scales, mid, BOOK_WINDOWS_FINE)
+        f_a = compute_cascaded_depth_notionals(ask_scales, mid, BOOK_WINDOWS_FINE)
+        c_b = compute_cascaded_depth_notionals(bid_scales, mid, BOOK_WINDOWS_COARSE)
+        c_a = compute_cascaded_depth_notionals(ask_scales, mid, BOOK_WINDOWS_COARSE)
         ts = int(top.get("ts") or time.time() * 1000)
         return (ts, sym, mid, (ba - bb) / mid * 1e4, (micro - mid) / mid * 1e4, sb, sa,
                 f_b[2], f_a[2], f_b[5], f_a[5], f_b[10], f_a[10],
@@ -383,6 +467,40 @@ def deriv_snapshot(sym):
         return deriv_snapshot_binance(sym)
 
 
+def collect_deriv_row(
+    sym: str,
+    index_guard: IndexPriceStaleGuard,
+    bitget_fn: Optional[Callable[[str], Tuple[Any, ...]]] = None,
+    binance_fn: Optional[Callable[[str], Tuple[Any, ...]]] = None,
+) -> Tuple[Any, ...]:
+    """Coleta derivs com detecção de index_price congelado e fallback para Binance (ou NULL fail-closed)."""
+    bg = bitget_fn or deriv_snapshot
+    bn = binance_fn or deriv_snapshot_binance
+    row = tuple(bg(sym))
+    mk = row[4] if len(row) > 4 else None
+    ix = row[5] if len(row) > 5 else None
+    ts = int(row[0]) if len(row) > 0 and row[0] is not None else None
+    is_stale, _ = index_guard.observe(sym, mark_price=mk, index_price=ix, ts_ms=ts)
+    if not is_stale:
+        return row
+
+    try:
+        bn_row = tuple(bn(sym))
+        bn_ix = bn_row[5] if len(bn_row) > 5 else None
+        bn_ix_f = float(bn_ix) if bn_ix is not None else float("nan")
+        orig_ix_f = float(ix) if ix is not None else float("nan")
+        if math.isfinite(bn_ix_f) and bn_ix_f > 0.0 and (not math.isfinite(orig_ix_f) or bn_ix_f != orig_ix_f):
+            index_guard.reset(sym)
+            return bn_row
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Fallback deriv Binance falhou para %s: %s", sym, exc)
+
+    row_list = list(row)
+    if len(row_list) > 5:
+        row_list[5] = None
+    return tuple(row_list)
+
+
 def binance_fetch(conn, sym, endpoint, kind, start_ms=None, end_ms=None, limit=500):
     p = {"symbol": sym, "period": "5m", "limit": limit}
     if start_ms:
@@ -490,8 +608,15 @@ def main():
     signal.signal(signal.SIGINT, lambda *_: STOP.set())
     conn = connect()
     agg = TickAggregator()
+    index_guard = IndexPriceStaleGuard()
     threading.Thread(target=binance_backfill_and_update, daemon=True, name="binance").start()
-    active_symbols = list(BASE_SYMBOLS)
+    active_symbols = resolve_active_symbols(
+        base_symbols=BASE_SYMBOLS,
+        open_symbols=get_open_position_symbols(cache_db=CACHE_DB),
+        gp_symbols=get_active_golden_pot_symbols(top_n=DEFAULT_GP_TOP_N),
+        max_active=MAX_ACTIVE_SYMBOLS,
+    )
+    SYMBOLS[:] = active_symbols
     ws_collector = BinanceFuturesWSCollector(symbols=active_symbols, on_trade=agg.ingest_ws_trade, stop_event=STOP)
     ws_collector.start()
     log.info("Coletor iniciado: %s | book=%ss fills=%ss deriv=%ss", active_symbols, BOOK_EVERY, FILLS_EVERY, DERIV_EVERY)
@@ -501,18 +626,21 @@ def main():
         now = time.time()
         if now >= due["symbols"]:
             due["symbols"] = now + SYMBOLS_REFRESH_EVERY
+            open_syms = get_open_position_symbols(cache_db=CACHE_DB)
             gp_syms = get_active_golden_pot_symbols(top_n=DEFAULT_GP_TOP_N)
-            current_syms = list(dict.fromkeys(BASE_SYMBOLS + gp_syms))[:MAX_ACTIVE_SYMBOLS]
-            if set(current_syms) != set(active_symbols):
+            current_syms = resolve_active_symbols(
+                base_symbols=BASE_SYMBOLS,
+                open_symbols=open_syms,
+                gp_symbols=gp_syms,
+                max_active=MAX_ACTIVE_SYMBOLS,
+            )
+            if set(current_syms) != set(active_symbols) or current_syms != active_symbols:
                 log.info("Expansão dinâmica de cobertura: %s -> %s", active_symbols, current_syms)
                 active_symbols = current_syms
+                SYMBOLS[:] = active_symbols
                 ws_collector.update_symbols(active_symbols)
             try:
-                conn.executemany(
-                    "INSERT OR REPLACE INTO active_symbols VALUES (?,?)",
-                    [(s, int(now * 1000)) for s in active_symbols]
-                )
-                conn.commit()
+                sync_active_symbols_table(conn, active_symbols, int(now * 1000))
             except Exception as e:
                 log.warning("Erro ao atualizar active_symbols: %s", e)
 
@@ -548,7 +676,7 @@ def main():
             rows = []
             for s in list(active_symbols):
                 try:
-                    rows.append(deriv_snapshot(s))
+                    rows.append(collect_deriv_row(s, index_guard))
                 except Exception as e:   # noqa: BLE001
                     counts["errors"] += 1; log.warning("deriv %s: %s", s, e)
             if rows:

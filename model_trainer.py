@@ -54,6 +54,23 @@ if not logger.handlers:
     logger.setLevel(logging.INFO)
 
 
+DEAD_ML_FEATURES: frozenset[str] = frozenset({
+    "ob_spread",
+    "ob_imbalance",
+    "macro_cpi",
+    "macro_fedfunds",
+    "macro_sp500",
+})
+RAW_EVAL_METRIC_KEYS: Tuple[str, ...] = ("y_true", "y_pred", "y_proba", "test_indices")
+
+
+def _slim_eval_metrics(metrics: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Return a copy of evaluation metrics stripped of raw OOS arrays."""
+    if not isinstance(metrics, dict):
+        return {}
+    return {k: v for k, v in metrics.items() if k not in RAW_EVAL_METRIC_KEYS}
+
+
 def _atomic_joblib_dump(payload: Any, filepath: str, compress: int = 3) -> None:
     """Persist joblib artifact atomically via temporary file in destination dir + os.replace."""
     target = os.path.abspath(filepath)
@@ -549,7 +566,7 @@ class ModelTrainer:
             feature_cols = [c for c in feature_columns if c in df_clean.columns]
         else:
             num_cols = df_clean.select_dtypes(include=[np.number]).columns
-            exclude_cols = {"timestamp", "target"}
+            exclude_cols = {"timestamp", "target"} | DEAD_ML_FEATURES
             feature_cols = [c for c in num_cols if c not in exclude_cols]
 
         X = df_clean[feature_cols].copy()
@@ -570,8 +587,9 @@ class ModelTrainer:
                 min_child_samples=100,
                 reg_alpha=1.0,
                 reg_lambda=5.0,
-                subsample=0.8,
-                colsample_bytree=0.8,
+                subsample=0.7,
+                subsample_freq=1,
+                colsample_bytree=0.6,
                 class_weight="balanced",
                 device=self.device,
                 n_jobs=eff_jobs if self.device == "cpu" else -1,
@@ -580,10 +598,10 @@ class ModelTrainer:
             )
         elif self.model_type in ("extratrees", "et"):
             return ExtraTreesClassifier(
-                n_estimators=200,
+                n_estimators=300,
                 max_depth=8,
                 min_samples_split=20,
-                min_samples_leaf=10,
+                min_samples_leaf=50,
                 max_features="sqrt",
                 class_weight="balanced",
                 n_jobs=self.n_jobs,
@@ -591,10 +609,10 @@ class ModelTrainer:
             )
         else:
             return RandomForestClassifier(
-                n_estimators=200,
+                n_estimators=300,
                 max_depth=8,
                 min_samples_split=20,
-                min_samples_leaf=10,
+                min_samples_leaf=50,
                 max_features="sqrt",
                 class_weight="balanced",
                 n_jobs=self.n_jobs,
@@ -955,6 +973,7 @@ class ModelTrainer:
         filename = save_name or f"{self.model_type}_model_v1.joblib"
         filepath = os.path.join(self.models_dir, filename)
 
+        slim_metrics = _slim_eval_metrics(eval_metrics)
         payload: Dict[str, Any] = {
             "model": final_model,
             "model_type": self.model_type,
@@ -966,7 +985,7 @@ class ModelTrainer:
             "multiple_sl": self.multiple_sl,
             "confidence_threshold": self.confidence_threshold,
             "device_info": self.device_info,
-            "metrics": eval_metrics,
+            "metrics": slim_metrics,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "version": "1.0.0",
         }

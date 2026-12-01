@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import Dict, List, Optional, Any, Union
+from typing import Dict, List, Optional, Any, Union, Tuple
 
 import numpy as np
 import pandas as pd
@@ -82,6 +82,13 @@ class FeatureEngineer:
         "funding_zscore", "funding_rate",
     ]
 
+    OPTIONAL_STRUCTURE_COLUMNS: Tuple[str, ...] = (
+        "nearest_bsl",
+        "nearest_ssl",
+        "dist_resistance_pct",
+        "dist_support_pct",
+    )
+
     @classmethod
     def get_feature_names(cls) -> List[str]:
         """Retorna a lista padronizada de nomes de features numéricas para modelos de ML."""
@@ -146,8 +153,18 @@ class FeatureEngineer:
 
         # Estocástico (14, 3)
         stoch = ta.momentum.StochasticOscillator(high=high, low=low, close=close, window=14, smooth_window=3, fillna=False)
-        df["stoch_k"] = stoch.stoch()
-        df["stoch_d"] = stoch.stoch_signal()
+        stoch_k = stoch.stoch()
+        smin = low.rolling(window=14, min_periods=14).min()
+        smax = high.rolling(window=14, min_periods=14).max()
+        flat_stoch = smax.notna() & (smax == smin)
+        if flat_stoch.any():
+            stoch_k = stoch_k.copy()
+            stoch_k.loc[flat_stoch] = 50.0
+            stoch_d = stoch_k.rolling(window=3, min_periods=3).mean()
+        else:
+            stoch_d = stoch.stoch_signal()
+        df["stoch_k"] = stoch_k
+        df["stoch_d"] = stoch_d
 
         # Sinais de Limite
         df["rsi_overbought"] = (df["rsi_14"] >= 70.0).astype(float)
@@ -190,6 +207,9 @@ class FeatureEngineer:
         df["bb_low"] = bb.bollinger_lband()
         df["bb_width"] = bb.bollinger_wband()
         df["bb_pband"] = bb.bollinger_pband()
+        flat_bb = df["bb_high"].notna() & (df["bb_high"] == df["bb_low"])
+        if flat_bb.any():
+            df.loc[flat_bb, "bb_pband"] = 0.5
 
         return df
 
@@ -467,25 +487,35 @@ class FeatureEngineer:
         """
         Sanitização e tratamento numérico:
         1. Substituição de infinitos por NaN.
-        2. Se drop_na=True e o DataFrame possuir dados suficientes (> 200 velas),
-           elimina as primeiras linhas de aquecimento das médias longas (SMA 200).
-        3. Para séries mais curtas (<= 200 velas) ou remanescentes, aplica preenchimento
-           retroativo (bfill) e prospectivo (ffill) seguro para garantir integridade.
-        4. Garante ausência total de NaNs ou infinitos residuais.
+        2. Colunas opcionais de estrutura (OPTIONAL_STRUCTURE_COLUMNS) nunca descartam barras
+           nem recebem ffill/bfill (evita sangramento de BSL/SSL rompidos e vazamento futuro).
+        3. Se drop_na=True e len > 200: remove apenas o prefixo de aquecimento (warmup) das
+           colunas core (SMA 200 etc.), reseta o índice e preenche NaNs residuais com 0.0.
+        4. Para séries curtas (<= 200): aplica ffill() apenas nas colunas core e preenche com 0.0.
         """
-        cleaned = df.replace([np.inf, -np.inf], np.nan)
+        cleaned = df.replace([np.inf, -np.inf], np.nan).copy()
+        opt_cols = [c for c in cls.OPTIONAL_STRUCTURE_COLUMNS if c in cleaned.columns]
+        core_cols = [c for c in cleaned.columns if c not in opt_cols]
 
         if drop_na:
             if len(cleaned) > 200:
-                # Janela de aquecimento do SMA 200
-                cleaned = cleaned.dropna().reset_index(drop=True)
+                if core_cols:
+                    warmup_end = 0
+                    for c in core_cols:
+                        valid_pos = np.flatnonzero(cleaned[c].notna().to_numpy())
+                        if valid_pos.size > 0 and int(valid_pos[0]) > warmup_end:
+                            warmup_end = int(valid_pos[0])
+                    cleaned = cleaned.iloc[warmup_end:].reset_index(drop=True)
+                else:
+                    cleaned = cleaned.reset_index(drop=True)
+                cleaned = cleaned.fillna(0.0)
             else:
-                # Séries curtas: preserva registros utilizando preenchimento coerente
-                cleaned = cleaned.ffill().fillna(0.0).reset_index(drop=True)
+                if core_cols:
+                    cleaned[core_cols] = cleaned[core_cols].ffill()
+                cleaned = cleaned.fillna(0.0).reset_index(drop=True)
         else:
             cleaned = cleaned.fillna(0.0)
 
-        # Garantia final absoluta contra NaNs residuais
         cleaned = cleaned.fillna(0.0)
         return cleaned
 

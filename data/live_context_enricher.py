@@ -13,6 +13,7 @@ import pandas as pd
 from db_conn import connect as _db_connect
 from agents.regime_classifier import MarketRegimeClassifier
 from data.data_integrations import AsyncHttpClient, YahooFinanceConnector
+from data.microstructure_reader import MicrostructureReader
 
 logger = logging.getLogger(__name__)
 
@@ -353,6 +354,20 @@ class LiveContextEnricher:
                                 pass
         except Exception as e:
             logger.debug(f"Falha ao processar tick_agg/binance_series: {e}")
+
+        try:
+            deriv_info = MicrostructureReader(self.micro_db_path).get_fresh_derivs_and_basis(symbol, int(ts_ms))
+            basis_valid = bool(deriv_info.get("basis_valid", False))
+            ctx["micro_basis_valid"] = basis_valid
+            basis_bps = deriv_info.get("basis_bps")
+            if basis_valid and basis_bps is not None and np.isfinite(float(basis_bps)):
+                ctx["micro_basis_bps"] = float(basis_bps)
+            else:
+                ctx.pop("micro_basis_bps", None)
+        except Exception as e:
+            ctx["micro_basis_valid"] = False
+            ctx.pop("micro_basis_bps", None)
+            logger.debug(f"Falha ao processar basis de derivs: {e}")
 
         ctx["enrich_errors"] = int(self._enrich_error_count)
         return ctx

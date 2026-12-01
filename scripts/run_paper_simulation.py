@@ -54,10 +54,13 @@ import numpy as np
 import pandas as pd
 
 from db_conn import connect as _db_connect
+from counterfactual_ledger import COUNTERFACTUAL_SCORE_INTERVAL_S
 from data.data_loader import DataLoader
 from data.feature_engineering import FeatureEngineer
 from data.live_context_enricher import LiveContextEnricher
+from data.microstructure_reader import BOOK_MAX_AGE_S, MicrostructureReader
 from data.ml_features_v2 import enrich_v2_features_live, is_v2_feature_bundle
+from data.ml_features_v3 import enrich_v3_features_live, is_v3_feature_bundle
 from data.swing_4h_meta_sizer import Swing4HMetaSizer
 from data.swing_4h_strategy import (
     SWING_4H_BAR_MS,
@@ -68,10 +71,13 @@ from data.swing_4h_strategy import (
     resample_1h_to_closed_4h,
     should_exit_swing_4h_channel,
 )
+from agents.active_position_manager import FLOW_INVERSION_REASON, FlowThesisInversionManager
 from agents.golden_pot_agent import GoldenPotAgent, GP_QUOTE_SUFFIXES, NON_CRYPTO_BASE_EXCLUSIONS
+from agents.gp_timing_guard import evaluate_gp_timing_guards
 from agents.regime_classifier import MarketRegimeClassifier
+import agents.tape_reading_agent as _tra
 from agents.tape_reading_agent import MICROSTRUCTURE_DB, TapeReadingAgent
-from agents.technical_agent import TechnicalAgent, _disable_estimator_parallelism
+from agents.technical_agent import TechnicalAgent, _DefaultMLEnsemble, _disable_estimator_parallelism
 from signal_generator import TradeSignal
 from chatgpt_assistant import ChatGPTAssistant, DEFAULT_GEMINI_MODEL
 from smart_trade import (PaperTradingEngine, NON_CLOSING_TRADE_ACTIONS, STRATEGY_PROFILES,
@@ -128,7 +134,7 @@ GP_VOLUME_Z_MIN = 1.0               # volume_zscore_20 da vela de sinal >= limia
 GP_CLOSE_EXTREME_MIN = 0.70         # fechamento no topo (BUY) / fundo (SELL) da vela: posição >= 0.70 / <= 0.30
 GP_BREAKOUT_BARS = 12               # fecha acima da máxima / abaixo da mínima das N barras ANTERIORES (1h)
 # --- PROTEÇÕES FORENSES GP (Audit Forense & ADDENDUM E9) ---
-GP_STALE_BAR_MAX_AGE_MS = 90_000        # descarta sinal se vela fechou há > 90s (ajustado para ciclo de scan)
+GP_STALE_BAR_MAX_AGE_MS = 120_000       # descarta sinal se vela fechou há > 120s (ajustado para ciclo de scan)
 GP_CLIMAX_MAX_ATR_MOVE = 2.0            # bloqueia se variação em 3-4 barras > 2.0x ATR (exaustão de clímax)
 GP_CLIMAX_RSI_OVERSOLD = 25.0           # bloqueia SELL se RSI < 25.0
 GP_CLIMAX_RSI_OVERBOUGHT = 75.0         # bloqueia BUY se RSI > 75.0
@@ -154,6 +160,7 @@ SCALP_MIN_WARMUP_CANDLES = 200
 # --- DAY TRADE / DIRECTIONAL 1h ---
 SWING_MIN_COMMITTEE_CONFIDENCE = STRATEGY_PROFILES["DIRECTIONAL"].min_committee_confidence   # 0.70 (perfil)
 DIRECTIONAL_MIN_DIST_SR_PCT = 0.50    # Patch S7 (v1.0.20): bloqueia SELL colado em suporte / BUY colado em resistência (<0.50%, OOS PF 0.80->0.85, MaxDD -16pp)
+DIRECTIONAL_SR_BREAKOUT_CLEAR_PCT: float = 0.15  # Wave T3a: libera S/R após rompimento real (> +0.15% no preço live)
 SWING_STREAK_STOP_COOLDOWN_BARS = 2   # cooldown estendido (2h) após 2 STOP_LOSS consecutivos no símbolo
 SWING_MAX_LEVERAGE = 3.0              # teto de alavancagem 3x no modo S1 para day trade
 # --- SWING_4H (4h Trend-Following Donchian40 / ExitCh10) ---
@@ -264,6 +271,17 @@ class RealtimePriceTracker:
 
     drain_symbol = drain
 
+    def peek(self, symbol: str, max_age_s: float = 60.0) -> Optional[float]:
+        """Non-destructive read of fresh `last_px` without resetting high/low/has_unconsumed."""
+        sym = str(symbol or "").upper()
+        now_mono = time.monotonic()
+        with self._lock:
+            entry = self._ticks.get(sym)
+            if entry is None or (now_mono - float(entry["mono_ts"])) > float(max_age_s):
+                return None
+            px = float(entry["last_px"])
+        return px if (math.isfinite(px) and px > 0.0) else None
+
     @staticmethod
     def fetch_rest_price(symbol: str, timeout: float = 2.0) -> Optional[Tuple[float, int]]:
         sym = str(symbol).upper()
@@ -339,6 +357,9 @@ class PaperTradingDaemon:
         swing_4h_meta_mode: Optional[str] = None,
         enforce_directional_sr_filter: bool = True,
         directional_min_dist_sr_pct: float = DIRECTIONAL_MIN_DIST_SR_PCT,
+        allow_gp_unavailable_fallback: Optional[bool] = None,
+        enforce_gp_timing_guards: Optional[bool] = None,
+        enable_flow_early_cut: bool = False,
     ):
         self.poll_interval = poll_interval_seconds
         self.engine = engine or PaperTradingEngine()
@@ -382,6 +403,7 @@ class PaperTradingDaemon:
         self.is_running = False
         self._last_tick_bar_ts: Dict[str, int] = {}        # última barra FECHADA já aplicada por símbolo
         self._flow_gate_bar_cache: Dict[Tuple[str, str, int], bool] = {}  # dedupe do _flow_gate por (strategy, sym, bar_ts)
+        self._flow_gate_tape_cache: Dict[Tuple[str, str, int], Dict[str, Any]] = {}
         self._funding_refresh_done: Dict[str, int] = {}    # liquidação de funding já consultada (evita rede repetida)
         self.stale_bar_max_age_ms: int = 0 if type(self.loader).__name__ == "FakeLoader" else GP_STALE_BAR_MAX_AGE_MS
         self._swing_entered_bars: Set[Tuple[str, int]] = set()
@@ -395,12 +417,25 @@ class PaperTradingDaemon:
         self._last_ml_retrain_check_s: float = self._load_last_ml_retrain_check_s()
         self._last_training_majors_refresh_s: float = 0.0
         self._ml_retrain_task: Optional[asyncio.Task] = None
+        self._last_cf_score_ms: Optional[int] = None
+        self._last_committee_signal: Optional[TradeSignal] = None
         self._shutdown_requested: bool = False
         self._gp_climax_logged_keys: Set[Tuple[str, int, str]] = set()
         self._gp_committee_rejected_bars: Dict[Tuple[str, int, str], str] = {}
         self._scalp_rejected_bars: Dict[Tuple[str, int], Tuple[int, str]] = {}
+        self._synced_4h_bars: Set[Tuple[str, int]] = set()
+        self._gp_evaluated_bars: Set[Tuple[str, int]] = set()
+        self._scalp_evaluated_bars: Set[Tuple[str, int]] = set()
+        self._swing_4h_evaluated_bars: Set[Tuple[str, int]] = set()
+        self._recent_gp_symbols: List[str] = []
+        self._candle_sync_task: Optional[asyncio.Task] = None
+        self.allow_gp_unavailable_fallback: bool = (
+            (not isinstance(self.loader, DataLoader))
+            if allow_gp_unavailable_fallback is None
+            else bool(allow_gp_unavailable_fallback)
+        )
         self.enable_live_context_enrichment: bool = not is_fake_loader
-        micro_db = getattr(self.tape_agent, "db_path", MICROSTRUCTURE_DB)
+        micro_db = self._micro_db_path()
         self.context_enricher = LiveContextEnricher(cache_db_path=self.engine.db_path, micro_db_path=micro_db)
         eff_swing_4h_meta_mode = (
             ("shadow" if is_fake_loader else "active")
@@ -411,11 +446,20 @@ class PaperTradingDaemon:
         self.require_strict_tape_majors: bool = (not is_fake_loader) if require_strict_tape_majors is None else bool(require_strict_tape_majors)
         self.use_scalp_squeeze_ml15: bool = (not is_fake_loader) if use_scalp_squeeze_ml15 is None else bool(use_scalp_squeeze_ml15)
         self.enforce_gp_btc_macro: bool = False if enforce_gp_btc_macro is None else bool(enforce_gp_btc_macro)
+        self.enforce_gp_timing_guards: bool = (
+            isinstance(self.loader, DataLoader)
+            if enforce_gp_timing_guards is None
+            else bool(enforce_gp_timing_guards)
+        )
         self.directional_maker_entry: bool = (not is_fake_loader) if directional_maker_entry is None else bool(directional_maker_entry)
         self.enforce_directional_sr_filter: bool = bool(enforce_directional_sr_filter)
         self.directional_min_dist_sr_pct: float = float(directional_min_dist_sr_pct)
         self.enable_realtime_monitor: bool = bool(enable_realtime_monitor)
+        self.enable_flow_early_cut: bool = bool(enable_flow_early_cut)
+        self.flow_early_cut_mgr = FlowThesisInversionManager(micro_db_path=self._micro_db_path())
         self.rt_tracker = RealtimePriceTracker()
+        self._last_btc_1h_feat_df: Optional[pd.DataFrame] = None
+        self._last_btc_15m_feat_df: Optional[pd.DataFrame] = None
         self._h1_dist_cache: Dict[str, Tuple[float, int, Optional[float]]] = {}
         self._scalp_ml15_signature: Tuple[Tuple[str, int, int], ...] = self._current_scalp_ml15_signature()
         self._scalp_ml15_models: List[Dict[str, Any]] = self._load_scalp_ml15_models()
@@ -484,10 +528,9 @@ class PaperTradingDaemon:
             return None
 
         feat_source: Any = latest
-        if (
-            self.enable_live_context_enrichment
-            and any(is_v2_feature_bundle(b) for b in self._scalp_ml15_models)
-        ):
+        has_v3_bundle = any(is_v3_feature_bundle(b) for b in self._scalp_ml15_models)
+        has_v2_bundle = any(is_v2_feature_bundle(b) for b in self._scalp_ml15_models)
+        if getattr(self, "enable_live_context_enrichment", False) and (has_v3_bundle or has_v2_bundle):
             if (df_feat is None or sym is None) and getattr(self, "_scalp_eval_ctx", None) is not None:
                 _ctx_df, _ctx_sym, _ctx_ts = self._scalp_eval_ctx
                 df_feat = _ctx_df if df_feat is None else df_feat
@@ -495,13 +538,40 @@ class PaperTradingDaemon:
                 decision_ts_ms = _ctx_ts if decision_ts_ms is None else decision_ts_ms
             if sym and df_feat is not None and not df_feat.empty:
                 dec_ts = int(decision_ts_ms if decision_ts_ms is not None else int(latest["timestamp"]) + SCALP_BAR_MS)
-                micro_db = getattr(self.tape_agent, "db_path", MICROSTRUCTURE_DB)
-                v2_feats = enrich_v2_features_live(
-                    sym, df_feat, SCALP_TIMEFRAME, self.engine.db_path, dec_ts, micro_db_path=micro_db
+                micro_db = self._micro_db_path()
+                live_feats = (
+                    enrich_v3_features_live(sym, df_feat, SCALP_TIMEFRAME, self.engine.db_path, dec_ts, micro_db_path=micro_db)
+                    if has_v3_bundle
+                    else enrich_v2_features_live(sym, df_feat, SCALP_TIMEFRAME, self.engine.db_path, dec_ts, micro_db_path=micro_db)
                 )
                 base_dict = latest.to_dict() if hasattr(latest, "to_dict") else dict(latest)
-                base_dict.update(v2_feats)
+                base_dict.update(live_feats)
                 feat_source = base_dict
+
+        def _has_feat_key(src: Any, key: str) -> bool:
+            if isinstance(src, dict):
+                return key in src
+            if hasattr(src, "index"):
+                return key in src.index
+            try:
+                return key in src
+            except TypeError:
+                return False
+
+        def _is_invalid_sr_level(src: Any, key: str) -> bool:
+            if not _has_feat_key(src, key):
+                return False
+            try:
+                v = float(src.get(key))
+            except (TypeError, ValueError):
+                return True
+            return (not np.isfinite(v)) or v <= 0.0
+
+        bsl_invalid = _is_invalid_sr_level(feat_source, "nearest_bsl")
+        ssl_invalid = _is_invalid_sr_level(feat_source, "nearest_ssl")
+        native_nan_feats = getattr(
+            _DefaultMLEnsemble, "NATIVE_NAN_FEATURES", ("dist_resistance_pct", "dist_support_pct")
+        )
 
         p_buys: List[float] = []
         p_sells: List[float] = []
@@ -509,14 +579,36 @@ class PaperTradingDaemon:
             try:
                 model = bundle["model"]
                 fnames = list(bundle["feature_names"])
-                row = {}
+                is_lgbm = _DefaultMLEnsemble._is_lightgbm_estimator(model)
+                row: Dict[str, float] = {}
                 for col in fnames:
-                    val = feat_source.get(col, 0.0)
-                    try:
-                        fval = float(val)
-                    except (TypeError, ValueError):
-                        fval = 0.0
-                    row[col] = fval if np.isfinite(fval) else 0.0
+                    if col in native_nan_feats or col in ("dist_resistance_pct", "dist_support_pct"):
+                        if is_lgbm:
+                            if col == "dist_resistance_pct" and bsl_invalid:
+                                row[col] = np.nan
+                            elif col == "dist_support_pct" and ssl_invalid:
+                                row[col] = np.nan
+                            else:
+                                val = feat_source.get(col, np.nan)
+                                try:
+                                    fval = float(val)
+                                except (TypeError, ValueError):
+                                    fval = np.nan
+                                row[col] = fval if np.isfinite(fval) else np.nan
+                        else:
+                            val = feat_source.get(col, 0.0)
+                            try:
+                                fval = float(val)
+                            except (TypeError, ValueError):
+                                fval = 0.0
+                            row[col] = fval if np.isfinite(fval) else 0.0
+                    else:
+                        val = feat_source.get(col, 0.0)
+                        try:
+                            fval = float(val)
+                        except (TypeError, ValueError):
+                            fval = 0.0
+                        row[col] = fval if np.isfinite(fval) else 0.0
                 X_df = pd.DataFrame([row], columns=fnames)
                 proba = np.asarray(model.predict_proba(X_df), dtype=float)
                 if proba.ndim == 2 and proba.shape[1] >= 3:
@@ -610,8 +702,11 @@ class PaperTradingDaemon:
         latest: Any,
         dir_sig: Optional[Dict[str, Any]] = None,
         min_dist_sr_pct: float = DIRECTIONAL_MIN_DIST_SR_PCT,
+        live_price: Optional[float] = None,
+        breakout_clear_pct: float = DIRECTIONAL_SR_BREAKOUT_CLEAR_PCT,
     ) -> Optional[str]:
-        """Patch S7 (v1.0.20): bloqueia SELL colado em suporte / BUY colado em resistência (< min_dist_sr_pct).
+        """Patch S7 (v1.0.20) + Wave T3a: bloqueia SELL colado em suporte / BUY colado em resistência (< min_dist_sr_pct),
+        recalculando contra `live_price` quando disponível e liberando após rompimento real (> breakout_clear_pct).
         Fail-open quando não há nível válido (NaN/None ou nearest_ssl/bsl <= 0) para não bloquear sem dado estrutural.
         """
         if min_dist_sr_pct <= 0.0 or direction not in ("BUY", "SELL"):
@@ -636,19 +731,116 @@ class PaperTradingDaemon:
         if lvl is not None and lvl <= 0.0:
             return None
 
-        dist = _extract_finite(latest, key)
-        if dist is None and isinstance(dir_sig, dict):
-            for ag in dir_sig.get("contributing_agents") or ():
-                if isinstance(ag, dict) and ag.get("agent_name") == "TechnicalAgent":
-                    dist = _extract_finite(ag.get("metrics"), key)
-                    if dist is not None:
-                        break
-        if dist is None:
-            return None
+        live_px: Optional[float] = None
+        if live_price is not None and not isinstance(live_price, bool):
+            try:
+                fpx = float(live_price)
+                if math.isfinite(fpx) and fpx > 0.0:
+                    live_px = fpx
+            except (TypeError, ValueError):
+                live_px = None
+
+        if live_px is not None and lvl is not None and lvl > 0.0:
+            clear_pct = max(0.0, float(breakout_clear_pct))
+            if direction == "BUY":
+                if ((live_px - lvl) / lvl) * 100.0 > clear_pct:
+                    return None
+                dist: Optional[float] = max(0.0, ((lvl - live_px) / live_px) * 100.0)
+            else:
+                if ((lvl - live_px) / lvl) * 100.0 > clear_pct:
+                    return None
+                dist = max(0.0, ((live_px - lvl) / live_px) * 100.0)
+        else:
+            dist = _extract_finite(latest, key)
+            if dist is None and isinstance(dir_sig, dict):
+                for ag in dir_sig.get("contributing_agents") or ():
+                    if isinstance(ag, dict) and ag.get("agent_name") == "TechnicalAgent":
+                        dist = _extract_finite(ag.get("metrics"), key)
+                        if dist is not None:
+                            break
+            if dist is None:
+                return None
+
         if dist < min_dist_sr_pct:
             sr_label = "suporte" if direction == "SELL" else "resistência"
             return f"dist_{sr_label}={dist:.2f}% < {min_dist_sr_pct:.2f}%"
         return None
+
+    def _micro_db_path(self) -> str:
+        """Resolves microstructure SQLite path dynamically (respecting monkeypatches on `agents.tape_reading_agent`)."""
+        return str(getattr(self.tape_agent, "db_path", None) or getattr(_tra, "MICROSTRUCTURE_DB", MICROSTRUCTURE_DB))
+
+    def _resolve_live_price(self, sym: str, now_ms: int) -> Optional[float]:
+        """Resolves fresh live price: 1) `book_features.mid` (<= BOOK_MAX_AGE_S), 2) `rt_tracker.peek` (<= 60s), 3) None."""
+        micro_db = self._micro_db_path()
+        book = MicrostructureReader(micro_db).get_fresh_book(sym, now_ms=int(now_ms), max_age_s=BOOK_MAX_AGE_S)
+        if isinstance(book, dict):
+            mid = book.get("mid")
+            if mid is not None and not isinstance(mid, bool):
+                try:
+                    fmid = float(mid)
+                    if math.isfinite(fmid) and fmid > 0.0:
+                        return fmid
+                except (TypeError, ValueError):
+                    pass
+        return self.rt_tracker.peek(sym, max_age_s=60.0)
+
+    @staticmethod
+    def _is_cached_tf_df_fresh(df: Optional[pd.DataFrame], now_ts: int, bar_ms: int) -> bool:
+        if df is None or df.empty or "timestamp" not in df.columns:
+            return False
+        try:
+            last_ts = int(float(df["timestamp"].iloc[-1]))
+        except (TypeError, ValueError, IndexError):
+            return False
+        return (int(now_ts) - (last_ts + int(bar_ms))) <= 2 * int(bar_ms)
+
+    def _update_btc_regime(
+        self,
+        now_ts: int,
+        df_1h: Optional[pd.DataFrame] = None,
+        df_15m: Optional[pd.DataFrame] = None,
+    ) -> None:
+        """Updates `_btc_regime_classifier` using fresh closed 1h + 15m BTC dfs and fresh 60m BTC CVD."""
+        if self._btc_regime_classifier is None:
+            return
+        if df_1h is not None and not df_1h.empty:
+            self._last_btc_1h_feat_df = df_1h
+            h1_df: Optional[pd.DataFrame] = df_1h
+        elif self._is_cached_tf_df_fresh(self._last_btc_1h_feat_df, int(now_ts), SWING_BAR_MS):
+            h1_df = self._last_btc_1h_feat_df
+        else:
+            self._last_btc_1h_feat_df = None
+            h1_df = None
+        if h1_df is None or h1_df.empty:
+            if df_15m is not None and not df_15m.empty and self._is_cached_tf_df_fresh(df_15m, int(now_ts), SCALP_BAR_MS):
+                self._last_btc_15m_feat_df = df_15m
+            return
+
+        if df_15m is not None and not df_15m.empty:
+            self._last_btc_15m_feat_df = df_15m
+            m15_df: Optional[pd.DataFrame] = df_15m
+        elif self._is_cached_tf_df_fresh(self._last_btc_15m_feat_df, int(now_ts), SCALP_BAR_MS):
+            m15_df = self._last_btc_15m_feat_df
+        else:
+            self._last_btc_15m_feat_df = None
+            m15_df = None
+
+        cvd_usd: Optional[float] = None
+        if m15_df is not None and not m15_df.empty:
+            micro_db = self._micro_db_path()
+            cvd_60m = MicrostructureReader(micro_db).get_cvd_window("BTCUSDT", int(now_ts), window_ms=3_600_000)
+            if cvd_60m.get("fresh"):
+                cvd_usd = float(cvd_60m.get("cvd_usd") or 0.0)
+        try:
+            self._btc_regime_classifier.classify_from_df(
+                h1_df,
+                symbol="BTCUSDT",
+                df_15m=m15_df,
+                btc_cvd_60m_usd=cvd_usd,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.debug(f"Aviso ao persistir regime BTCUSDT: {exc}")
 
     def _count_open_same_dir_majors(
         self,
@@ -776,9 +968,113 @@ class PaperTradingDaemon:
 
         await asyncio.gather(*[_update_symbol(s) for s in symbols_to_update], return_exceptions=True)
 
+    def check_flow_early_cuts(
+        self,
+        now_ms: Optional[int] = None,
+        prices: Optional[Dict[str, float]] = None,
+    ) -> List[Any]:
+        """Avalia posições abertas para corte antecipado causal por inversão de fluxo (P2)."""
+        if not self.enable_flow_early_cut:
+            return []
+        eff_now_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+        micro_db = self._micro_db_path()
+        self.flow_early_cut_mgr.micro_db_path = micro_db
+
+        with self.engine._lock:
+            open_positions = [
+                p for p in self.engine.positions.values()
+                if p.status == "OPEN" and p.side in ("LONG", "SHORT")
+            ]
+        self.flow_early_cut_mgr.prune_closed([p.position_id for p in open_positions])
+        if not open_positions:
+            return []
+
+        micro_reader = MicrostructureReader(micro_db)
+        closed_trades: List[Any] = []
+        price_map = {str(k).upper(): float(v) for k, v in (prices or {}).items() if v is not None}
+
+        for pos in open_positions:
+            sym = pos.symbol.upper()
+            px: Optional[float] = price_map.get(sym)
+            if px is None or not math.isfinite(px) or px <= 0.0:
+                px = self.rt_tracker.peek(sym, max_age_s=60.0)
+            if px is None or not math.isfinite(px) or px <= 0.0:
+                book = micro_reader.get_fresh_book(sym, now_ms=eff_now_ms, max_age_s=BOOK_MAX_AGE_S)
+                if isinstance(book, dict) and book.get("mid") is not None:
+                    try:
+                        fmid = float(book["mid"])
+                        if math.isfinite(fmid) and fmid > 0.0:
+                            px = fmid
+                    except (TypeError, ValueError):
+                        px = None
+            if px is None or not math.isfinite(px) or px <= 0.0:
+                if pos.current_price and math.isfinite(pos.current_price) and pos.current_price > 0.0:
+                    px = float(pos.current_price)
+                else:
+                    continue
+
+            initial_sl = float(pos.stop_loss)
+            if (
+                pos.entry_price > 0.0
+                and pos.entry_atr > 0.0
+                and (pos.tp1_hit or abs(initial_sl - pos.entry_price) / pos.entry_price < 0.002)
+            ):
+                prof = STRATEGY_PROFILES.get(pos.strategy_type)
+                sl_mult = float(prof.sl_atr_mult) if prof is not None else 1.5
+                initial_sl = (
+                    pos.entry_price - sl_mult * pos.entry_atr
+                    if pos.side == "LONG"
+                    else pos.entry_price + sl_mult * pos.entry_atr
+                )
+
+            risk_dist = abs(pos.entry_price - initial_sl)
+            mfe_r = 0.0
+            if risk_dist > 0.0:
+                if pos.side == "LONG":
+                    best_px = max(float(pos.highest_price or pos.entry_price), px, float(pos.entry_price))
+                    mfe_r = (best_px - pos.entry_price) / risk_dist
+                else:
+                    low_ref = float(pos.lowest_price) if (pos.lowest_price and pos.lowest_price > 0.0) else float(pos.entry_price)
+                    best_px = min(low_ref, px, float(pos.entry_price))
+                    mfe_r = (pos.entry_price - best_px) / risk_dist
+
+            decision = self.flow_early_cut_mgr.evaluate_position(
+                position_id=pos.position_id,
+                symbol=sym,
+                side=pos.side,
+                entry_price=float(pos.entry_price),
+                initial_stop_loss=initial_sl,
+                current_price=float(px),
+                entry_ts_ms=int(pos.entry_timestamp),
+                now_ms=eff_now_ms,
+                tp1_hit=bool(pos.tp1_hit),
+                mfe_r=mfe_r,
+                strategy_type=str(getattr(pos, "strategy_type", "") or ""),
+            )
+            if decision.should_cut:
+                trade = self.engine.close_position(
+                    pos.position_id,
+                    float(px),
+                    eff_now_ms,
+                    reason=FLOW_INVERSION_REASON,
+                )
+                if trade is not None:
+                    self.flow_early_cut_mgr.clear_position(pos.position_id)
+                    closed_trades.append(trade)
+                    logger.info(
+                        f"[ACTIVE_MGMT] [{sym}] {FLOW_INVERSION_REASON} @ ${trade.price:,.4f} | "
+                        f"r={decision.r_cur:+.2f}R | ticks={decision.consecutive_ticks} | PnL: ${trade.pnl:+.2f}"
+                    )
+
+        with self.engine._lock:
+            still_open = [p.position_id for p in self.engine.positions.values() if p.status == "OPEN"]
+        self.flow_early_cut_mgr.prune_closed(still_open)
+        return closed_trades
+
     async def _realtime_position_monitor_loop(self) -> None:
         """Monitora posições abertas em tempo real (1.0s) via WebSocket aggTrade + fallback REST leve."""
         last_funding_check_s: Dict[str, float] = {}
+        last_flow_cut_check_s: float = 0.0
         try:
             while self.is_running:
                 t0 = time.monotonic()
@@ -836,6 +1132,14 @@ class PaperTradingDaemon:
                                     f"[REALTIME] GATILHO SIMULADO: [{sym}] {t.action} "
                                     f"@ ${t.price:,.4f} | PnL: ${t.pnl:+.2f}"
                                 )
+                        if self.enable_flow_early_cut and (now_mono - last_flow_cut_check_s) >= 60.0:
+                            last_flow_cut_check_s = now_mono
+                            live_prices = {
+                                s: drained[s][0]
+                                for s in open_syms
+                                if drained.get(s) is not None and drained[s][0] > 0.0
+                            }
+                            await asyncio.to_thread(self.check_flow_early_cuts, now_ms, live_prices)
                     else:
                         last_funding_check_s.clear()
                 except asyncio.CancelledError:
@@ -1170,6 +1474,165 @@ class PaperTradingDaemon:
         """Após execute_* retornar None: motivo real registrado pelo engine (quota/margin/breaker/veto/other)."""
         self._fr(strategy, sym, bar_ts, str(getattr(self.engine, "last_open_reject", "other")))
 
+    @staticmethod
+    def _hypothetical_sl_tp(
+        strategy_type: str,
+        direction: str,
+        close: float,
+        atr: float,
+        *,
+        sl_override: Optional[float] = None,
+        tp_override: Optional[float] = None,
+    ) -> Tuple[Optional[float], Optional[float]]:
+        eff_atr = atr if (math.isfinite(atr) and atr > 0.0) else close * 0.008
+        prof = STRATEGY_PROFILES.get(strategy_type)
+        sgn = 1.0 if str(direction).upper() in ("BUY", "LONG") else -1.0
+        sl_val = sl_override if (sl_override is not None and math.isfinite(sl_override) and sl_override > 0.0) else None
+        tp_val = tp_override if (tp_override is not None and math.isfinite(tp_override) and tp_override > 0.0) else None
+        if sl_val is None and prof is not None:
+            cand_sl = close - sgn * prof.sl_atr_mult * eff_atr
+            sl_val = cand_sl if cand_sl > 0.0 else None
+        if tp_val is None and prof is not None and prof.tp1_atr_mult > 0.0:
+            cand_tp = close + sgn * prof.tp1_atr_mult * eff_atr
+            tp_val = cand_tp if cand_tp > 0.0 else None
+        return sl_val, tp_val
+
+    @staticmethod
+    def _signal_cf_meta(
+        obj: Any,
+        fallback_regime: Optional[str] = None,
+    ) -> Tuple[Optional[str], Optional[List[Any]]]:
+        """Extracts `(regime, contributing_agents/agent_signals)` from a `TradeSignal` object or dict."""
+        if obj is None:
+            return (str(fallback_regime).strip() if fallback_regime else None), None
+        if isinstance(obj, dict):
+            votes = obj.get("contributing_agents") or obj.get("agent_signals")
+            metrics = obj.get("metrics")
+            reg = obj.get("regime") or (metrics.get("regime") if isinstance(metrics, dict) else None) or fallback_regime
+        else:
+            votes = getattr(obj, "contributing_agents", None) or getattr(obj, "agent_signals", None)
+            metrics = getattr(obj, "metrics", None)
+            reg = getattr(obj, "regime", None) or (metrics.get("regime") if isinstance(metrics, dict) else None) or fallback_regime
+        votes_list = list(votes) if isinstance(votes, (list, tuple)) and len(votes) > 0 else None
+        reg_str = str(reg).strip() if (reg is not None and str(reg).strip()) else None
+        return reg_str, votes_list
+
+    @staticmethod
+    def _infer_candidate_side(
+        dir_sig: Dict[str, Any],
+        raw_votes: Optional[List[Any]],
+    ) -> Optional[str]:
+        """Recovers intended directional side when `SignalGenerator.generate` sets `direction='HOLD'` on veto/disagree."""
+        sig_dir = str(dir_sig.get("direction") or "").strip().upper()
+        if sig_dir in ("BUY", "SELL"):
+            return sig_dir
+        rationale = str(dir_sig.get("rationale") or "")
+        if "(Fase 2 - BUY)" in rationale:
+            return "BUY"
+        if "(Fase 2 - SELL)" in rationale:
+            return "SELL"
+        votes = raw_votes or []
+        n_buy, n_sell = 0, 0
+        for v in votes:
+            vd = v.to_dict() if hasattr(v, "to_dict") else (v if isinstance(v, dict) else {})
+            ag = str(vd.get("agent_name") or "")
+            v_dir = str(vd.get("direction") or "").strip().upper()
+            if ag == "TechnicalAgent" and v_dir in ("BUY", "SELL"):
+                return v_dir
+            if ag != "RiskSentinelAgent":
+                if v_dir == "BUY":
+                    n_buy += 1
+                elif v_dir == "SELL":
+                    n_sell += 1
+        if n_buy > n_sell:
+            return "BUY"
+        if n_sell > n_buy:
+            return "SELL"
+        return None
+
+    def _matched_tape_features(self, sym: str, strategy_type: str) -> Optional[Dict[str, Any]]:
+        lt = self.last_tape if isinstance(getattr(self, "last_tape", None), dict) else {}
+        if lt.get("symbol") == sym and lt.get("strategy_type") == strategy_type:
+            feats = lt.get("features")
+            return dict(feats) if isinstance(feats, dict) else None
+        return None
+
+    def _record_counterfactual_reject(
+        self,
+        ts_ms: int,
+        strategy: str,
+        symbol: str,
+        side: str,
+        ref_price: float,
+        reject_stage: str,
+        *,
+        sl_hyp: Optional[float] = None,
+        tp_hyp: Optional[float] = None,
+        regime: Optional[str] = None,
+        sub_rule: str = "",
+        agent_votes: Optional[List[Any]] = None,
+        micro_snapshot: Optional[Dict[str, Any]] = None,
+        cf_id: Optional[str] = None,
+    ) -> Optional[str]:
+        """Persists a rejected candidate signal in `CounterfactualLedger` via `engine.learning_tracker`."""
+        lt = getattr(self.engine, "learning_tracker", None)
+        if lt is None or not hasattr(lt, "record_counterfactual"):
+            return None
+        side_up = str(side or "").strip().upper()
+        if side_up not in ("BUY", "SELL", "LONG", "SHORT"):
+            return None
+        eff_reg = str(
+            regime
+            or getattr(getattr(self, "_btc_regime_classifier", None), "last_regime", None)
+            or "UNKNOWN"
+        )
+        eff_sr = str(sub_rule or "").strip()
+        if not eff_sr and agent_votes and hasattr(lt, "extract_structural_sub_rule"):
+            try:
+                eff_sr = str(lt.extract_structural_sub_rule(agent_votes) or "")
+            except Exception as exc:  # noqa: BLE001
+                logger.debug(f"Aviso ao extrair sub_rule de contrafactual ({symbol}): {exc}")
+        try:
+            return str(
+                lt.record_counterfactual(
+                    int(ts_ms),
+                    strategy,
+                    symbol,
+                    side_up,
+                    float(ref_price),
+                    reject_stage,
+                    sl_hyp=sl_hyp,
+                    tp_hyp=tp_hyp,
+                    regime=eff_reg,
+                    sub_rule=eff_sr,
+                    agent_votes=agent_votes,
+                    micro_snapshot=micro_snapshot,
+                    cf_id=cf_id,
+                )
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"Aviso ao registrar contrafactual ({strategy}/{symbol}/{reject_stage}): {exc}")
+            return None
+
+    def _score_counterfactuals_if_due(self, now_ms: Optional[int] = None) -> Optional[Dict[str, int]]:
+        """Runs zero-lookahead counterfactual scoring throttled by `COUNTERFACTUAL_SCORE_INTERVAL_S` (900s)."""
+        lt = getattr(self.engine, "learning_tracker", None)
+        if lt is None or not hasattr(lt, "score_pending_counterfactuals"):
+            return None
+        eff_now_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+        interval_ms = int(COUNTERFACTUAL_SCORE_INTERVAL_S * 1000)
+        if self._last_cf_score_ms is not None and (eff_now_ms - self._last_cf_score_ms) < interval_ms:
+            return None
+        self._last_cf_score_ms = eff_now_ms
+        try:
+            return lt.score_pending_counterfactuals(
+                micro_db_path=self._micro_db_path(),
+                now_ms=eff_now_ms,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"Aviso ao pontuar contrafactuais pendentes: {exc}")
+            return None
+
     def _build_committee_context(
         self, sym: str, latest: pd.Series, df_feat: Optional[pd.DataFrame], decision_ts_ms: int,
         timeframe: Optional[str] = None,
@@ -1180,15 +1643,22 @@ class PaperTradingDaemon:
             if df_feat is not None and not df_feat.empty:
                 try:
                     default_mdl = TechnicalAgent._get_default_model()
-                    if is_v2_feature_bundle(default_mdl):
+                    if is_v3_feature_bundle(default_mdl):
                         tf = timeframe or str(ctx.get("timeframe") or "1h")
-                        micro_db = getattr(self.tape_agent, "db_path", MICROSTRUCTURE_DB)
+                        micro_db = self._micro_db_path()
+                        v3_feats = enrich_v3_features_live(
+                            sym, df_feat, tf, self.engine.db_path, decision_ts_ms, micro_db_path=micro_db
+                        )
+                        ctx.update(v3_feats)
+                    elif is_v2_feature_bundle(default_mdl):
+                        tf = timeframe or str(ctx.get("timeframe") or "1h")
+                        micro_db = self._micro_db_path()
                         v2_feats = enrich_v2_features_live(
                             sym, df_feat, tf, self.engine.db_path, decision_ts_ms, micro_db_path=micro_db
                         )
                         ctx.update(v2_feats)
                 except Exception as exc:  # noqa: BLE001
-                    logger.warning(f"Falha no enriquecimento ML v2 em {sym}: {exc}")
+                    logger.warning(f"Falha no enriquecimento ML v2/v3 em {sym}: {exc}")
             return ctx
         return latest.to_dict()
 
@@ -1200,12 +1670,14 @@ class PaperTradingDaemon:
         (core.evaluate_market_async = agentes + consenso + veto do RiskSentinel + SignalGenerator) concordar
         na mesma direção, sem veto e com confiança >= mínimo do perfil. Retorna o TradeSignal REAL ou None."""
         self._committee_reject = "other"  # funil: motivo da última recusa do comitê
+        self._last_committee_signal = None
         decision_ts = ts + int(bar_ms or 0)
         tf = "5m" if bar_ms == GP_BAR_MS else ("15m" if bar_ms == SCALP_BAR_MS else "1h")
         context = self._build_committee_context(sym, latest, df_feat, decision_ts, timeframe=tf)
         committee = await self.engine.core.evaluate_market_async(
             context=context, symbol=sym, current_price=close, atr=atr, timestamp=ts, use_llm=True,
         )
+        self._last_committee_signal = committee
         if committee.is_vetoed:
             logger.info(f"[{sym}] {label} bloqueado: veto do RiskSentinel.")
             self._committee_reject = "veto"
@@ -1231,6 +1703,9 @@ class PaperTradingDaemon:
         if bar_ts is not None:
             cache_key = (strategy_type, sym, int(bar_ts))
             if cache_key in self._flow_gate_bar_cache:
+                cached_tape = self._flow_gate_tape_cache.get(cache_key)
+                if cached_tape is not None:
+                    self.last_tape = dict(cached_tape)
                 return self._flow_gate_bar_cache[cache_key]
 
         now_ms = int(time.time() * 1000)
@@ -1241,9 +1716,12 @@ class PaperTradingDaemon:
                 tape = self.tape_agent.evaluate(sym, direction, now_ms=now_ms)
         except Exception as e:  # noqa: BLE001 - falha do agente = indisponível (fail-open registrado)
             tape = {"vote": "HOLD", "status": "UNAVAILABLE", "reason": f"agent_error:{type(e).__name__}", "features": {}}
-        self.last_tape = {**tape, "strategy_type": strategy_type, "direction": direction}
+        self.last_tape = {**tape, "symbol": tape.get("symbol", sym), "strategy_type": strategy_type, "direction": direction}
         if tape.get("status") == "UNAVAILABLE":
-            if self.require_strict_tape_majors and strategy_type in ("DIRECTIONAL", "SCALP"):
+            if (
+                (self.require_strict_tape_majors and strategy_type in ("DIRECTIONAL", "SCALP"))
+                or (not self.allow_gp_unavailable_fallback and strategy_type in ("GOLDEN_POT", "FUNDING_CARRY"))
+            ):
                 decision = "BLOCKED"
             else:
                 decision = "UNAVAILABLE_PASSED"
@@ -1252,11 +1730,14 @@ class PaperTradingDaemon:
         else:
             decision = "BLOCKED"
         f = tape.get("features") or {}
-        prof = STRATEGY_PROFILES[strategy_type]
+        prof = STRATEGY_PROFILES.get(strategy_type)
         sgn = 1.0 if direction == "BUY" else -1.0
-        tp1_log = (close + sgn * prof.tp1_atr_mult * atr) if prof.tp1_atr_mult > 0.0 else 0.0
-        tp2_log = (close + sgn * prof.tp2_atr_mult * atr) if prof.tp2_atr_mult > 0.0 else 0.0
-        tp3_log = (close + sgn * prof.tp3_atr_mult * atr) if prof.tp3_atr_mult > 0.0 else 0.0
+        if prof is not None:
+            tp1_log = (close + sgn * prof.tp1_atr_mult * atr) if prof.tp1_atr_mult > 0.0 else 0.0
+            tp2_log = (close + sgn * prof.tp2_atr_mult * atr) if prof.tp2_atr_mult > 0.0 else 0.0
+            tp3_log = (close + sgn * prof.tp3_atr_mult * atr) if prof.tp3_atr_mult > 0.0 else 0.0
+        else:
+            tp1_log = tp2_log = tp3_log = 0.0
         self.engine.log_flow_gate({
             "ts_ms": now_ms, "symbol": sym, "strategy_type": strategy_type, "direction": direction,
             "decision": decision, "tape_vote": tape.get("vote"), "tape_status": tape.get("status"),
@@ -1271,7 +1752,9 @@ class PaperTradingDaemon:
         if bar_ts is not None:
             if len(self._flow_gate_bar_cache) > 2048:
                 self._flow_gate_bar_cache.clear()
+                self._flow_gate_tape_cache.clear()
             self._flow_gate_bar_cache[(strategy_type, sym, int(bar_ts))] = passed
+            self._flow_gate_tape_cache[(strategy_type, sym, int(bar_ts))] = dict(self.last_tape)
         if not passed:
             logger.info(f"[{sym}] {strategy_type} bloqueado pelo gate de fluxo: tape {tape.get('vote')} "
                         f"({tape.get('reason')}) x sinal {direction}.")
@@ -1362,6 +1845,16 @@ class PaperTradingDaemon:
         )
         return sig, lev
 
+    @staticmethod
+    def _mark_evaluated_bar(bar_set: Set[Tuple[str, int]], sym: str, bar_id: int) -> None:
+        """Registra barra já avaliada com poda limitada para eliminar falsos stale_bar em polls ociosos."""
+        bar_i = int(bar_id)
+        if len(bar_set) > 500:
+            min_keep = bar_i - 12
+            for k in [item for item in bar_set if item[1] < min_keep]:
+                bar_set.discard(k)
+        bar_set.add((sym, bar_i))
+
     async def evaluate_golden_pot_opportunities(self) -> None:
         """
         GOLDEN_POT v3 (ADDENDUM E7). Oportunidade = MOMENTUM com VOLATILIDADE EXTRAORDINÁRIA (gp_momentum_trigger)
@@ -1397,6 +1890,16 @@ class PaperTradingDaemon:
             else:
                 candidates.append(p)
         candidates = candidates[:GP_MAX_CANDIDATES]
+        if candidates:
+            merged_gp: List[str] = []
+            for p in candidates:
+                s_gp = str(p.get("symbol", "")).upper()
+                if s_gp and s_gp not in merged_gp:
+                    merged_gp.append(s_gp)
+            for s_prev in self._recent_gp_symbols:
+                if s_prev not in merged_gp:
+                    merged_gp.append(s_prev)
+            self._recent_gp_symbols = merged_gp[:16]
         if not candidates:
             self._fr(GPN, "*", nom, "no_data")
             return
@@ -1427,6 +1930,14 @@ class PaperTradingDaemon:
                 self._fr(GPN, sym, nom, "margin")
                 continue
 
+            expected_closed_bar_id = (nom // GP_BAR_MS) - 1
+            if (
+                self.stale_bar_max_age_ms > 0
+                and (sym, expected_closed_bar_id) in self._gp_evaluated_bars
+                and (now_ts - nom) > self.stale_bar_max_age_ms
+            ):
+                continue
+
             bar_ref = nom
             try:
                 df = await self._gp_fetch_closed_candles(sym, now_ts)
@@ -1450,6 +1961,8 @@ class PaperTradingDaemon:
                 candle_close_ts = ts + GP_BAR_MS
                 bar_age_ms = now_ts - candle_close_ts
                 if self.stale_bar_max_age_ms > 0 and bar_age_ms > self.stale_bar_max_age_ms:
+                    if int(bar_id) >= expected_closed_bar_id and (sym, int(bar_id)) in self._gp_evaluated_bars:
+                        continue
                     logger.debug(f"[{sym}] GP ignorado: vela 5m fechada há {bar_age_ms/1000:.1f}s (> {self.stale_bar_max_age_ms/1000}s, stale candle).")
                     self._fr(GPN, sym, ts, "stale_candle")
                     continue
@@ -1457,18 +1970,45 @@ class PaperTradingDaemon:
                 self._fi(GPN, sym, ts, "evaluated")
                 # Limite de 1 entrada GP por vela de 5m (qualquer símbolo) e cooldown por símbolo
                 if self._gp_entered_bar(bar_id):
+                    self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "bar_limit")
                     break
                 if self._gp_in_cooldown(sym, bar_id):
                     logger.debug(f"[{sym}] GP em cooldown ({GP_COOLDOWN_BARS} barras).")
+                    self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "cooldown")
                     continue
 
                 trig = self.gp_momentum_trigger(df_feat)
                 if trig is None:
+                    self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "no_trigger")
                     continue
                 direction, why = trig
+
+                if self.enforce_gp_timing_guards:
+                    micro_db = self._micro_db_path()
+                    tg_ok, tg_why, tg_diag = evaluate_gp_timing_guards(
+                        sym,
+                        direction,
+                        df_feat,
+                        now_ts,
+                        pot=pot,
+                        micro_db_path=micro_db,
+                        live_price=self._resolve_live_price(sym, now_ts),
+                    )
+                    if not tg_ok:
+                        px_tg = float(latest["close"])
+                        atr_tg = float(latest.get("atr_14", px_tg * 0.008))
+                        sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, px_tg, atr_tg)
+                        self._record_counterfactual_reject(
+                            ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_tg, "gp_timing_guard",
+                            sl_hyp=sl_h, tp_hyp=tp_h, micro_snapshot=tg_diag if isinstance(tg_diag, dict) else None,
+                        )
+                        self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
+                        logger.info(f"[{sym}] GP {direction} bloqueado por gp_timing_guard: {tg_why}.")
+                        self._fr(GPN, sym, ts, "gp_timing_guard")
+                        continue
 
                 # Alinhamento Macro via BTCUSDT 1h SMA200 (±1.5%, Patch S4.2)
                 if self.enforce_gp_btc_macro:
@@ -1476,10 +2016,18 @@ class PaperTradingDaemon:
                     if btc_dist is not None:
                         if direction == "BUY" and btc_dist < -GP_BTC_MACRO_MAX_COUNTER_DIST:
                             logger.info(f"[{sym}] GP BUY bloqueado por Macro BTC ({btc_dist:+.2%} < -1.5% SMA200).")
+                            px_m = float(latest["close"])
+                            sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, px_m, float(latest.get("atr_14", px_m * 0.008)))
+                            self._record_counterfactual_reject(ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_m, "gate_blocked", sl_hyp=sl_h, tp_hyp=tp_h)
+                            self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                             self._fr(GPN, sym, ts, "gate_blocked")
                             continue
                         if direction == "SELL" and btc_dist > GP_BTC_MACRO_MAX_COUNTER_DIST:
                             logger.info(f"[{sym}] GP SELL bloqueado por Macro BTC ({btc_dist:+.2%} > +1.5% SMA200).")
+                            px_m = float(latest["close"])
+                            sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, px_m, float(latest.get("atr_14", px_m * 0.008)))
+                            self._record_counterfactual_reject(ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, px_m, "gate_blocked", sl_hyp=sl_h, tp_hyp=tp_h)
+                            self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                             self._fr(GPN, sym, ts, "gate_blocked")
                             continue
 
@@ -1499,6 +2047,7 @@ class PaperTradingDaemon:
                             }
                         self._gp_climax_logged_keys.add(climax_key)
                         logger.info(f"[{sym}] GP bloqueado por exaustão de clímax ({direction}): {climax_why}.")
+                    self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "climax_exhaustion")
                     continue
 
@@ -1507,6 +2056,7 @@ class PaperTradingDaemon:
                 gp_comm_key = (sym, int(bar_id), str(direction))
                 cached_gp_reject = self._gp_committee_rejected_bars.get(gp_comm_key)
                 if cached_gp_reject is not None:
+                    self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, cached_gp_reject)
                     continue
 
@@ -1516,12 +2066,21 @@ class PaperTradingDaemon:
                 if committee is None:
                     comm_reason = getattr(self, "_committee_reject", "other")
                     if comm_reason in ("committee_disagree", "veto", "low_confidence"):
+                        reg_cf, votes_cf = self._signal_cf_meta(self._last_committee_signal)
+                        sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, close, atr)
+                        self._record_counterfactual_reject(
+                            ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, close, comm_reason,
+                            sl_hyp=sl_h, tp_hyp=tp_h,
+                            regime=reg_cf,
+                            agent_votes=votes_cf,
+                        )
                         if len(self._gp_committee_rejected_bars) > 500:
                             min_keep = int(bar_id) - 12
                             self._gp_committee_rejected_bars = {
                                 k: v for k, v in self._gp_committee_rejected_bars.items() if k[1] >= min_keep
                             }
                         self._gp_committee_rejected_bars[gp_comm_key] = comm_reason
+                        self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, comm_reason)
                     continue
                 self._fi(GPN, sym, ts, "committee_agree")
@@ -1546,6 +2105,15 @@ class PaperTradingDaemon:
                     sl_atr_mult=sl_mult_adaptive,
                 )
                 if not self._flow_gate("GOLDEN_POT", sym, direction, sig, lev, close, atr, bar_ts=ts):
+                    reg_cf, votes_cf = self._signal_cf_meta(committee)
+                    self._record_counterfactual_reject(
+                        ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, close, "gate_blocked",
+                        sl_hyp=sig.stop_loss, tp_hyp=sig.take_profit,
+                        regime=reg_cf,
+                        agent_votes=votes_cf,
+                        micro_snapshot=self._matched_tape_features(sym, "GOLDEN_POT"),
+                    )
+                    self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "gate_blocked")
                     continue
                 tape_st = (self.last_tape or {}).get("status")
@@ -1567,6 +2135,7 @@ class PaperTradingDaemon:
                 if not pos:
                     self._fr_open(GPN, sym, ts)
                 if pos:
+                    self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._update_last_tick_bar_ts_on_open(sym, pos)
                     self._fi(GPN, sym, ts, "executed")
                     logger.info(
@@ -1638,8 +2207,14 @@ class PaperTradingDaemon:
                 continue
 
             scalp_stale_limit = 0 if type(self.loader).__name__ == "FakeLoader" else SCALP_STALE_BAR_MAX_AGE_MS
+            expected_closed_bar_id = (nom // SCALP_BAR_MS) - 1
+            if (
+                scalp_stale_limit > 0
+                and (sym, expected_closed_bar_id) in self._scalp_evaluated_bars
+                and (now_ts - nom) > scalp_stale_limit
+            ):
+                continue
             if scalp_stale_limit > 0 and 0 <= (now_ts - nom) <= scalp_stale_limit:
-                expected_closed_bar_id = (nom // SCALP_BAR_MS) - 1
                 cached_pre = self._scalp_rejected_bars.get((sym, expected_closed_bar_id))
                 if cached_pre is not None:
                     cached_ts, cached_reason = cached_pre
@@ -1659,6 +2234,9 @@ class PaperTradingDaemon:
                     self._fr(SCN, sym, nom, "no_data")
                     continue
 
+                if sym == "BTCUSDT":
+                    self._update_btc_regime(now_ts, df_15m=df_feat)
+
                 latest = df_feat.iloc[-1]
                 ts = int(latest["timestamp"])
                 bar_ref = ts
@@ -1666,6 +2244,8 @@ class PaperTradingDaemon:
                 candle_close_ts = ts + SCALP_BAR_MS
                 bar_age_ms = now_ts - candle_close_ts
                 if scalp_stale_limit > 0 and bar_age_ms > scalp_stale_limit:
+                    if int(bar_id) >= expected_closed_bar_id and (sym, int(bar_id)) in self._scalp_evaluated_bars:
+                        continue
                     logger.debug(f"[{sym}] Scalp ignorado: vela 15m fechada há {bar_age_ms/1000:.1f}s (> {scalp_stale_limit/1000}s, stale candle).")
                     self._fr(SCN, sym, ts, "stale_bar")
                     continue
@@ -1675,10 +2255,12 @@ class PaperTradingDaemon:
                     continue
                 self._fi(SCN, sym, ts, "evaluated")
                 if self._scalp_entered_bar(bar_id):
+                    self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                     self._fr(SCN, sym, ts, "bar_limit")
                     break
                 if self._scalp_in_cooldown(sym, bar_id):
                     logger.debug(f"[{sym}] Scalp em cooldown ({SCALP_COOLDOWN_BARS} barras).")
+                    self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                     self._fr(SCN, sym, ts, "cooldown")
                     continue
 
@@ -1710,7 +2292,13 @@ class PaperTradingDaemon:
                             ml_ok = (p_buy >= SCALP_ML15_MIN_PROB and p_buy > p_sell) if cand_dir == "BUY" else (p_sell >= SCALP_ML15_MIN_PROB and p_sell > p_buy)
                             if not ml_ok:
                                 logger.info(f"[{sym}] Scalp Squeeze {cand_dir} bloqueado por ML 15m ({p_dir:.1%} < {SCALP_ML15_MIN_PROB:.0%}).")
+                                sl_h, tp_h = self._hypothetical_sl_tp("SCALP", cand_dir, close, atr)
+                                self._record_counterfactual_reject(
+                                    ts + SCALP_BAR_MS, "SCALP", sym, cand_dir, close, "low_confidence",
+                                    sl_hyp=sl_h, tp_hyp=tp_h,
+                                )
                                 self._remember_scalp_bar_rejection(sym, bar_id, ts, "low_confidence")
+                                self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                                 self._fr(SCN, sym, ts, "low_confidence")
                                 continue
                             cand_why = f"{cand_why} [ML15m: {p_dir:.1%}]"
@@ -1752,10 +2340,17 @@ class PaperTradingDaemon:
 
                 if not direction:
                     self._remember_scalp_bar_rejection(sym, bar_id, ts, "no_trigger")
+                    self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                     self._fr(SCN, sym, ts, "no_trigger")
                     continue
                 if self._count_open_same_dir_majors(direction, strategy_type="SCALP", symbols=scalp_syms) >= MAX_SAME_DIR_MAJORS:
                     logger.info(f"[{sym}] Scalp bloqueado por trava de correlação ({MAX_SAME_DIR_MAJORS} SCALP {direction} já abertos).")
+                    sl_h, tp_h = self._hypothetical_sl_tp("SCALP", direction, close, atr)
+                    self._record_counterfactual_reject(
+                        ts + SCALP_BAR_MS, "SCALP", sym, direction, close, "gate_blocked",
+                        sl_hyp=sl_h, tp_hyp=tp_h,
+                    )
+                    self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                     self._fr(SCN, sym, ts, "gate_blocked")
                     continue
                 self._fi(SCN, sym, ts, "candidate")
@@ -1766,7 +2361,16 @@ class PaperTradingDaemon:
                 if committee is None:
                     comm_reason = getattr(self, "_committee_reject", "other")
                     if comm_reason in ("committee_disagree", "veto", "low_confidence"):
+                        reg_cf, votes_cf = self._signal_cf_meta(self._last_committee_signal)
+                        sl_h, tp_h = self._hypothetical_sl_tp("SCALP", direction, close, atr)
+                        self._record_counterfactual_reject(
+                            ts + SCALP_BAR_MS, "SCALP", sym, direction, close, comm_reason,
+                            sl_hyp=sl_h, tp_hyp=tp_h,
+                            regime=reg_cf,
+                            agent_votes=votes_cf,
+                        )
                         self._remember_scalp_bar_rejection(sym, bar_id, ts, comm_reason)
+                        self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                     self._fr(SCN, sym, ts, comm_reason)
                     continue
                 self._fi(SCN, sym, ts, "committee_agree")
@@ -1779,6 +2383,15 @@ class PaperTradingDaemon:
                     rationale=f"Scalp Core: {why}",
                 )
                 if not self._flow_gate("SCALP", sym, direction, sig, lev, close, atr, bar_ts=ts):
+                    reg_cf, votes_cf = self._signal_cf_meta(committee)
+                    self._record_counterfactual_reject(
+                        ts + SCALP_BAR_MS, "SCALP", sym, direction, close, "gate_blocked",
+                        sl_hyp=sig.stop_loss, tp_hyp=sig.take_profit,
+                        regime=reg_cf,
+                        agent_votes=votes_cf,
+                        micro_snapshot=self._matched_tape_features(sym, "SCALP"),
+                    )
+                    self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                     self._fr(SCN, sym, ts, "gate_blocked")
                     continue
                 self._fi(SCN, sym, ts, "gate_passed")
@@ -1788,6 +2401,7 @@ class PaperTradingDaemon:
                 if not pos:
                     self._fr_open(SCN, sym, ts)
                 if pos:
+                    self._mark_evaluated_bar(self._scalp_evaluated_bars, sym, bar_id)
                     self._update_last_tick_bar_ts_on_open(sym, pos)
                     self._fi(SCN, sym, ts, "executed")
                     logger.info(
@@ -1832,11 +2446,8 @@ class PaperTradingDaemon:
                     self._fr(DTN, sym, nom, "no_data")
                     continue
 
-                if sym == "BTCUSDT" and self._btc_regime_classifier is not None:
-                    try:
-                        self._btc_regime_classifier.classify_from_df(df_feat, symbol="BTCUSDT")
-                    except Exception as exc:  # noqa: BLE001
-                        logger.debug(f"Aviso ao persistir regime BTCUSDT: {exc}")
+                if sym == "BTCUSDT":
+                    self._update_btc_regime(int(time.time() * 1000), df_1h=df_feat)
 
                 latest = df_feat.iloc[-1]
                 close = float(latest["close"])
@@ -1872,10 +2483,21 @@ class PaperTradingDaemon:
                                 latest,
                                 dir_sig=dir_sig,
                                 min_dist_sr_pct=self.directional_min_dist_sr_pct,
+                                live_price=self._resolve_live_price(sym, int(time.time() * 1000)),
                             )
                             if sr_block:
                                 logger.info(
                                     f"[{sym}] DIRECTIONAL {dir_sig['direction']} bloqueado por proximidade de S/R ({sr_block})."
+                                )
+                                reg_cf, votes_cf = self._signal_cf_meta(dir_sig, eval_res.get("regime"))
+                                sl_h, tp_h = self._hypothetical_sl_tp(
+                                    "DIRECTIONAL", dir_sig["direction"], close, float(latest.get("atr_14", 0.0) or 0.0),
+                                    sl_override=dir_sig.get("stop_loss"), tp_override=dir_sig.get("take_profit"),
+                                )
+                                self._record_counterfactual_reject(
+                                    ts + SWING_BAR_MS, "DIRECTIONAL", sym, dir_sig["direction"], close, "gate_blocked",
+                                    sl_hyp=sl_h, tp_hyp=tp_h, regime=reg_cf,
+                                    agent_votes=votes_cf,
                                 )
                                 self._fr(DTN, sym, ts, "gate_blocked")
                                 continue
@@ -1913,6 +2535,14 @@ class PaperTradingDaemon:
                         self._fi(DTN, sym, ts, "risk_ok")
                         if not self._flow_gate("DIRECTIONAL", sym, sig.direction, sig, lev, close,
                                                float(latest.get("atr_14", 0.0) or 0.0), bar_ts=ts):
+                            reg_cf, votes_cf = self._signal_cf_meta(sig, eval_res.get("regime"))
+                            self._record_counterfactual_reject(
+                                ts + SWING_BAR_MS, "DIRECTIONAL", sym, sig.direction, close, "gate_blocked",
+                                sl_hyp=sig.stop_loss, tp_hyp=sig.take_profit,
+                                regime=reg_cf,
+                                agent_votes=votes_cf,
+                                micro_snapshot=self._matched_tape_features(sym, "DIRECTIONAL"),
+                            )
                             self._fr(DTN, sym, ts, "gate_blocked")
                             continue
                         self._fi(DTN, sym, ts, "gate_passed")
@@ -1931,10 +2561,36 @@ class PaperTradingDaemon:
                             self._fi(DTN, sym, ts, "executed")
                             logger.info(f"[{sym}] SWING TRADE DISPARADO: {sig.direction} @ ${close:,.2f}")
                     else:
+                        reg_cf, votes_cf = self._signal_cf_meta(dir_sig, eval_res.get("regime"))
+                        sl_h, tp_h = self._hypothetical_sl_tp(
+                            "DIRECTIONAL", dir_sig["direction"], close, float(latest.get("atr_14", 0.0) or 0.0),
+                            sl_override=dir_sig.get("stop_loss"), tp_override=dir_sig.get("take_profit"),
+                        )
+                        self._record_counterfactual_reject(
+                            ts + SWING_BAR_MS, "DIRECTIONAL", sym, dir_sig["direction"], close, "low_confidence",
+                            sl_hyp=sl_h, tp_hyp=tp_h, regime=reg_cf,
+                            agent_votes=votes_cf,
+                        )
                         self._fr(DTN, sym, ts, "low_confidence")
                 else:
-                    self._fr(DTN, sym, ts,
-                             "veto" if dir_sig.get("direction") in ["BUY", "SELL"] else "committee_disagree")
+                    rej_stage = (
+                        "veto"
+                        if (bool(dir_sig.get("is_vetoed")) or dir_sig.get("direction") in ["BUY", "SELL"])
+                        else "committee_disagree"
+                    )
+                    reg_cf, votes_cf = self._signal_cf_meta(dir_sig, eval_res.get("regime"))
+                    cand_side = self._infer_candidate_side(dir_sig, votes_cf)
+                    if cand_side in ("BUY", "SELL"):
+                        sl_h, tp_h = self._hypothetical_sl_tp(
+                            "DIRECTIONAL", cand_side, close, float(latest.get("atr_14", 0.0) or 0.0),
+                            sl_override=dir_sig.get("stop_loss"), tp_override=dir_sig.get("take_profit"),
+                        )
+                        self._record_counterfactual_reject(
+                            ts + SWING_BAR_MS, "DIRECTIONAL", sym, cand_side, close, rej_stage,
+                            sl_hyp=sl_h, tp_hyp=tp_h, regime=reg_cf,
+                            agent_votes=votes_cf,
+                        )
+                    self._fr(DTN, sym, ts, rej_stage)
             except Exception as e:
                 self._fr(DTN, sym, bar_ref, "other")
                 logger.debug(f"Aviso ao avaliar swing para {sym}: {e}")
@@ -1954,6 +2610,17 @@ class PaperTradingDaemon:
             df_4h = resample_1h_to_closed_4h(df_1h, now_ms=now_ts)
             if df_4h.empty:
                 return df_4h
+            if hasattr(self.loader, "persist_resampled_4h"):
+                latest_4h_ts = int(df_4h["timestamp"].iloc[-1])
+                if (sym, latest_4h_ts) not in self._synced_4h_bars:
+                    try:
+                        self.loader.persist_resampled_4h(sym, df_4h, exchange="binance", now_ms=now_ts)
+                        if len(self._synced_4h_bars) > 500:
+                            min_keep_ts = latest_4h_ts - 12 * SWING_4H_BAR_MS
+                            self._synced_4h_bars = {k for k in self._synced_4h_bars if k[1] >= min_keep_ts}
+                        self._synced_4h_bars.add((sym, latest_4h_ts))
+                    except Exception as exc:  # noqa: BLE001
+                        logger.debug(f"[{sym}] Aviso ao persistir 4h reamostrado: {exc}")
             return compute_swing_4h_indicators(df_4h)
 
         fetched_4h: Dict[str, pd.DataFrame] = {}
@@ -2004,6 +2671,15 @@ class PaperTradingDaemon:
                     self._fr(S4N, sym, nom, "breaker" if "Circuit Breaker" in _cb_reason else "quota")
                     break
 
+                swing_4h_stale_limit = 0 if type(self.loader).__name__ == "FakeLoader" else SWING_4H_STALE_BAR_MAX_AGE_MS
+                expected_closed_bar_id = (nom // SWING_4H_BAR_MS) - 1
+                if (
+                    swing_4h_stale_limit > 0
+                    and (sym, expected_closed_bar_id) in self._swing_4h_evaluated_bars
+                    and (now_ts - nom) > swing_4h_stale_limit
+                ):
+                    continue
+
                 df_4h = fetched_4h.get(sym)
                 if df_4h is None:
                     df_4h = await _fetch_4h(sym)
@@ -2022,8 +2698,9 @@ class PaperTradingDaemon:
                 bar_id = ts // SWING_4H_BAR_MS
                 bar_close_ts = ts + SWING_4H_BAR_MS
                 bar_age_ms = now_ts - bar_close_ts
-                swing_4h_stale_limit = 0 if type(self.loader).__name__ == "FakeLoader" else SWING_4H_STALE_BAR_MAX_AGE_MS
                 if swing_4h_stale_limit > 0 and bar_age_ms > swing_4h_stale_limit:
+                    if int(bar_id) >= expected_closed_bar_id and (sym, int(bar_id)) in self._swing_4h_evaluated_bars:
+                        continue
                     logger.debug(
                         f"[{sym}] SWING_4H ignorado: vela 4h fechada há {bar_age_ms/1000:.1f}s "
                         f"(> {swing_4h_stale_limit/1000}s, stale bar)."
@@ -2033,22 +2710,26 @@ class PaperTradingDaemon:
 
                 self._fi(S4N, sym, ts, "evaluated")
                 if (sym, bar_id) in self._swing_4h_entered_bars or self._swing_4h_entered_bar(sym, bar_id):
+                    self._mark_evaluated_bar(self._swing_4h_evaluated_bars, sym, bar_id)
                     self._fr(S4N, sym, ts, "bar_limit")
                     continue
                 if self.engine.is_in_cooldown(
                     sym, bar_id, SWING_4H_COOLDOWN_BARS, SWING_4H_BAR_MS, strategy_type="SWING_4H"
                 ):
+                    self._mark_evaluated_bar(self._swing_4h_evaluated_bars, sym, bar_id)
                     self._fr(S4N, sym, ts, "cooldown")
                     continue
 
                 trig = evaluate_swing_4h_entry(df_4h)
                 if trig is None:
+                    self._mark_evaluated_bar(self._swing_4h_evaluated_bars, sym, bar_id)
                     self._fr(S4N, sym, ts, "no_trigger")
                     continue
 
                 direction, why, metrics = trig
                 if self._count_open_same_dir_majors(direction, strategy_type="SWING_4H", symbols=self.core_symbols) >= MAX_SAME_DIR_MAJORS:
                     logger.info(f"[{sym}] SWING_4H bloqueado por trava de correlação ({MAX_SAME_DIR_MAJORS} SWING_4H {direction} já abertos).")
+                    self._mark_evaluated_bar(self._swing_4h_evaluated_bars, sym, bar_id)
                     self._fr(S4N, sym, ts, "gate_blocked")
                     continue
                 close = float(metrics["close"])
@@ -2155,6 +2836,7 @@ class PaperTradingDaemon:
                 if not pos:
                     self._fr_open(S4N, sym, ts)
                 else:
+                    self._mark_evaluated_bar(self._swing_4h_evaluated_bars, sym, bar_id)
                     self._swing_4h_entered_bars.add((sym, bar_id))
                     self._update_last_tick_bar_ts_on_open(sym, pos)
                     self._fi(S4N, sym, ts, "executed")
@@ -2210,13 +2892,25 @@ class PaperTradingDaemon:
             return {}
         return await self._refresh_training_majors_1h(symbols=extras, limit=limit)
 
+    def _default_retrain_model_dir(
+        self,
+        db_path: Optional[str] = None,
+        model_dir: Optional[str] = None,
+    ) -> str:
+        if model_dir:
+            return model_dir
+        if isinstance(self.loader, DataLoader):
+            return os.path.join(BASE_DIR, "models")
+        eff_db = os.path.abspath(db_path or self.engine.db_path)
+        return os.path.join(os.path.dirname(eff_db), "models_test")
+
     def _run_daily_ml_retrain_models(self, db_path: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
         """Executa ciclo Champion-Challenger (Platt, 8 Majors) para ambos modelos 1h (lgbm e rf) sem falha silenciosa."""
         from learning_tracker import ModelEvolutionManager
 
         mgr = ModelEvolutionManager(
             db_path=db_path or self.engine.db_path,
-            model_dir=os.path.join(BASE_DIR, "models"),
+            model_dir=self._default_retrain_model_dir(db_path, None),
         )
         reports: Dict[str, Dict[str, Any]] = {}
         for mt in ("lgbm", "rf"):
@@ -2233,6 +2927,41 @@ class PaperTradingDaemon:
                 reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
         return reports
 
+    def _run_daily_ml_retrain_15m(
+        self,
+        db_path: Optional[str] = None,
+        model_dir: Optional[str] = None,
+    ) -> Dict[str, Dict[str, Any]]:
+        """Executa ciclo Champion-Challenger 15m SCALP (lgbm e rf) e invalida cache se promovido."""
+        if getattr(self, "_shutdown_requested", False):
+            logger.info("[ML EVOLUTION 24H:15m] Shutdown ativo; pulando retreino 15m.")
+            return {}
+        from learning_tracker import ModelEvolutionManager
+
+        mgr = ModelEvolutionManager(
+            db_path=db_path or self.engine.db_path,
+            model_dir=self._default_retrain_model_dir(db_path, model_dir),
+        )
+        reports: Dict[str, Dict[str, Any]] = {}
+        any_promoted = False
+        for mt in ("lgbm", "rf"):
+            if getattr(self, "_shutdown_requested", False):
+                logger.info(f"[ML EVOLUTION 24H:15m:{mt}] Retreinamento 15m interrompido antes de {mt} por shutdown.")
+                break
+            try:
+                rep = mgr.run_15m_retraining_cycle(model_type=mt, calibration_method="isotonic")
+                reports[mt] = rep
+                if rep.get("status") == "PROMOTED":
+                    any_promoted = True
+                detail = rep.get("rationale") or rep.get("reason")
+                logger.info(f"[ML EVOLUTION 24H:15m:{mt}] {rep.get('status')}: {detail}")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(f"[ML EVOLUTION 24H:15m:{mt}] Falha no retreinamento 15m: {exc}")
+                reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
+        if any_promoted:
+            self.invalidate_scalp_ml15_cache()
+        return reports
+
     def request_shutdown(self) -> None:
         """Sinaliza encerramento imediato (SIGINT/SIGTERM) e cancela retreino em background."""
         self._shutdown_requested = True
@@ -2242,18 +2971,86 @@ class PaperTradingDaemon:
             retrain_task.cancel()
 
     async def _run_daily_ml_retrain_background(self) -> None:
-        """Executa refresh 1h 8M + retreino diário em background sem bloquear o loop principal."""
+        """Executa refresh 1h 8M + retreino diário (1h e 15m) em background sem bloquear o loop principal."""
+        def _run_sync_retrains() -> None:
+            self._run_daily_ml_retrain_models()
+            if getattr(self, "_shutdown_requested", False):
+                logger.info("[ML EVOLUTION 24H] Shutdown solicitado após retreino 1h; pulando retreino 15m.")
+                return
+            self._run_daily_ml_retrain_15m()
+
         try:
             await self._refresh_training_majors_1h()
             if getattr(self, "_shutdown_requested", False):
                 logger.info("[ML EVOLUTION 24H] Shutdown solicitado após refresh 1h; pulando retreino CPU.")
                 return
-            await asyncio.to_thread(self._run_daily_ml_retrain_models)
+            await asyncio.to_thread(_run_sync_retrains)
         except asyncio.CancelledError:
             logger.info("[ML EVOLUTION 24H] Tarefa de retreinamento em background cancelada no shutdown.")
             raise
         except Exception as e:  # noqa: BLE001
             logger.warning(f"Aviso no check diário de ML: {e}")
+
+    async def sync_due_candles_once(self, now_ms: Optional[int] = None) -> Dict[str, int]:
+        """Sincroniza candles fechados (5m/15m/1h) concorrentemente e deriva 4h a partir de 1h."""
+        sem = asyncio.Semaphore(6)
+        syms_15m = list(dict.fromkeys(self.scalp_symbols))
+        syms_1h = list(dict.fromkeys([*self.core_symbols, *self.scalp_symbols]))
+        syms_5m = list(dict.fromkeys(self._recent_gp_symbols))
+
+        async def _refresh_one(tf: str, sym: str, limit: int) -> Tuple[str, int]:
+            async with sem:
+                try:
+                    df = await self.loader.get_candles(
+                        sym, tf, limit=limit, exchange="binance", force_refresh=False
+                    )
+                    return tf, (1 if (df is not None and len(df) > 0) else 0)
+                except Exception as exc:  # noqa: BLE001
+                    logger.debug(f"[{sym}] Aviso no sync de candles {tf}: {exc}")
+                    return tf, 0
+
+        tasks = (
+            [_refresh_one("15m", s, SCALP_CANDLE_LIMIT) for s in syms_15m]
+            + [_refresh_one("1h", s, SWING_CANDLE_LIMIT) for s in syms_1h]
+            + [_refresh_one("5m", s, GP_CANDLE_LIMIT) for s in syms_5m]
+        )
+        counts: Dict[str, int] = {"5m": 0, "15m": 0, "1h": 0, "4h": 0}
+        if tasks:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            for item in results:
+                if isinstance(item, tuple) and len(item) == 2:
+                    tf_k, inc = item
+                    counts[tf_k] = counts.get(tf_k, 0) + max(0, int(inc))
+
+        if hasattr(self.loader, "sync_4h_from_1h"):
+            try:
+                res_4h = await asyncio.to_thread(
+                    self.loader.sync_4h_from_1h,
+                    syms_1h,
+                    "binance",
+                    now_ms,
+                )
+                if isinstance(res_4h, dict):
+                    counts["4h"] = sum(max(0, int(v)) for v in res_4h.values())
+            except Exception as exc:  # noqa: BLE001
+                logger.debug(f"Aviso no sync 4h a partir de 1h: {exc}")
+
+        return counts
+
+    async def _candle_sync_loop(self) -> None:
+        """Loop desacoplado de sincronização periódica de candles no cache SQLite."""
+        interval_s = max(10.0, float(self.poll_interval))
+        try:
+            while self.is_running:
+                try:
+                    await self.sync_due_candles_once()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001
+                    logger.debug(f"Aviso no loop de sync de candles: {exc}")
+                await asyncio.sleep(interval_s)
+        except asyncio.CancelledError:
+            raise
 
     async def run_loop(self, max_cycles: int = 0) -> None:
         """Loop principal do daemon em tempo real."""
@@ -2278,6 +3075,8 @@ class PaperTradingDaemon:
 
         cycle = 0
         try:
+            if max_cycles == 0 and isinstance(self.loader, DataLoader):
+                self._candle_sync_task = asyncio.create_task(self._candle_sync_loop())
             while self.is_running:
                 cycle += 1
                 logger.debug(f"--- Ciclo de Simulação #{cycle} ---")
@@ -2331,6 +3130,12 @@ class PaperTradingDaemon:
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"Aviso no funnel_flush de ciclo: {e}")
 
+                if isinstance(self.loader, DataLoader):
+                    try:
+                        await asyncio.to_thread(self._score_counterfactuals_if_due, int(time.time() * 1000))
+                    except Exception as exc:  # noqa: BLE001
+                        logger.debug(f"Aviso no score assíncrono de contrafactuais: {exc}")
+
                 # 6. Refresh 4h de majors de treino fora do SCALP (XRP/AAVE) + check diário (24h) de evolução ML
                 now_s = time.time()
                 last_retrain = getattr(self, "_last_ml_retrain_check_s", 0.0)
@@ -2357,6 +3162,10 @@ class PaperTradingDaemon:
             logger.info("Daemon de Paper Trading recebendo sinal de interrupção...")
         finally:
             self.is_running = False
+            if self._candle_sync_task is not None:
+                self._candle_sync_task.cancel()
+                await asyncio.gather(self._candle_sync_task, return_exceptions=True)
+                self._candle_sync_task = None
             if rt_task is not None:
                 rt_task.cancel()
                 await asyncio.gather(rt_task, return_exceptions=True)
@@ -2390,7 +3199,11 @@ async def main():
     cycles = int(sys.argv[1]) if len(sys.argv) > 1 else 0
     poll = int(sys.argv[2]) if len(sys.argv) > 2 else 20
     # Semana 1: ativação de dimensionamento dinâmico (1% da banca em risco) no daemon de produção
-    daemon = PaperTradingDaemon(poll_interval_seconds=poll, risk_per_trade_pct=0.01)
+    daemon = PaperTradingDaemon(
+        poll_interval_seconds=poll,
+        risk_per_trade_pct=0.01,
+        allow_gp_unavailable_fallback=(os.getenv("ALLOW_GP_UNAVAILABLE_FALLBACK", "0").strip() == "1"),
+    )
 
     # Tratamento de sinais POSIX para encerramento gracioso
     loop = asyncio.get_running_loop()

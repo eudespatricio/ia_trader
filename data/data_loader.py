@@ -22,7 +22,7 @@ import sqlite3
 from db_conn import connect as _db_connect
 import asyncio
 import logging
-from typing import Dict, List, Optional, Any, Union, Tuple
+from typing import Dict, List, Optional, Any, Union, Tuple, Sequence
 from datetime import datetime, timedelta, timezone
 
 # Importação condicional de pandas
@@ -222,13 +222,31 @@ class DataLoader:
         sym = symbol.upper()
         tf = timeframe.lower()
         ex = exchange.lower()
+        _tf_ms = timeframe_to_ms(tf)
+        _now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
 
-        if force_refresh or True:
-            # Pede limit+1 dentro do teto de 1 requisição (Binance <1000, Bitget <500) para compensar
-            # o descarte da vela em formação (drop_open_candles) sem puxar vela antiga do cache nem disparar
-            # paginação extra no futuro.
-            req_max = 1000 if ex == "binance" else 500
-            fetch_limit = (int(limit) + 1) if (0 < int(limit) < req_max) else limit
+        # Pede limit+1 dentro do teto de 1 requisição (Binance <1000, Bitget <500) para compensar
+        # o descarte da vela em formação (drop_open_candles) sem puxar vela antiga do cache nem disparar
+        # paginação extra no futuro.
+        req_max = 1000 if ex == "binance" else 500
+        full_limit = (int(limit) + 1) if (0 < int(limit) < req_max) else int(limit)
+
+        do_remote = True
+        fetch_limit = full_limit
+        if not force_refresh and _tf_ms > 0:
+            cached_raw = self._load_candles_from_db(sym, tf, int(limit), exchange=ex)
+            cached_closed = [r for r in cached_raw if int(r["timestamp"]) + _tf_ms <= _now_ms]
+            expected_closed_open_ts = ((_now_ms // _tf_ms) - 1) * _tf_ms
+            if len(cached_closed) >= int(limit) and cached_closed:
+                last_cached_ts = int(cached_closed[-1]["timestamp"])
+                if last_cached_ts >= expected_closed_open_ts:
+                    do_remote = False
+                else:
+                    missing_bars = (expected_closed_open_ts - last_cached_ts) // _tf_ms
+                    if 0 < missing_bars <= 20:
+                        fetch_limit = min(full_limit, int(missing_bars) + 5)
+
+        if do_remote:
             try:
                 if ex == "binance":
                     remote_candles = await self.manager.binance.get_klines(
@@ -247,12 +265,23 @@ class DataLoader:
                 logger.warning(f"Erro ao buscar velas remotas ({ex}) para {sym}: {e}. Operando a partir do cache persistente.")
 
         # Leitura local estruturada do SQLite
-        records = self._load_candles_from_db(sym, tf, limit, exchange=ex)
+        records = self._load_candles_from_db(sym, tf, int(limit), exchange=ex)
         # V7: descarta vela em formação eventualmente já persistida no cache
-        _tf_ms = timeframe_to_ms(tf)
         if _tf_ms > 0:
-            _now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
             records = [r for r in records if int(r["timestamp"]) + _tf_ms <= _now_ms]
+
+        # Self-heal 4h a partir de 1h local quando vazio ou desatualizado
+        if tf == "4h":
+            expected_4h_open_ts = ((_now_ms // 14_400_000) - 1) * 14_400_000
+            if (not records) or (int(records[-1]["timestamp"]) < expected_4h_open_ts):
+                self.sync_4h_from_1h(
+                    [sym],
+                    exchange=ex,
+                    now_ms=_now_ms,
+                    limit_1h=max(1000, int(limit) * 4 + 8),
+                )
+                records = self._load_candles_from_db(sym, tf, int(limit), exchange=ex)
+                records = [r for r in records if int(r["timestamp"]) + 14_400_000 <= _now_ms]
 
         # Sanitização e remoção de registros anômalos
         cleaned_records = self._sanitize_candles(records)
@@ -260,6 +289,98 @@ class DataLoader:
         if as_dataframe and HAS_PANDAS:
             return pd.DataFrame(cleaned_records)
         return cleaned_records
+
+    def persist_resampled_4h(
+        self,
+        symbol: str,
+        df_4h: Any,
+        exchange: str = "binance",
+        now_ms: Optional[int] = None,
+    ) -> int:
+        """Persiste velas 4h estritamente fechadas no SQLite de forma idempotente (apenas novas barras)."""
+        if df_4h is None or len(df_4h) == 0:
+            return 0
+        sym = symbol.upper()
+        ex = exchange.lower()
+        now_i = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else int(now_ms)
+
+        with self._get_connection() as conn:
+            row = conn.execute(
+                "SELECT MAX(timestamp) FROM candles WHERE exchange = ? AND symbol = ? AND timeframe = '4h'",
+                (ex, sym),
+            ).fetchone()
+            max_ts = int(row[0]) if row and row[0] is not None else None
+
+        rows = df_4h.to_dict("records") if hasattr(df_4h, "to_dict") else list(df_4h)
+        rows.sort(key=lambda r: int(r["timestamp"]))
+
+        to_insert: List[CandleData] = []
+        last_seen_ts = max_ts
+        for r in rows:
+            ts = int(r["timestamp"])
+            if ts + 14_400_000 > now_i:
+                continue
+            if last_seen_ts is not None and ts <= last_seen_ts:
+                continue
+            op = float(r["open"])
+            hi = float(r["high"])
+            lo = float(r["low"])
+            cl = float(r["close"])
+            vol = float(r["volume"])
+            if op <= 0.0 or hi <= 0.0 or lo <= 0.0 or cl <= 0.0:
+                continue
+            raw_qv = r.get("quote_volume")
+            try:
+                qv_f = float(raw_qv) if raw_qv is not None else (cl * vol)
+                if qv_f != qv_f or abs(qv_f) == float("inf"):
+                    qv_f = cl * vol
+            except (TypeError, ValueError):
+                qv_f = cl * vol
+            to_insert.append(
+                CandleData(
+                    symbol=sym,
+                    timeframe="4h",
+                    timestamp=ts,
+                    open=op,
+                    high=hi,
+                    low=lo,
+                    close=cl,
+                    volume=vol,
+                    quote_volume=qv_f,
+                )
+            )
+            last_seen_ts = ts
+
+        if not to_insert:
+            return 0
+        self._persist_candles(to_insert, exchange=ex)
+        return len(to_insert)
+
+    def sync_4h_from_1h(
+        self,
+        symbols: Sequence[str],
+        exchange: str = "binance",
+        now_ms: Optional[int] = None,
+        limit_1h: int = 1000,
+    ) -> Dict[str, int]:
+        """Reamostra velas 1h locais em 4h fechadas e persiste incrementalmente no SQLite."""
+        from .swing_4h_strategy import resample_1h_to_closed_4h
+
+        ex = exchange.lower()
+        now_i = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else int(now_ms)
+        counts: Dict[str, int] = {}
+        for sym in symbols:
+            s = str(sym).upper()
+            recs = self._load_candles_from_db(s, "1h", int(limit_1h), exchange=ex)
+            if not recs and ex != "bitget":
+                recs = self._load_candles_from_db(s, "1h", int(limit_1h), exchange="bitget")
+            if not recs or not HAS_PANDAS:
+                counts[s] = 0
+                continue
+            df_1h = pd.DataFrame(recs)
+            df_4h = resample_1h_to_closed_4h(df_1h, now_ms=now_i)
+            counts[s] = self.persist_resampled_4h(s, df_4h, exchange=ex, now_ms=now_i)
+        return counts
 
     def _persist_candles(self, candles: List[CandleData], exchange: str = "bitget") -> None:
         """Persiste lista de velas no SQLite utilizando INSERT OR REPLACE com campo de exchange."""

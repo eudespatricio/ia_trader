@@ -1169,6 +1169,7 @@ def test_p2_1_run_loop_refreshes_training_majors_before_daily_ml_retrain(tmp_pat
 
     d._refresh_training_majors_1h = _spy_refresh
     d._run_daily_ml_retrain_models = _spy_retrain
+    d._run_daily_ml_retrain_15m = lambda *a, **k: {}
 
     monkeypatch.setattr(rps.time, "time", lambda: 1_700_100_000.0)
     monkeypatch.setattr(rps.time, "monotonic", lambda: mono_now["v"])
