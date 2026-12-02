@@ -1688,7 +1688,7 @@ class PaperTradingDaemon:
     ) -> Dict[str, Any]:
         """Contexto causal para o comitê. Em produção, enriquece com macro/on-chain/microestrutura e ML v2."""
         if self.enable_live_context_enrichment and self.context_enricher is not None:
-            ctx = self.context_enricher.enrich(sym, latest, df_feat, decision_ts_ms)
+            ctx = self.context_enricher.enrich(sym, latest, df_feat, decision_ts_ms, timeframe=timeframe)
             if df_feat is not None and not df_feat.empty:
                 try:
                     default_mdl = TechnicalAgent._get_default_model()

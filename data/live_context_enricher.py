@@ -55,7 +55,106 @@ class LiveContextEnricher:
             if con is not None:
                 con.close()
 
-    def enrich(self, symbol: str, latest: Any, df_feat: Optional[pd.DataFrame], ts_ms: int) -> Dict[str, Any]:
+    def _query_taker_imbalance(self, symbol: str, ts_ms: int, window_min: int) -> Optional[float]:
+        """Causal taker imbalance over closed minutes in (ts_ms - window_min*60s, ts_ms].
+        Uses index-aligned PRIMARY KEY range predicates on `tick_agg(minute_ms, symbol)` and
+        `binance_series(ts_ms, symbol, kind)` to avoid full table scans.
+        """
+        win_ms = int(window_min) * 60_000
+        min_minutes = 3 if window_min <= 5 else (6 if window_min <= 15 else 20)
+        # minute_ms + 60_000 <= ts_ms  <=>  minute_ms <= ts_ms - 60_000
+        hi_min = int(ts_ms) - 60_000
+        lo_min = int(ts_ms) - win_ms - 60_000
+        tick_rows = self._fetch_all(
+            self.micro_db_path,
+            "SELECT minute_ms, buy_notional, sell_notional, saturated FROM tick_agg "
+            "WHERE minute_ms <= ? AND minute_ms > ? AND symbol=? AND COALESCE(saturated,0)=0 ORDER BY minute_ms",
+            (hi_min, lo_min, symbol),
+        )
+        if tick_rows:
+            minutes = set()
+            max_min: Optional[int] = None
+            total_buy = 0.0
+            total_sell = 0.0
+            for r in tick_rows:
+                try:
+                    m_i = int(r[0])
+                    b_v = float(r[1] or 0.0)
+                    s_v = float(r[2] or 0.0)
+                    if not (np.isfinite(b_v) and np.isfinite(s_v)):
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                minutes.add(m_i)
+                max_min = m_i if (max_min is None or m_i > max_min) else max_min
+                total_buy += b_v
+                total_sell += s_v
+            if (
+                max_min is not None
+                and len(minutes) >= min_minutes
+                and (ts_ms - (max_min + 60_000)) <= 180_000
+                and (total_buy + total_sell) > 0.0
+            ):
+                imb = (total_buy - total_sell) / (total_buy + total_sell)
+                if np.isfinite(imb):
+                    return float(imb)
+
+        limit_rows = 3 if window_min <= 5 else max(6, (int(window_min) // 5) + 3)
+        bs_lo_ms = int(ts_ms) - max(4 * 3_600_000, win_ms + 900_000)
+        bs_rows = self._fetch_all(
+            self.micro_db_path,
+            f"SELECT ts_ms, v2, v3 FROM binance_series WHERE ts_ms >= ? AND ts_ms <= ? AND symbol=? AND kind='taker' ORDER BY ts_ms DESC LIMIT {limit_rows}",
+            (bs_lo_ms, int(ts_ms), symbol),
+        )
+        if not bs_rows:
+            return None
+        deltas = [
+            int(bs_rows[i][0]) - int(bs_rows[i + 1][0])
+            for i in range(len(bs_rows) - 1)
+            if int(bs_rows[i][0]) - int(bs_rows[i + 1][0]) > 0
+        ]
+        period_ms = int(min(900_000, max(60_000, float(np.median(deltas))))) if deltas else 300_000
+        closed_rows = [r for r in bs_rows if int(r[0]) + period_ms <= ts_ms]
+        if not closed_rows:
+            return None
+        latest_ts = int(closed_rows[0][0])
+        if ts_ms - (latest_ts + period_ms) > 720_000:
+            return None
+        try:
+            if window_min <= 5:
+                _, v2, v3 = closed_rows[0]
+                fv2, fv3 = float(v2), float(v3)
+                if np.isfinite(fv2) and np.isfinite(fv3) and (fv2 + fv3) > 0.0:
+                    imb = (fv2 - fv3) / (fv2 + fv3)
+                    return float(imb) if np.isfinite(imb) else None
+                return None
+            win_start_ms = int(ts_ms) - win_ms
+            in_win = [r for r in closed_rows if int(r[0]) + period_ms > win_start_ms]
+            if not in_win:
+                return None
+            sum_buy = 0.0
+            sum_sell = 0.0
+            for r in in_win:
+                fv2 = float(r[1] or 0.0)
+                fv3 = float(r[2] or 0.0)
+                if np.isfinite(fv2) and np.isfinite(fv3):
+                    sum_buy += fv2
+                    sum_sell += fv3
+            if (sum_buy + sum_sell) > 0.0:
+                imb = (sum_buy - sum_sell) / (sum_buy + sum_sell)
+                return float(imb) if np.isfinite(imb) else None
+        except (TypeError, ValueError):
+            return None
+        return None
+
+    def enrich(
+        self,
+        symbol: str,
+        latest: Any,
+        df_feat: Optional[pd.DataFrame],
+        ts_ms: int,
+        timeframe: Optional[str] = None,
+    ) -> Dict[str, Any]:
         ctx = latest.to_dict() if hasattr(latest, "to_dict") else dict(latest or {})
 
         # 1. OHLCV-derived (causal)
@@ -310,64 +409,45 @@ class LiveContextEnricher:
         except Exception as e:
             logger.debug(f"Falha ao processar book_features: {e}")
 
+        tf_norm = str(timeframe or "").strip().lower()
+        if tf_norm:
+            ctx["orderflow_timeframe"] = tf_norm
+        if tf_norm in ("15m", "1h", "4h"):
+            ctx["isolate_funding_30d"] = True
+
         try:
-            valid_taker = False
-            tick_rows = self._fetch_all(
-                self.micro_db_path,
-                "SELECT minute_ms, buy_notional, sell_notional, saturated FROM tick_agg "
-                "WHERE symbol=? AND minute_ms + 60000 <= ? AND minute_ms + 60000 > ? AND COALESCE(saturated,0)=0 ORDER BY minute_ms",
-                (symbol, ts_ms, ts_ms - 5 * 60_000),
-            )
-            if tick_rows:
-                minutes = {r[0] for r in tick_rows}
-                max_min = max(r[0] for r in tick_rows)
-                total_buy = sum(float(r[1] or 0) for r in tick_rows)
-                total_sell = sum(float(r[2] or 0) for r in tick_rows)
-                if len(minutes) >= 3 and (ts_ms - (int(max_min) + 60_000)) <= 180_000 and (total_buy + total_sell) > 0:
-                    ctx["micro_taker_imb_5m"] = (total_buy - total_sell) / (total_buy + total_sell)
-                    valid_taker = True
-            if not valid_taker:
-                bs_rows = self._fetch_all(
-                    self.micro_db_path,
-                    "SELECT ts_ms, v2, v3 FROM binance_series WHERE symbol=? AND kind='taker' AND ts_ms <= ? ORDER BY ts_ms DESC LIMIT 3",
-                    (symbol, ts_ms),
-                )
-                if bs_rows:
-                    deltas = [
-                        int(bs_rows[i][0]) - int(bs_rows[i + 1][0])
-                        for i in range(len(bs_rows) - 1)
-                        if int(bs_rows[i][0]) - int(bs_rows[i + 1][0]) > 0
-                    ]
-                    if deltas:
-                        period_ms = int(min(900_000, max(60_000, float(np.median(deltas)))))
-                    else:
-                        period_ms = 300_000
-                    closed_rows = [r for r in bs_rows if int(r[0]) + period_ms <= ts_ms]
-                    if closed_rows:
-                        taker_ts, v2, v3 = closed_rows[0]
-                        if ts_ms - (int(taker_ts) + period_ms) <= 720_000:
-                            try:
-                                sum_val = float(v2) + float(v3)
-                                if sum_val > 0:
-                                    ctx["micro_taker_imb_5m"] = (float(v2) - float(v3)) / sum_val
-                            except (TypeError, ValueError):
-                                pass
+            imb_5m = self._query_taker_imbalance(symbol, ts_ms, 5)
+            if imb_5m is not None:
+                ctx["micro_taker_imb_5m"] = imb_5m
+
+            if tf_norm == "15m":
+                imb_15m = self._query_taker_imbalance(symbol, ts_ms, 15)
+                if imb_15m is not None:
+                    ctx["micro_taker_imb_15m"] = imb_15m
+            elif tf_norm in ("1h", "4h"):
+                imb_60m = self._query_taker_imbalance(symbol, ts_ms, 60)
+                if imb_60m is not None:
+                    ctx["micro_taker_imb_60m"] = imb_60m
         except Exception as e:
             logger.debug(f"Falha ao processar tick_agg/binance_series: {e}")
 
-        try:
-            deriv_info = MicrostructureReader(self.micro_db_path).get_fresh_derivs_and_basis(symbol, int(ts_ms))
-            basis_valid = bool(deriv_info.get("basis_valid", False))
-            ctx["micro_basis_valid"] = basis_valid
-            basis_bps = deriv_info.get("basis_bps")
-            if basis_valid and basis_bps is not None and np.isfinite(float(basis_bps)):
-                ctx["micro_basis_bps"] = float(basis_bps)
-            else:
-                ctx.pop("micro_basis_bps", None)
-        except Exception as e:
+        if not self.micro_db_path or not os.path.exists(self.micro_db_path):
             ctx["micro_basis_valid"] = False
             ctx.pop("micro_basis_bps", None)
-            logger.debug(f"Falha ao processar basis de derivs: {e}")
+        else:
+            try:
+                deriv_info = MicrostructureReader(self.micro_db_path).get_fresh_derivs_and_basis(symbol, int(ts_ms))
+                basis_valid = bool(deriv_info.get("basis_valid", False))
+                ctx["micro_basis_valid"] = basis_valid
+                basis_bps = deriv_info.get("basis_bps")
+                if basis_valid and basis_bps is not None and np.isfinite(float(basis_bps)):
+                    ctx["micro_basis_bps"] = float(basis_bps)
+                else:
+                    ctx.pop("micro_basis_bps", None)
+            except Exception as e:
+                ctx["micro_basis_valid"] = False
+                ctx.pop("micro_basis_bps", None)
+                logger.debug(f"Falha ao processar basis de derivs: {e}")
 
         ctx["enrich_errors"] = int(self._enrich_error_count)
         return ctx
