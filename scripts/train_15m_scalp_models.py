@@ -26,15 +26,22 @@ if ROOT not in sys.path:
 
 from data.feature_engineering import FeatureEngineer  # noqa: E402
 from ml_two_stage import TwoStageMetaModel, evaluate_two_stage_walk_forward  # noqa: E402
-from model_trainer import DEAD_ML_FEATURES, ModelTrainer, _atomic_joblib_dump, _slim_eval_metrics  # noqa: E402
+from model_trainer import (  # noqa: E402
+    DEAD_ML_FEATURES,
+    ModelTrainer,
+    _atomic_joblib_dump,
+    _slim_eval_metrics,
+    check_multiclass_anti_collapse_gate,
+)
 
 DB_PATH = os.path.join(ROOT, "datasets", "market_cache.db")
 MODELS_DIR = os.path.join(ROOT, "models")
 MAJORS: List[str] = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
 MAX_CANDLES_PER_SYMBOL = 25_000
 DEFAULT_HORIZON = 8
-DEFAULT_MULTIPLE_TP = 1.8
-DEFAULT_MULTIPLE_SL = 1.0
+# Barreiras simétricas alinhadas ao SL=1.4 ATR do perfil SCALP evitam viés de prior SELL (>50%).
+DEFAULT_MULTIPLE_TP = 1.4
+DEFAULT_MULTIPLE_SL = 1.4
 
 NON_STATIONARY_COLS = frozenset({
     "timestamp", "open", "high", "low", "close", "volume", "quote_volume", "created_at",
@@ -193,7 +200,8 @@ def train_and_save_all(
     multiple_sl: float = DEFAULT_MULTIPLE_SL,
     use_two_stage: bool = False,
     max_candles: int = MAX_CANDLES_PER_SYMBOL,
-    calibration_method: str = "isotonic",
+    calibration_method: str = "platt",
+    enforce_anti_collapse: bool = True,
 ) -> Dict[str, Dict[str, float]]:
     """Treina LGBM e RF 15m e salva os artefatos .joblib enxutos validando predict_proba."""
     os.makedirs(models_dir, exist_ok=True)
@@ -210,6 +218,40 @@ def train_and_save_all(
 
     summary: Dict[str, Dict[str, float]] = {}
     embargo_ms = float(horizon) * 900_000.0
+    cal_raw = str(calibration_method or "platt").strip().lower()
+    cal_m = cal_raw if cal_raw in ("none", "platt", "isotonic") else "platt"
+
+    # Fase 1 (v1): valida walk-forward + gate anti-colapso para TODO o ensemble antes de sobrescrever qualquer .joblib
+    staged_v1: Dict[str, Tuple[ModelTrainer, pd.DataFrame, Dict[str, Any]]] = {}
+    if not use_two_stage:
+        for mtype in ("lgbm", "rf"):
+            save_name = f"{mtype}_15m_v1.joblib"
+            trainer = ModelTrainer(
+                model_type=mtype,
+                horizon=horizon,
+                multiple_tp=multiple_tp,
+                multiple_sl=multiple_sl,
+                confidence_threshold=0.45,
+                n_jobs=8,
+                models_dir=models_dir,
+                calibration_method=cal_m,
+            )
+            X_fit = X_pool if mtype == "lgbm" else X_pool.fillna(0.0)
+            wf_metrics = trainer.train_walk_forward(
+                X_fit,
+                y_pool,
+                n_splits=4,
+                timestamps=ts_pool,
+                embargo_ms=embargo_ms,
+            )
+            if enforce_anti_collapse:
+                ok_gate, gate_why = check_multiclass_anti_collapse_gate(wf_metrics)
+                if not ok_gate:
+                    raise RuntimeError(
+                        f"Gate anti-colapso bloqueou sobrescrita de {save_name}: {gate_why}"
+                    )
+            staged_v1[mtype] = (trainer, X_fit, wf_metrics)
+
     for mtype in ("lgbm", "rf"):
         save_name = f"{mtype}_15m_v1.joblib"
         filepath = os.path.join(models_dir, save_name)
@@ -224,13 +266,13 @@ def train_and_save_all(
                 horizon=horizon,
                 tp_mult=multiple_tp,
                 sl_mult=multiple_sl,
-                calibration_method=calibration_method,
+                calibration_method=cal_m,
                 embargo_ms=embargo_ms,
                 n_jobs=8,
             )
             final_model = TwoStageMetaModel(
                 model_type=mtype,
-                calibration_method=calibration_method,
+                calibration_method=cal_m,
                 tp_mult=multiple_tp,
                 sl_mult=multiple_sl,
                 n_jobs=8,
@@ -247,7 +289,7 @@ def train_and_save_all(
                 "model": final_model,
                 "model_type": mtype,
                 "two_stage": True,
-                "calibration_method": calibration_method,
+                "calibration_method": cal_m,
                 "features": list(feature_cols),
                 "feature_names": list(feature_cols),
                 "horizon": horizon,
@@ -261,28 +303,16 @@ def train_and_save_all(
             }
             _atomic_joblib_dump(payload, filepath, compress=3)
         else:
-            cal_m = calibration_method if calibration_method in ("none", "platt", "isotonic") else "isotonic"
-            trainer = ModelTrainer(
-                model_type=mtype,
-                horizon=horizon,
-                multiple_tp=multiple_tp,
-                multiple_sl=multiple_sl,
-                confidence_threshold=0.45,
-                n_jobs=8,
-                models_dir=models_dir,
-                calibration_method=cal_m,
-            )
-            X_fit = X_pool if mtype == "lgbm" else X_pool.fillna(0.0)
-            payload = trainer.train_full_model(
+            trainer, X_fit, wf_metrics = staged_v1[mtype]
+            trainer.train_full_model(
                 X_fit,
                 y_pool,
                 save_name=save_name,
                 timestamps=ts_pool,
                 embargo_ms=embargo_ms,
                 extra_metadata={"timeframe": "15m", "symbols": list(symbols)},
+                precomputed_eval_metrics=wf_metrics,
             )
-            payload["metrics"] = _slim_eval_metrics(payload.get("metrics"))
-            _atomic_joblib_dump(payload, filepath, compress=3)
 
         loaded = joblib.load(filepath)
         proba = loaded["model"].predict_proba(X_pool.iloc[:10] if mtype == "lgbm" else X_pool.iloc[:10].fillna(0.0))

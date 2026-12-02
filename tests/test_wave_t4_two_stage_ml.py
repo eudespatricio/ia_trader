@@ -373,10 +373,11 @@ def test_t4c_train_15m_scalp_models_defaults_dead_filter_and_two_stage(tmp_path)
     db = str(tmp_path / "cache_15m.db")
     _make_cache_db(db, ("BTCUSDT", "ETHUSDT", "SOLUSDT"), tf="15m", n=560)
     out_v1, out_ts = tmp_path / "m_15m_v1", tmp_path / "m_15m_ts"
-    t15.train_and_save_all(db_path=db, models_dir=str(out_v1), use_two_stage=False)
+    t15.train_and_save_all(db_path=db, models_dir=str(out_v1), use_two_stage=False, enforce_anti_collapse=False)
     for mtype in ("lgbm", "rf"):
         p = joblib.load(out_v1 / f"{mtype}_15m_v1.joblib")
-        assert p["horizon"] == 8 and p["multiple_tp"] == pytest.approx(1.8) and p["multiple_sl"] == pytest.approx(1.0)
+        assert p["horizon"] == 8 and p["multiple_tp"] == pytest.approx(1.4) and p["multiple_sl"] == pytest.approx(1.4)
+        assert p["calibration_method"] == "platt"
         assert DEAD_FEATS.isdisjoint(p["feature_names"]) and all(k not in p["metrics"] for k in RAW_KEYS)
 
     t15.train_and_save_all(db_path=db, models_dir=str(out_ts), use_two_stage=True)

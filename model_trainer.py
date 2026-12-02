@@ -62,6 +62,71 @@ DEAD_ML_FEATURES: frozenset[str] = frozenset({
     "macro_sp500",
 })
 RAW_EVAL_METRIC_KEYS: Tuple[str, ...] = ("y_true", "y_pred", "y_proba", "test_indices")
+ANTI_COLLAPSE_MIN_F1_MACRO: float = 0.32
+ANTI_COLLAPSE_MAX_CLASS_SHARE: float = 0.75
+
+
+def check_multiclass_anti_collapse_gate(
+    metrics: Optional[Dict[str, Any]],
+    *,
+    min_f1_macro: float = ANTI_COLLAPSE_MIN_F1_MACRO,
+    max_class_share: float = ANTI_COLLAPSE_MAX_CLASS_SHARE,
+    required_directional_classes: Tuple[int, ...] = (1, 2),
+) -> Tuple[bool, str]:
+    """Valida que o classificador multiclasse (0=HOLD, 1=BUY, 2=SELL) não colapsou em uma direção."""
+    if not isinstance(metrics, dict) or not metrics:
+        return False, "metrics_missing"
+
+    raw_f1 = metrics.get("f1_macro")
+    try:
+        f1_val = float(raw_f1)
+    except (TypeError, ValueError):
+        f1_val = float("nan")
+    if not np.isfinite(f1_val) or f1_val < float(min_f1_macro):
+        return False, f"f1_macro_below_min({f1_val:.4f}<{float(min_f1_macro):.2f})"
+
+    cp = metrics.get("class_precisions")
+    if not isinstance(cp, dict):
+        return False, "class_precisions_missing"
+    for cls_id in required_directional_classes:
+        key = f"class_{int(cls_id)}_precision"
+        try:
+            pval = float(cp.get(key))
+        except (TypeError, ValueError):
+            pval = float("nan")
+        if not np.isfinite(pval) or pval <= 0.0:
+            return False, f"{key}_collapsed({pval})"
+
+    shares_map: Dict[str, float] = {}
+    raw_shares = metrics.get("predicted_class_shares")
+    if isinstance(raw_shares, dict) and raw_shares:
+        for k, v in raw_shares.items():
+            try:
+                fv = float(v)
+            except (TypeError, ValueError):
+                continue
+            if np.isfinite(fv):
+                shares_map[str(k)] = fv
+    elif metrics.get("y_pred") is not None:
+        yp = np.asarray(metrics["y_pred"])
+        if yp.size > 0:
+            uniq, cnts = np.unique(yp, return_counts=True)
+            for u, c in zip(uniq, cnts):
+                shares_map[f"class_{int(u)}_share"] = float(c / yp.size)
+    elif metrics.get("y_proba") is not None:
+        pr = np.asarray(metrics["y_proba"])
+        if pr.ndim == 2 and pr.shape[0] > 0:
+            am = np.argmax(pr, axis=1)
+            uniq, cnts = np.unique(am, return_counts=True)
+            for u, c in zip(uniq, cnts):
+                shares_map[f"class_{int(u)}_share"] = float(c / am.size)
+
+    if shares_map:
+        top_k, top_share = max(shares_map.items(), key=lambda kv: kv[1])
+        if top_share >= float(max_class_share):
+            return False, f"class_skew_collapsed({top_k}={top_share:.3f}>={float(max_class_share):.2f})"
+
+    return True, "ok"
 
 
 def _slim_eval_metrics(metrics: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -863,6 +928,11 @@ class ModelTrainer:
         # Precision por classe: 0 (HOLD), 1 (BUY), 2 (SELL)
         precisions = precision_score(y_true_arr, y_pred_arr, labels=classes, average=None, zero_division=0)
         class_precisions = {f"class_{cls}_precision": float(prec) for cls, prec in zip(classes, precisions)}
+        n_eval_pred = max(1, int(len(y_pred_arr)))
+        predicted_class_shares = {
+            f"class_{int(cls)}_share": float(np.sum(y_pred_arr == cls) / n_eval_pred)
+            for cls in classes
+        }
 
         # =====================================================================
         # MÉTRICA CRÍTICA: Taxa de acerto SOMENTE nos sinais emitidos
@@ -899,6 +969,7 @@ class ModelTrainer:
             "roc_auc_ovr": roc_auc_ovr,
             "ece": ece_oos,
             "class_precisions": class_precisions,
+            "predicted_class_shares": predicted_class_shares,
             "emitted_signals_accuracy": emitted_accuracy,
             "emitted_signals_count": total_signals,
             "coverage_pct": coverage_pct,

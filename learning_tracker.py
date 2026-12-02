@@ -1366,20 +1366,21 @@ class ModelEvolutionManager:
         cols_sql = ", ".join(sel_cols)
 
         if "exchange" in col_names:
+            # Deduplicação canônica por timestamp priorizando `binance` (une histórico `bitget` + recente `binance`)
             df_sym = pd.read_sql(
-                f"SELECT {cols_sql} FROM candles "
-                "WHERE symbol = ? AND timeframe = ? AND (exchange = 'binance' OR exchange IS NULL) "
+                f"SELECT {cols_sql} FROM ("
+                f"  SELECT {cols_sql}, "
+                "         ROW_NUMBER() OVER ("
+                "           PARTITION BY timestamp "
+                "           ORDER BY CASE WHEN exchange = 'binance' THEN 0 WHEN exchange IS NULL THEN 1 ELSE 2 END ASC"
+                "         ) AS _rn "
+                "  FROM candles "
+                "  WHERE symbol = ? AND timeframe = ?"
+                ") WHERE _rn = 1 "
                 "ORDER BY timestamp DESC LIMIT ?",
                 conn,
                 params=(sym, timeframe, int(max_candles)),
             )
-            if len(df_sym) < min(500, int(max_candles)):
-                df_sym = pd.read_sql(
-                    f"SELECT {cols_sql} FROM candles "
-                    "WHERE symbol = ? AND timeframe = ? ORDER BY timestamp DESC LIMIT ?",
-                    conn,
-                    params=(sym, timeframe, int(max_candles)),
-                )
         else:
             df_sym = pd.read_sql(
                 f"SELECT {cols_sql} FROM candles "
@@ -1627,26 +1628,34 @@ class ModelEvolutionManager:
         max_candles: int = 25_000,
         model_type: str = "lgbm",
         horizon: int = 8,
-        multiple_tp: float = 1.8,
-        multiple_sl: float = 1.0,
+        multiple_tp: float = 1.4,
+        multiple_sl: float = 1.4,
         use_two_stage: bool = False,
         force_promote: bool = False,
-        calibration_method: str = "isotonic",
+        calibration_method: str = "platt",
     ) -> Dict[str, Any]:
         """Executa ciclo Champion-Challenger dedicado para o ensemble 15m SCALP."""
         import shutil
         from datetime import datetime, timezone
         from data.feature_engineering import FeatureEngineer
         from ml_two_stage import TwoStageMetaModel, evaluate_two_stage_walk_forward
-        from model_trainer import DEAD_ML_FEATURES, ModelTrainer, _atomic_joblib_dump, _slim_eval_metrics
+        from model_trainer import (
+            DEAD_ML_FEATURES,
+            ModelTrainer,
+            _atomic_joblib_dump,
+            _slim_eval_metrics,
+            check_multiclass_anti_collapse_gate,
+        )
 
         model_type_norm = str(model_type or "lgbm").lower()
-        cal_method_norm = str(calibration_method or "isotonic").lower()
+        raw_cal = str(calibration_method or "platt").strip().lower()
+        cal_method_norm = raw_cal if raw_cal in ("none", "platt", "isotonic") else "platt"
         os.makedirs(self.model_dir, exist_ok=True)
         filename = f"{model_type_norm}_15m_v1.joblib"
         filepath = os.path.join(self.model_dir, filename)
         champ_metrics: Dict[str, Any] = {}
         champ_is_two_stage = False
+        champ_spec: Optional[Tuple[Optional[int], Optional[float], Optional[float]]] = None
         if os.path.exists(filepath):
             try:
                 champ_payload = ModelTrainer.load_model(filepath)
@@ -1666,6 +1675,13 @@ class ModelEvolutionManager:
                         }
                     if isinstance(champ_payload.get("metrics"), dict):
                         champ_metrics = dict(champ_payload["metrics"])
+                    try:
+                        c_h = int(champ_payload["horizon"]) if champ_payload.get("horizon") is not None else None
+                        c_tp = float(champ_payload["multiple_tp"]) if champ_payload.get("multiple_tp") is not None else None
+                        c_sl = float(champ_payload["multiple_sl"]) if champ_payload.get("multiple_sl") is not None else None
+                        champ_spec = (c_h, c_tp, c_sl)
+                    except (TypeError, ValueError):
+                        champ_spec = None
             except Exception as exc:
                 logger.warning(f"Aviso ao ler Champion 15m atual ({filepath}): {exc}")
 
@@ -1727,7 +1743,7 @@ class ModelEvolutionManager:
             multiple_sl=multiple_sl,
             confidence_threshold=0.45,
             models_dir=self.model_dir,
-            calibration_method=cal_method_norm if cal_method_norm in ("none", "platt", "isotonic") else "isotonic",
+            calibration_method=cal_method_norm if cal_method_norm in ("none", "platt", "isotonic") else "platt",
         )
 
         X_parts: List[pd.DataFrame] = []
@@ -1765,6 +1781,7 @@ class ModelEvolutionManager:
         sym_arr = sym_cat[order]
         embargo_ms = float(horizon) * 900_000.0
 
+        anti_collapse_ok: Optional[bool] = None
         if use_two_stage:
             wf_res = evaluate_two_stage_walk_forward(
                 X, ohlcv, model_type=model_type_norm, n_splits=4, timestamps=ts_arr, symbol_ids=sym_arr,
@@ -1804,10 +1821,53 @@ class ModelEvolutionManager:
                 promoted, rationale = True, "PROMOÇÃO APROVADA: 2-stage passou gate OOS econômico."
         else:
             wf_res = trainer.train_walk_forward(X, y, n_splits=4, timestamps=ts_arr, embargo_ms=embargo_ms)
+            anti_collapse_ok, anti_collapse_why = check_multiclass_anti_collapse_gate(wf_res)
             if force_promote:
                 promoted, rationale = True, f"PROMOÇÃO FORÇADA 15m ({model_type_norm})."
+            elif not anti_collapse_ok:
+                promoted = False
+                rationale = f"PROMOÇÃO REJEITADA (ANTI-COLLAPSE): {anti_collapse_why}."
             else:
-                promoted, rationale = self.evaluate_challenger_joint(champ_metrics, wf_res)
+                champ_collapsed = False
+                champ_collapse_why = ""
+                champ_incompatible = False
+                champ_incompat_why = ""
+                if champ_metrics and not champ_is_two_stage:
+                    ok_cp, why_cp = check_multiclass_anti_collapse_gate(champ_metrics)
+                    if not ok_cp:
+                        champ_collapsed = True
+                        champ_collapse_why = why_cp
+                    else:
+                        if champ_spec is not None:
+                            c_h, c_tp, c_sl = champ_spec
+                            spec_mismatch = (
+                                (c_h is not None and c_h != int(horizon))
+                                or (c_tp is not None and abs(c_tp - float(multiple_tp)) > 1e-9)
+                                or (c_sl is not None and abs(c_sl - float(multiple_sl)) > 1e-9)
+                            )
+                            if spec_mismatch:
+                                champ_incompatible = True
+                                champ_incompat_why = (
+                                    f"target_spec_mismatch(champ=({c_h},{c_tp},{c_sl})!=({horizon},{multiple_tp},{multiple_sl}))"
+                                )
+                        if not champ_incompatible and not isinstance(champ_metrics.get("predicted_class_shares"), dict):
+                            champ_incompatible = True
+                            champ_incompat_why = "legacy_champion_missing_predicted_class_shares"
+
+                if champ_collapsed:
+                    promoted = True
+                    rationale = (
+                        f"PROMOÇÃO APROVADA (RECOVERY ANTI-COLLAPSE): champion atual degenerado "
+                        f"({champ_collapse_why}); substituído por challenger saudável."
+                    )
+                elif champ_incompatible:
+                    promoted = True
+                    rationale = (
+                        f"PROMOÇÃO APROVADA (RECOVERY ANTI-COLLAPSE): baseline anterior incompatível "
+                        f"({champ_incompat_why}); substituído por challenger saudável."
+                    )
+                else:
+                    promoted, rationale = self.evaluate_challenger_joint(champ_metrics, wf_res)
 
         if promoted:
             if os.path.exists(filepath):
@@ -1862,6 +1922,8 @@ class ModelEvolutionManager:
             "features_count": len(feature_cols),
             "challenger_log_loss": round(float(wf_res.get("log_loss", 0.0)), 6),
             "challenger_roc_auc_ovr": round(float(wf_res.get("roc_auc_ovr", 0.0)), 6),
+            "challenger_f1_macro": round(float(wf_res.get("f1_macro", 0.0)), 4),
+            "anti_collapse_passed": anti_collapse_ok,
             "emitted_signals_count": int(wf_res.get("emitted_signals_count", 0)),
             "rationale": rationale,
         }

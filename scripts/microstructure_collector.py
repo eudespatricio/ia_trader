@@ -73,7 +73,7 @@ BOOK_EVERY = 15.0
 FILLS_EVERY = 6.0
 DERIV_EVERY = 60.0
 BINANCE_EVERY = 600.0
-SYMBOLS_REFRESH_EVERY = 120.0
+SYMBOLS_REFRESH_EVERY = 60.0
 BOOK_WINDOWS_FINE = (2, 5, 10)        # bps (precision scale1, ~±13 bps no BTC)
 BOOK_WINDOWS_COARSE = (25, 50, 100)   # bps (precision scale2, ~±120 bps no BTC)
 BINANCE_KINDS = {
@@ -120,24 +120,115 @@ def _is_excluded_gp(sym: str) -> bool:
     return s in _ALL_EXCLUDED_GP_BASES
 
 
-def get_active_golden_pot_symbols(top_n: int = DEFAULT_GP_TOP_N) -> list:
+def get_gp_subscription_budget(
+    base_symbols: Sequence[str] = BASE_SYMBOLS,
+    max_active: int = MAX_ACTIVE_SYMBOLS,
+    default_gp_top_n: int = DEFAULT_GP_TOP_N,
+) -> int:
+    """Calcula quantos slots dinâmicos de Golden Pot cabem no teto MAX_ACTIVE_SYMBOLS sem despejar base/OPEN."""
+    return max(int(default_gp_top_n), max(0, int(max_active) - len(base_symbols)))
+
+
+def _fetch_stale_5m_symbols(
+    conn: sqlite3.Connection,
+    symbols: Sequence[str],
+    now_ms: int,
+    stale_5m_max_age_s: float,
+) -> set:
+    """Retorna símbolos que já têm candles 5m em cache, mas cuja última vela fechada está congelada."""
+    clean = list(dict.fromkeys(str(s).upper().strip() for s in symbols if str(s).strip()))
+    if not clean or stale_5m_max_age_s <= 0.0:
+        return set()
+    tbl_info = conn.execute("PRAGMA table_info(candles)").fetchall()
+    if not tbl_info:
+        return set()
+    col_names = {str(r[1]) for r in tbl_info}
+    max_age_ms = float(stale_5m_max_age_s) * 1000.0
+    stale: set = set()
+    if "exchange" in col_names:
+        # Indexed seek em idx_candles_ex_ts (exchange, symbol, timeframe, timestamp) -> O(log N) por símbolo
+        for sym in clean:
+            best_ts: Optional[int] = None
+            for exch in ("binance", "bitget"):
+                row = conn.execute(
+                    "SELECT MAX(timestamp) FROM candles WHERE exchange = ? AND symbol = ? AND timeframe = '5m'",
+                    (exch, sym),
+                ).fetchone()
+                if row and row[0] is not None:
+                    ts_val = int(row[0])
+                    if best_ts is None or ts_val > best_ts:
+                        best_ts = ts_val
+            if best_ts is not None and (int(now_ms) - (best_ts + 300_000)) > max_age_ms:
+                stale.add(sym)
+        return stale
+
+    ph = ",".join("?" for _ in clean)
+    rows = conn.execute(
+        f"SELECT UPPER(symbol), MAX(timestamp) FROM candles "
+        f"WHERE timeframe='5m' AND UPPER(symbol) IN ({ph}) GROUP BY UPPER(symbol)",
+        tuple(clean),
+    ).fetchall()
+    for sym, max_ts in rows:
+        if sym and max_ts is not None:
+            if (int(now_ms) - (int(max_ts) + 300_000)) > max_age_ms:
+                stale.add(str(sym).upper().strip())
+    return stale
+
+
+def get_active_golden_pot_symbols(
+    top_n: int = DEFAULT_GP_TOP_N,
+    *,
+    exclude_stale_5m: bool = False,
+    stale_5m_max_age_s: float = 600.0,
+    now_ms: Optional[int] = None,
+) -> list:
     """Descobre até top_n altcoins mais frequentes/recentes na tabela golden_pots de market_cache.db."""
     if top_n <= 0 or not os.path.exists(CACHE_DB):
         return []
     conn = None
     try:
         conn = _db_connect(f"file:{CACHE_DB}?mode=ro", uri=True, timeout=5.0)
-        rows = conn.execute(
-            "SELECT symbol, count(*) as cnt "
-            "FROM golden_pots "
-            "GROUP BY symbol "
-            "ORDER BY max(timestamp) DESC, cnt DESC "
-            "LIMIT 60"
-        ).fetchall()
+        if exclude_stale_5m:
+            gp_cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(golden_pots)").fetchall()}
+            if {"setup_type", "score"}.issubset(gp_cols):
+                # Usa setup_type e score do ÚLTIMO snapshot de cada símbolo (não agregado 24h)
+                rows = conn.execute(
+                    "WITH ranked AS ("
+                    "  SELECT UPPER(symbol) AS sym, timestamp, setup_type, score, "
+                    "         COUNT(*) OVER (PARTITION BY UPPER(symbol)) AS cnt, "
+                    "         ROW_NUMBER() OVER ("
+                    "           PARTITION BY UPPER(symbol) "
+                    "           ORDER BY timestamp DESC, "
+                    "                    CASE WHEN UPPER(COALESCE(setup_type, '')) = 'SWING_BREAKOUT' THEN 0 ELSE 1 END ASC, "
+                    "                    COALESCE(score, 0.0) DESC"
+                    "         ) AS _rn "
+                    "  FROM golden_pots"
+                    ") "
+                    "SELECT sym, cnt FROM ranked WHERE _rn = 1 "
+                    "ORDER BY timestamp DESC, "
+                    "         CASE WHEN UPPER(COALESCE(setup_type, '')) = 'SWING_BREAKOUT' THEN 0 ELSE 1 END ASC, "
+                    "         COALESCE(score, 0.0) DESC, cnt DESC "
+                    "LIMIT 60"
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT symbol, count(*) as cnt "
+                    "FROM golden_pots "
+                    "GROUP BY symbol "
+                    "ORDER BY max(timestamp) DESC, cnt DESC "
+                    "LIMIT 60"
+                ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT symbol, count(*) as cnt "
+                "FROM golden_pots "
+                "GROUP BY symbol "
+                "ORDER BY max(timestamp) DESC, cnt DESC "
+                "LIMIT 60"
+            ).fetchall()
         base_set = {s.upper() for s in BASE_SYMBOLS}
         seen = set()
-        out = []
-        limit_n = int(top_n)
+        candidates = []
         for r in rows:
             if not r or not r[0]:
                 continue
@@ -147,10 +238,15 @@ def get_active_golden_pot_symbols(top_n: int = DEFAULT_GP_TOP_N) -> list:
             if _is_excluded_gp(sym):
                 continue
             seen.add(sym)
-            out.append(sym)
-            if len(out) >= limit_n:
-                break
-        return out
+            candidates.append(sym)
+
+        if exclude_stale_5m and candidates:
+            ref_now_ms = int(now_ms) if now_ms is not None else int(time.time() * 1000)
+            stale_set = _fetch_stale_5m_symbols(conn, candidates, ref_now_ms, stale_5m_max_age_s)
+            if stale_set:
+                candidates = [s for s in candidates if s not in stale_set]
+
+        return candidates[: int(top_n)]
     except Exception as e:
         log.warning("Falha ao consultar golden_pots no market_cache.db: %s", e)
         return []
@@ -610,10 +706,11 @@ def main():
     agg = TickAggregator()
     index_guard = IndexPriceStaleGuard()
     threading.Thread(target=binance_backfill_and_update, daemon=True, name="binance").start()
+    gp_budget = get_gp_subscription_budget()
     active_symbols = resolve_active_symbols(
         base_symbols=BASE_SYMBOLS,
         open_symbols=get_open_position_symbols(cache_db=CACHE_DB),
-        gp_symbols=get_active_golden_pot_symbols(top_n=DEFAULT_GP_TOP_N),
+        gp_symbols=get_active_golden_pot_symbols(top_n=gp_budget, exclude_stale_5m=True),
         max_active=MAX_ACTIVE_SYMBOLS,
     )
     SYMBOLS[:] = active_symbols
@@ -627,7 +724,7 @@ def main():
         if now >= due["symbols"]:
             due["symbols"] = now + SYMBOLS_REFRESH_EVERY
             open_syms = get_open_position_symbols(cache_db=CACHE_DB)
-            gp_syms = get_active_golden_pot_symbols(top_n=DEFAULT_GP_TOP_N)
+            gp_syms = get_active_golden_pot_symbols(top_n=gp_budget, exclude_stale_5m=True)
             current_syms = resolve_active_symbols(
                 base_symbols=BASE_SYMBOLS,
                 open_symbols=open_syms,

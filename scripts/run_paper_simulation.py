@@ -426,6 +426,7 @@ class PaperTradingDaemon:
         self._synced_4h_bars: Set[Tuple[str, int]] = set()
         self._gp_evaluated_bars: Set[Tuple[str, int]] = set()
         self._gp_terminal_bars: Set[Tuple[str, int]] = set()
+        self._gp_stale_bars: Set[Tuple[str, int]] = set()
         self._scalp_evaluated_bars: Set[Tuple[str, int]] = set()
         self._swing_4h_evaluated_bars: Set[Tuple[str, int]] = set()
         self._last_btc_regime: Optional[str] = None
@@ -1477,7 +1478,17 @@ class PaperTradingDaemon:
         return await self._fetch_closed_candles(sym, "15m", 15 * 60 * 1000, GP_CANDLE_LIMIT, now_ts, min_warmup=GP_MIN_WARMUP_CANDLES)
 
     async def _gp_fetch_closed_candles(self, sym: str, now_ts: int) -> Optional[pd.DataFrame]:
-        return await self._fetch_closed_candles(sym, GP_TIMEFRAME, GP_BAR_MS, GP_CANDLE_LIMIT, now_ts, min_warmup=GP_MIN_WARMUP_CANDLES)
+        df = await self._fetch_closed_candles(sym, GP_TIMEFRAME, GP_BAR_MS, GP_CANDLE_LIMIT, now_ts, min_warmup=GP_MIN_WARMUP_CANDLES)
+        if df is not None and self.stale_bar_max_age_ms > 0 and len(df) > 0:
+            last_ts_bn = int(df["timestamp"].iloc[-1])
+            expected_last_closed_ts = ((int(now_ts) // GP_BAR_MS) - 1) * GP_BAR_MS
+            if last_ts_bn < expected_last_closed_ts and (now_ts - (last_ts_bn + GP_BAR_MS)) > self.stale_bar_max_age_ms:
+                df_bg = await self.loader.get_candles(sym, GP_TIMEFRAME, limit=GP_CANDLE_LIMIT, exchange="bitget")
+                if df_bg is not None and len(df_bg) >= GP_MIN_WARMUP_CANDLES:
+                    df_bg = self._drop_forming_candle(df_bg, GP_BAR_MS, now_ts)
+                    if len(df_bg) >= GP_MIN_WARMUP_CANDLES and int(df_bg["timestamp"].iloc[-1]) > last_ts_bn:
+                        return df_bg
+        return df
 
     async def _scalp_fetch_closed_candles(self, sym: str, now_ts: int) -> Optional[pd.DataFrame]:
         # Suporta mocks em testes que definem _fetch_closed_candles_15m
@@ -1938,18 +1949,8 @@ class PaperTradingDaemon:
                 self._fr(GPN, s, nom, "excluded_symbol")
             else:
                 candidates.append(p)
-        candidates = candidates[:GP_MAX_CANDIDATES]
-        if candidates:
-            merged_gp: List[str] = []
-            for p in candidates:
-                s_gp = str(p.get("symbol", "")).upper()
-                if s_gp and s_gp not in merged_gp:
-                    merged_gp.append(s_gp)
-            for s_prev in self._recent_gp_symbols:
-                if s_prev not in merged_gp:
-                    merged_gp.append(s_prev)
-            self._recent_gp_symbols = merged_gp[:16]
-        if not candidates:
+        candidate_pool = candidates[: GP_MAX_CANDIDATES * 2]
+        if not candidate_pool:
             self._fr(GPN, "*", nom, "no_data")
             return
 
@@ -1962,7 +1963,12 @@ class PaperTradingDaemon:
             self._fr(GPN, "*", nom, "margin")
             return  # Margem livre insuficiente
 
-        for pot in candidates:
+        fresh_slots_used = 0
+        fresh_syms_seen: List[str] = []
+        stale_syms_seen: Set[str] = set()
+        for pot in candidate_pool:
+            if fresh_slots_used >= GP_MAX_CANDIDATES:
+                break
             sym = pot["symbol"]
             open_count = len([p for p in self.engine.positions.values() if p.status == "OPEN"])
             if self.engine.max_concurrent_positions is not None and open_count >= self.engine.max_concurrent_positions:
@@ -1982,11 +1988,25 @@ class PaperTradingDaemon:
             expected_closed_bar_id = (nom // GP_BAR_MS) - 1
             if self.stale_bar_max_age_ms > 0:
                 if (sym, expected_closed_bar_id) in self._gp_terminal_bars:
+                    if (sym, expected_closed_bar_id) not in self._gp_stale_bars:
+                        fresh_slots_used += 1
+                        s_up = str(sym).upper()
+                        if s_up and s_up not in fresh_syms_seen:
+                            fresh_syms_seen.append(s_up)
+                    else:
+                        stale_syms_seen.add(str(sym).upper())
                     continue
                 if (
                     (sym, expected_closed_bar_id) in self._gp_evaluated_bars
                     and (now_ts - nom) > self.stale_bar_max_age_ms
                 ):
+                    if (sym, expected_closed_bar_id) not in self._gp_stale_bars:
+                        fresh_slots_used += 1
+                        s_up = str(sym).upper()
+                        if s_up and s_up not in fresh_syms_seen:
+                            fresh_syms_seen.append(s_up)
+                    else:
+                        stale_syms_seen.add(str(sym).upper())
                     continue
 
             bar_ref = nom
@@ -2012,14 +2032,22 @@ class PaperTradingDaemon:
                 candle_close_ts = ts + GP_BAR_MS
                 bar_age_ms = now_ts - candle_close_ts
                 if self.stale_bar_max_age_ms > 0 and bar_age_ms > self.stale_bar_max_age_ms:
+                    stale_syms_seen.add(str(sym).upper())
                     if int(bar_id) >= expected_closed_bar_id and (sym, int(bar_id)) in self._gp_evaluated_bars:
                         continue
                     logger.debug(f"[{sym}] GP ignorado: vela 5m fechada há {bar_age_ms/1000:.1f}s (> {self.stale_bar_max_age_ms/1000}s, stale candle).")
                     if int(bar_id) >= expected_closed_bar_id:
                         self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                         self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
+                        self._mark_evaluated_bar(self._gp_stale_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "stale_candle")
                     continue
+
+                # Símbolo com vela 5m fresca e válida: contabiliza no teto GP_MAX_CANDIDATES
+                fresh_slots_used += 1
+                s_up = str(sym).upper()
+                if s_up and s_up not in fresh_syms_seen:
+                    fresh_syms_seen.append(s_up)
 
                 self._fi(GPN, sym, ts, "evaluated")
                 # Limite de 1 entrada GP por vela de 5m (qualquer símbolo) e cooldown por símbolo
@@ -2045,12 +2073,14 @@ class PaperTradingDaemon:
 
                 if self.enforce_gp_timing_guards:
                     micro_db = self._micro_db_path()
+                    # gp_momentum_trigger é 100% rompimento de momentum; alinha setup_type da coerência VWAP (mantendo cap ±10% intacto)
+                    gp_guard_pot = dict(pot, setup_type="SWING_BREAKOUT") if isinstance(pot, dict) else pot
                     tg_ok, tg_why, tg_diag = evaluate_gp_timing_guards(
                         sym,
                         direction,
                         df_feat,
                         now_ts,
-                        pot=pot,
+                        pot=gp_guard_pot,
                         micro_db_path=micro_db,
                         live_price=self._resolve_live_price(sym, now_ts),
                     )
@@ -2220,6 +2250,19 @@ class PaperTradingDaemon:
             except Exception as e:
                 self._fr(GPN, sym, bar_ref, "other")
                 logger.debug(f"Aviso ao avaliar golden pot para {sym}: {e}")
+
+        merged_gp: List[str] = []
+        seed_gp = fresh_syms_seen if fresh_syms_seen else [
+            str(p.get("symbol", "")).upper() for p in candidate_pool[:GP_MAX_CANDIDATES]
+            if str(p.get("symbol", "")).upper() not in stale_syms_seen
+        ]
+        for s_gp in seed_gp:
+            if s_gp and s_gp not in merged_gp:
+                merged_gp.append(s_gp)
+        for s_prev in self._recent_gp_symbols:
+            if s_prev not in merged_gp and s_prev not in stale_syms_seen:
+                merged_gp.append(s_prev)
+        self._recent_gp_symbols = merged_gp[:16]
 
     def _remember_scalp_bar_rejection(self, sym: str, bar_id: int, ts: int, reason: str) -> None:
         """Cacheia rejeição determinística da vela fechada SCALP (evita recomputar/logar 8x na janela de 3m)."""
@@ -3022,7 +3065,7 @@ class PaperTradingDaemon:
                 logger.info(f"[ML EVOLUTION 24H:15m:{mt}] Retreinamento 15m interrompido antes de {mt} por shutdown.")
                 break
             try:
-                rep = mgr.run_15m_retraining_cycle(model_type=mt, calibration_method="isotonic")
+                rep = mgr.run_15m_retraining_cycle(model_type=mt, calibration_method="platt")
                 reports[mt] = rep
                 if rep.get("status") == "PROMOTED":
                     any_promoted = True
