@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import os
 import sqlite3
 from db_conn import connect as _db_connect
@@ -199,6 +200,8 @@ class PaperPosition:
     trailing_stop_price: float = 0.0            # 0.0 = ainda sem nível calculado
     trailing_atr_mult: float = 0.0
     entry_atr: float = 0.0                      # ATR congelado na entrada (base do trailing)
+    initial_stop_loss: float = 0.0              # SL original da entrada (imutável p/ R-multiple/atribuição pós-BE)
+    entry_regime: str = ""                      # Regime de mercado registrado na entrada (atribuição causal T5)
     # estado em memória do trailing (barras fechadas); reconstruído em restore_state a partir do stop
     trail_ref_extreme: float = 0.0
     trail_bar_ts: float = 0.0
@@ -438,6 +441,11 @@ class PaperTradingEngine:
                 ("trailing_stop_price", "REAL DEFAULT 0.0"),
                 ("trailing_atr_mult", "REAL DEFAULT 0.0"),
                 ("entry_atr", "REAL DEFAULT 0.0"),
+                # Wave T5 (Patch S7 evolutivo): persistência p/ atribuição causal 4-eixos pós-BE/restart
+                ("initial_stop_loss", "REAL DEFAULT 0.0"),
+                ("highest_price", "REAL DEFAULT 0.0"),
+                ("lowest_price", "REAL DEFAULT 0.0"),
+                ("entry_regime", "TEXT DEFAULT ''"),
             ]:
                 try:
                     con.execute(f"ALTER TABLE paper_positions ADD COLUMN {col} {col_type}")
@@ -607,7 +615,9 @@ class PaperTradingEngine:
                     "strategy_type, status, tp1_price, tp1_hit, tp2_price, initial_quantity, COALESCE(leverage, 1.0), "
                     "COALESCE(tp3_price, 0.0), COALESCE(tp2_hit, 0), COALESCE(tp1_fraction, 0.5), "
                     "COALESCE(tp2_fraction, 0.0), COALESCE(trailing_active, 0), COALESCE(trailing_stop_price, 0.0), "
-                    "COALESCE(trailing_atr_mult, 0.0), COALESCE(entry_atr, 0.0) "
+                    "COALESCE(trailing_atr_mult, 0.0), COALESCE(entry_atr, 0.0), "
+                    "COALESCE(initial_stop_loss, 0.0), COALESCE(highest_price, 0.0), COALESCE(lowest_price, 0.0), "
+                    "COALESCE(entry_regime, '') "
                     "FROM paper_positions WHERE rowid > ? ORDER BY rowid", (p_epoch,))
                 pos_rows = cur.fetchall()
 
@@ -637,17 +647,39 @@ class PaperTradingEngine:
             for r in pos_rows:
                 f = lambda v: float(v) if v is not None else 0.0
                 entry, cur_px = f(r[3]), f(r[4])
+                stop_px = f(r[7])
+                side_str = str(r[2] or "")
+                tp1_hit_b = bool(r[17])
+                trail_act_b = bool(r[25])
+                init_sl_db = f(r[29]) if len(r) > 29 else 0.0
+                hi_db = f(r[30]) if len(r) > 30 else 0.0
+                lo_db = f(r[31]) if len(r) > 31 else 0.0
+                reg_db = str(r[32] or "") if len(r) > 32 else ""
+                eff_hi = max(hi_db, entry, cur_px) if hi_db > 0.0 else max(entry, cur_px)
+                lo_cands = [x for x in (lo_db, entry, cur_px) if x > 0.0]
+                eff_lo = min(lo_cands) if lo_cands else entry
+                # Só aceita stop_loss como fallback de initial_stop_loss se a posição ainda não moveu SL (pré-TP1/trailing)
+                # e se o SL estiver no lado de risco real; pós-TP1/trailing deixa 0.0 para usar fallback entry_atr.
+                sl_on_risk_side = (
+                    (side_str == "LONG" and 0.0 < stop_px < entry)
+                    or (side_str == "SHORT" and entry > 0.0 and stop_px > entry)
+                )
+                eff_init_sl = init_sl_db if init_sl_db > 0.0 else (
+                    stop_px if (not tp1_hit_b and not trail_act_b and sl_on_risk_side) else 0.0
+                )
                 pos = PaperPosition(
-                    position_id=r[0], symbol=r[1], side=r[2], entry_price=entry, current_price=cur_px,
-                    quantity=f(r[5]), notional=f(r[6]), stop_loss=f(r[7]), take_profit=f(r[8]),
-                    highest_price=max(entry, cur_px), lowest_price=min(entry, cur_px) if cur_px > 0 else entry,
+                    position_id=r[0], symbol=r[1], side=side_str, entry_price=entry, current_price=cur_px,
+                    quantity=f(r[5]), notional=f(r[6]), stop_loss=stop_px, take_profit=f(r[8]),
+                    highest_price=eff_hi, lowest_price=eff_lo,
                     unrealized_pnl=f(r[9]), realized_pnl=f(r[10]), funding_collected=f(r[11]),
                     fees_paid=f(r[12]), entry_timestamp=int(r[13] or 0), strategy_type=r[14] or "DIRECTIONAL",
-                    status=r[15], tp1_price=f(r[16]), tp1_hit=bool(r[17]), tp2_price=f(r[18]),
+                    status=r[15], tp1_price=f(r[16]), tp1_hit=tp1_hit_b, tp2_price=f(r[18]),
                     initial_quantity=f(r[19]), leverage=max(1.0, f(r[20])),
                     tp3_price=f(r[21]), tp2_hit=bool(r[22]), tp1_fraction=f(r[23]), tp2_fraction=f(r[24]),
-                    trailing_active=bool(r[25]), trailing_stop_price=f(r[26]), trailing_atr_mult=f(r[27]),
+                    trailing_active=trail_act_b, trailing_stop_price=f(r[26]), trailing_atr_mult=f(r[27]),
                     entry_atr=f(r[28]),
+                    initial_stop_loss=eff_init_sl,
+                    entry_regime=reg_db,
                 )
                 if pos.trailing_active and pos.trailing_stop_price > 0 and pos.trailing_atr_mult > 0:
                     # referência = extremo das barras fechadas que gerou o stop (stop +/- distância).
@@ -1491,6 +1523,7 @@ class PaperTradingEngine:
                     self.last_open_reject = "duplicate_order"
                     return None
 
+            entry_regime = self._resolve_regime_for_ts(timestamp, signal=signal)
             pos = PaperPosition(
                 position_id=pos_id, symbol=symbol, side=side, entry_price=exec_price, current_price=exec_price,
                 quantity=qty, notional=notional, stop_loss=sl_price, take_profit=(tp3_p if tp3_p > 0.0 else tp2_p),
@@ -1499,6 +1532,7 @@ class PaperTradingEngine:
                 tp1_price=tp1_p, tp1_hit=False, tp2_price=tp2_p, initial_quantity=qty, leverage=lev,
                 tp3_price=tp3_p, tp2_hit=False, tp1_fraction=f_tp1, tp2_fraction=f_tp2,
                 trailing_active=initial_trailing_active, trailing_stop_price=0.0, trailing_atr_mult=m_trail, entry_atr=atr,
+                initial_stop_loss=sl_price, entry_regime=entry_regime,
                 trail_ref_extreme=trail_ref_extreme,
                 funding_cursor_ms=self._ts_ms(timestamp), last_bar_close=current_price,
             )
@@ -1789,12 +1823,17 @@ class PaperTradingEngine:
             prev_fees = pos.fees_paid
             prev_curr_price = pos.current_price
             prev_unrealized = pos.unrealized_pnl
+            prev_highest = pos.highest_price
+            prev_lowest = pos.lowest_price
 
             pos.realized_pnl += net_pnl
             pos.fees_paid += exit_fee
             pos.status = "CLOSED"
             pos.current_price = exec_price
             pos.unrealized_pnl = 0.0
+            if exec_price > 0.0:
+                pos.highest_price = max(pos.highest_price, exec_price) if pos.highest_price > 0.0 else exec_price
+                pos.lowest_price = min(pos.lowest_price, exec_price) if pos.lowest_price > 0.0 else exec_price
 
             trade = PaperTrade(
                 trade_id=str(uuid.uuid4())[:8],
@@ -1818,6 +1857,8 @@ class PaperTradingEngine:
                 pos.fees_paid = prev_fees
                 pos.current_price = prev_curr_price
                 pos.unrealized_pnl = prev_unrealized
+                pos.highest_price = prev_highest
+                pos.lowest_price = prev_lowest
                 return None
 
             # net_pnl já está líquido da taxa de saída: não subtrair exit_fee novamente
@@ -1870,6 +1911,7 @@ class PaperTradingEngine:
                     self.learning_tracker.update_trade_outcome(pos.position_id, pos.realized_pnl)
                 except Exception as _e:
                     logger.debug(f"Aviso learning pós-trade: {_e}")
+                self._record_trade_attribution_on_close(pos, reason, timestamp)
 
             return trade
 
@@ -2438,9 +2480,6 @@ class PaperTradingEngine:
 
             pos.current_price = close
             pos.last_bar_close = close
-            if not pre_entry:
-                pos.highest_price = max(pos.highest_price, high)
-                pos.lowest_price = min(pos.lowest_price, low)
 
             if pos.side in ("LONG", "SHORT") and not pre_entry:
                 # P5: funding real a cada 8h (long paga / short recebe quando funding > 0)
@@ -2455,6 +2494,10 @@ class PaperTradingEngine:
                     if t:
                         triggered_trades.append(t)
                     continue
+
+            if not pre_entry:
+                pos.highest_price = max(pos.highest_price, high)
+                pos.lowest_price = min(pos.lowest_price, low)
 
             # Liquidação (alavancagem > 1x): só ocorre antes do SL se o SL estiver além da liquidação
             # (o engine garante SL antes da liquidação na abertura; defesa em profundidade).
@@ -2533,8 +2576,9 @@ class PaperTradingEngine:
                     funding_collected, fees_paid, entry_timestamp, strategy_type, status,
                     tp1_price, tp1_hit, tp2_price, initial_quantity, leverage,
                     tp3_price, tp2_hit, tp1_fraction, tp2_fraction, trailing_active,
-                    trailing_stop_price, trailing_atr_mult, entry_atr
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    trailing_stop_price, trailing_atr_mult, entry_atr,
+                    initial_stop_loss, highest_price, lowest_price, entry_regime
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 pos.position_id, pos.symbol, pos.side, pos.entry_price, pos.current_price,
                 pos.quantity, pos.notional, pos.stop_loss, pos.take_profit,
@@ -2543,6 +2587,7 @@ class PaperTradingEngine:
                 pos.tp1_price, 1 if pos.tp1_hit else 0, pos.tp2_price, pos.initial_quantity, pos.leverage,
                 pos.tp3_price, 1 if pos.tp2_hit else 0, pos.tp1_fraction, pos.tp2_fraction,
                 1 if pos.trailing_active else 0, pos.trailing_stop_price, pos.trailing_atr_mult, pos.entry_atr,
+                pos.initial_stop_loss, pos.highest_price, pos.lowest_price, pos.entry_regime,
             ))
             if owns:
                 c.commit()
@@ -2587,6 +2632,101 @@ class PaperTradingEngine:
             raise
         finally:
             con.close()
+
+    def _resolve_regime_for_ts(self, timestamp: int, signal: Optional[TradeSignal] = None) -> str:
+        """Resolve regime causal (<= timestamp) a partir do sinal ou da tabela `market_regime`."""
+        raw_reg = (getattr(signal, "metrics", None) or {}).get("regime") if signal is not None else None
+        reg_s = str(raw_reg or "").strip()
+        if reg_s and reg_s.upper() != "UNKNOWN":
+            return reg_s
+        try:
+            ts_ms = self._ts_ms(timestamp)
+            with self._get_connection() as con:
+                row = con.execute(
+                    "SELECT regime FROM market_regime WHERE timestamp <= ? ORDER BY timestamp DESC LIMIT 1",
+                    (ts_ms,),
+                ).fetchone()
+            db_reg = str(row[0] or "").strip() if row else ""
+            return db_reg if (db_reg and db_reg.upper() != "UNKNOWN") else "SIDEWAYS_RANGE"
+        except Exception:
+            return "SIDEWAYS_RANGE"
+
+    def _record_trade_attribution_on_close(self, pos: PaperPosition, close_reason: str, timestamp: int) -> None:
+        """Wave T5: grava decomposição causal 4-eixos pós-fechamento em `trade_causal_attribution`."""
+        lt = getattr(self, "learning_tracker", None)
+        if lt is None or not hasattr(lt, "record_trade_attribution"):
+            return
+        if pos.side not in ("LONG", "SHORT"):
+            return
+        try:
+            entry = float(pos.entry_price or 0.0)
+            if not math.isfinite(entry) or entry <= 0.0:
+                return
+            init_qty = float(pos.initial_quantity if pos.initial_quantity > 0.0 else pos.quantity)
+            if not math.isfinite(init_qty) or init_qty <= 0.0:
+                return
+
+            sl_ref = 0.0
+            sl_dist = 0.0
+            init_sl = float(pos.initial_stop_loss or 0.0)
+            if math.isfinite(init_sl) and init_sl > 0.0:
+                sl_ref = init_sl
+                sl_dist = abs(entry - sl_ref)
+            else:
+                cur_sl = float(pos.stop_loss or 0.0)
+                sl_on_risk_side = (
+                    (pos.side == "LONG" and 0.0 < cur_sl < entry)
+                    or (pos.side == "SHORT" and cur_sl > entry)
+                )
+                if (not pos.tp1_hit) and (not pos.trailing_active) and math.isfinite(cur_sl) and sl_on_risk_side:
+                    sl_ref = cur_sl
+                    sl_dist = abs(entry - sl_ref)
+
+            if sl_dist <= 1e-12 and pos.entry_atr > 0.0:
+                prof = STRATEGY_PROFILES.get(pos.strategy_type, STRATEGY_PROFILES["DIRECTIONAL"])
+                sl_dist = float(pos.entry_atr) * float(prof.sl_atr_mult)
+                sl_ref = (entry - sl_dist) if pos.side == "LONG" else (entry + sl_dist)
+            if not math.isfinite(sl_dist) or sl_dist <= 1e-12:
+                return
+
+            risk_usd = init_qty * sl_dist
+            realized_r = float(pos.realized_pnl) / risk_usd
+            fees_r = float(pos.fees_paid) / risk_usd
+            hi = float(pos.highest_price) if (math.isfinite(pos.highest_price) and pos.highest_price > 0.0) else entry
+            lo = float(pos.lowest_price) if (math.isfinite(pos.lowest_price) and pos.lowest_price > 0.0) else entry
+            if pos.side == "LONG":
+                mfe_r = max(0.0, (hi - entry) / sl_dist)
+                mae_r = min(0.0, (lo - entry) / sl_dist)
+            else:
+                mfe_r = max(0.0, (entry - lo) / sl_dist)
+                mae_r = min(0.0, (entry - hi) / sl_dist)
+
+            entry_reg_clean = str(pos.entry_regime or "").strip()
+            rec_regime = (
+                entry_reg_clean
+                if (entry_reg_clean and entry_reg_clean.upper() != "UNKNOWN")
+                else self._resolve_regime_for_ts(pos.entry_timestamp or timestamp)
+            )
+            live_regime = self._resolve_regime_for_ts(timestamp)
+            lt.record_trade_attribution(
+                trade_id=pos.position_id,
+                source="EXECUTED",
+                timestamp=int(self._ts_ms(timestamp)),
+                symbol=pos.symbol,
+                strategy=pos.strategy_type,
+                side=("BUY" if pos.side == "LONG" else "SELL"),
+                entry_price=entry,
+                sl_price=sl_ref,
+                realized_r=realized_r,
+                mfe_r=mfe_r,
+                mae_r=mae_r,
+                fees_r=fees_r,
+                close_reason=str(close_reason or ""),
+                regime=rec_regime,
+                live_regime=live_regime,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"Falha ao registrar trade_causal_attribution ({pos.position_id}): {exc}")
 
     def _record_learning_decision(self, signal: TradeSignal, pos_id: str, symbol: str, side: str, timestamp: int) -> None:
         """Grava a deliberação do comitê (votos por agente + regime) em `agent_learning_memory`.

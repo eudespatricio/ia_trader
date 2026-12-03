@@ -23,6 +23,7 @@ import sqlite3
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
@@ -73,7 +74,9 @@ BOOK_EVERY = 15.0
 FILLS_EVERY = 6.0
 DERIV_EVERY = 60.0
 BINANCE_EVERY = 600.0
+BINANCE_400_NEG_CACHE_TTL_S = 6 * 3600.0
 SYMBOLS_REFRESH_EVERY = 60.0
+_binance_400_cache: Dict[Tuple[str, str], float] = {}
 BOOK_WINDOWS_FINE = (2, 5, 10)        # bps (precision scale1, ~±13 bps no BTC)
 BOOK_WINDOWS_COARSE = (25, 50, 100)   # bps (precision scale2, ~±120 bps no BTC)
 BINANCE_KINDS = {
@@ -349,6 +352,12 @@ def get_json(url, params, timeout=8, retries=2):
             req = urllib.request.Request(q, headers={"User-Agent": "ia-trader-collector/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            # HTTP 400 (símbolo/endpoint não suportado ou janela >30d): falha rápida sem retry
+            if getattr(e, "code", None) == 400:
+                raise
+            last = e
+            time.sleep(0.5 * (i + 1))
         except Exception as e:   # noqa: BLE001
             last = e
             time.sleep(0.5 * (i + 1))
@@ -623,37 +632,56 @@ def binance_backfill_and_update():
     """Thread separada: backfill de ~30 dias (1ª vez) e atualização incremental a cada BINANCE_EVERY."""
     conn = connect()
     horizon_ms = 30 * 24 * 3600 * 1000
+    window_margin_ms = 300_000  # margem de 5m dentro do limite rígido de 30d da Binance /futures/data/*
     first = True
-    while not STOP.is_set():
-        now = int(time.time() * 1000)
-        for sym in SYMBOLS:
-            for endpoint, kind in BINANCE_KINDS.items():
-                if STOP.is_set():
-                    return
-                try:
-                    last = conn.execute("SELECT MAX(ts_ms), MIN(ts_ms) FROM binance_series WHERE symbol=? AND kind=?", (sym, kind)).fetchone()
-                    mx, mn = last
-                    if mx is None:
-                        # backfill pra trás, em páginas de 500 pontos de 5m
-                        end = now
-                        total = 0
-                        while end > now - horizon_ms and not STOP.is_set():
-                            n, oldest = binance_fetch(conn, sym, endpoint, kind, end_ms=end)
-                            total += n
-                            if not n or oldest is None:
-                                break
-                            end = oldest - 1
-                            time.sleep(0.25)
-                        log.info("backfill %s %s: %d pontos", sym, kind, total)
-                    else:
-                        n, _ = binance_fetch(conn, sym, endpoint, kind, start_ms=mx + 1, limit=500)
-                        if n:
-                            log.debug("binance %s %s +%d", sym, kind, n)
-                        time.sleep(0.2)
-                except Exception as e:   # noqa: BLE001
-                    log.warning("binance %s %s: %s", sym, kind, e)
-        first = False
-        STOP.wait(BINANCE_EVERY)
+    try:
+        while not STOP.is_set():
+            symbols_snapshot = list(SYMBOLS)
+            for sym in symbols_snapshot:
+                for endpoint, kind in BINANCE_KINDS.items():
+                    if STOP.is_set():
+                        return
+                    cache_key = (str(sym).upper(), str(endpoint))
+                    if _binance_400_cache.get(cache_key, 0.0) > time.monotonic():
+                        continue
+                    try:
+                        last = conn.execute("SELECT MAX(ts_ms), MIN(ts_ms) FROM binance_series WHERE symbol=? AND kind=?", (sym, kind)).fetchone()
+                        mx, mn = last
+                        cur_now = int(time.time() * 1000)
+                        min_valid_start_ms = cur_now - horizon_ms + window_margin_ms
+                        if mx is None:
+                            # backfill pra trás, em páginas de 500 pontos de 5m, respeitando borda móvel de 30d
+                            end = cur_now
+                            total = 0
+                            while end > (int(time.time() * 1000) - horizon_ms + window_margin_ms) and not STOP.is_set():
+                                n, oldest = binance_fetch(conn, sym, endpoint, kind, end_ms=end)
+                                total += n
+                                if not n or oldest is None:
+                                    break
+                                end = oldest - 1
+                                time.sleep(0.25)
+                            log.info("backfill %s %s: %d pontos", sym, kind, total)
+                        else:
+                            eff_start_ms = max(int(mx) + 1, min_valid_start_ms)
+                            n, _ = binance_fetch(conn, sym, endpoint, kind, start_ms=eff_start_ms, limit=500)
+                            if n:
+                                log.debug("binance %s %s +%d", sym, kind, n)
+                            time.sleep(0.2)
+                    except urllib.error.HTTPError as e:
+                        if getattr(e, "code", None) == 400:
+                            _binance_400_cache[cache_key] = time.monotonic() + BINANCE_400_NEG_CACHE_TTL_S
+                            log.debug(
+                                "binance %s %s retornou HTTP 400 (sem suporte/histórico); suprimido por %.0fh.",
+                                sym, kind, BINANCE_400_NEG_CACHE_TTL_S / 3600.0,
+                            )
+                        else:
+                            log.warning("binance %s %s: %s", sym, kind, e)
+                    except Exception as e:   # noqa: BLE001
+                        log.warning("binance %s %s: %s", sym, kind, e)
+            first = False
+            STOP.wait(BINANCE_EVERY)
+    finally:
+        conn.close()
 
 
 def status():

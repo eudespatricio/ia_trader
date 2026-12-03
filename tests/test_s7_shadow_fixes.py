@@ -281,7 +281,9 @@ def test_gp_genuinely_old_candle_does_not_mark_terminal_and_recovers_when_fresh_
     daemon._flow_gate = lambda *a, **k: True  # type: ignore[method-assign]
 
     _run(daemon.evaluate_golden_pot_opportunities())
-    assert loader.count_calls("ALTUSDT", "5m") == 1 and len(daemon.engine.positions) == 0
+    # Patch S7 (03e1f46): stale Binance 5m bar triggers a single Bitget fallback attempt before rejecting.
+    assert loader.calls == [("ALTUSDT", "5m", "binance"), ("ALTUSDT", "5m", "bitget")]
+    assert len(daemon.engine.positions) == 0
     assert ("ALTUSDT", EXPECTED_CLOSED_BAR_ID) not in daemon._gp_terminal_bars
     assert ("ALTUSDT", EXPECTED_CLOSED_BAR_ID - 1) not in daemon._gp_terminal_bars
     assert _funnel_db_count(daemon, "GOLDEN_POT", "reject:stale_candle") == 1
@@ -289,7 +291,12 @@ def test_gp_genuinely_old_candle_does_not_mark_terminal_and_recovers_when_fresh_
     clock_ms = NOM_MS + 45_000
     loader.data_by_key[("ALTUSDT", "5m")] = _gp_trigger_df(CLOSED_BAR_TS, side="BUY", trigger=True)
     _run(daemon.evaluate_golden_pot_opportunities())
-    assert loader.count_calls("ALTUSDT", "5m") == 2 and len(daemon.engine.positions) == 1
+    assert loader.calls == [
+        ("ALTUSDT", "5m", "binance"),
+        ("ALTUSDT", "5m", "bitget"),
+        ("ALTUSDT", "5m", "binance"),
+    ]
+    assert len(daemon.engine.positions) == 1
     assert ("ALTUSDT", EXPECTED_CLOSED_BAR_ID) in daemon._gp_terminal_bars
 
 def test_gp_legacy_multi_call_same_bar_behavior_preserved_when_stale_bar_max_age_ms_zero(tmp_path, monkeypatch) -> None:
