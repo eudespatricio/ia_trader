@@ -9,12 +9,16 @@ Invariants:
 """
 from __future__ import annotations
 
+import json
 import math
-from typing import Any, Dict, Optional, Tuple
+import threading
+import urllib.parse
+import urllib.request
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
-from data.microstructure_reader import MicrostructureReader
+from data.microstructure_reader import BOOK_MAX_AGE_S, MicrostructureReader
 
 GP_5M_RSI_MAX_AGE_S: float = 300.0
 GP_SHORT_MIN_FUNDING_RATE_BPS: float = -50.0
@@ -23,9 +27,180 @@ GP_SHORT_MAX_BTC_BUY_RATIO_15M: float = 0.58
 GP_FLOW_TURN_BUY_MIN_RATIO: float = 0.52
 GP_FLOW_TURN_SELL_MAX_RATIO: float = 0.48
 GP_BREAKOUT_MAX_VWAP_DIST_PCT: float = 10.0
+GP_REST_CVD_TIMEOUT_S: float = 2.5
+GP_REST_CVD_CACHE_TTL_MS: int = 10_000
+GP_REST_CVD_ERR_COOLDOWN_MS: int = 15_000
 
 _GP_BAR_MS: int = 300_000
 _FROZEN_LIVE_DIV_MIN_PCT: float = 0.015
+_BINANCE_FAPI_KLINES_URL: str = "https://fapi.binance.com/fapi/v1/klines"
+
+_REST_CVD_CACHE: Dict[str, Tuple[int, List[Any], bool]] = {}
+_REST_CVD_CACHE_LOCK = threading.Lock()
+
+
+def clear_rest_cvd_cache() -> None:
+    """Limpa o cache in-memory do fallback REST de klines 1m."""
+    with _REST_CVD_CACHE_LOCK:
+        _REST_CVD_CACHE.clear()
+
+
+def _unavailable_cvd(reason: str, source: str = "binance_klines_1m_rest") -> Dict[str, Any]:
+    return {
+        "fresh": False,
+        "cvd_usd": 0.0,
+        "buy_notional": 0.0,
+        "sell_notional": 0.0,
+        "total_notional": 0.0,
+        "buy_ratio": None,
+        "n_minutes": 0,
+        "latest_minute_ms": None,
+        "age_s": None,
+        "reason": reason,
+        "source": source,
+    }
+
+
+def aggregate_klines_1m_cvd_window(
+    klines: Sequence[Sequence[Any]],
+    now_ms: int,
+    window_ms: int = _GP_BAR_MS,
+    max_stale_s: float = BOOK_MAX_AGE_S,
+) -> Dict[str, Any]:
+    """Agrega CVD causal `(now_ms - window_ms, now_ms]` a partir de klines 1m fechadas (sem lookahead)."""
+    win_i = int(window_ms)
+    if win_i <= 0:
+        return _unavailable_cvd("invalid_args")
+
+    now_i = int(now_ms)
+    start_i = now_i - win_i
+    max_closed_minute_ms = now_i - 60_000
+    by_min: Dict[int, Tuple[float, float]] = {}
+
+    for k in klines or ():
+        if not isinstance(k, (list, tuple)) or len(k) < 11:
+            continue
+        open_f = _opt_finite(k[0])
+        close_f = _opt_finite(k[6])
+        quote_vol = _opt_finite(k[7])
+        taker_buy = _opt_finite(k[10])
+        if open_f is None or close_f is None or quote_vol is None or taker_buy is None:
+            continue
+        if quote_vol < 0.0 or taker_buy < 0.0:
+            continue
+        open_ts = int(open_f)
+        close_ts = int(close_f)
+        if close_ts >= now_i or open_ts <= start_i or open_ts > max_closed_minute_ms:
+            continue
+        by_min[open_ts] = (float(quote_vol), min(float(taker_buy), float(quote_vol)))
+
+    if not by_min:
+        return _unavailable_cvd("no_klines")
+
+    total_notional = sum(v[0] for v in by_min.values())
+    buy_notional = sum(v[1] for v in by_min.values())
+    sell_notional = max(0.0, total_notional - buy_notional)
+    cvd_usd = buy_notional - sell_notional
+    latest_minute_ms = max(by_min)
+    age_s = max(0.0, (now_i - (latest_minute_ms + 60_000)) / 1000.0)
+
+    out = _unavailable_cvd("no_klines")
+    out["n_minutes"] = len(by_min)
+    out["buy_notional"] = float(buy_notional)
+    out["sell_notional"] = float(sell_notional)
+    out["total_notional"] = float(total_notional)
+    out["cvd_usd"] = float(cvd_usd)
+    out["buy_ratio"] = float(buy_notional / total_notional) if total_notional > 0.0 else None
+    out["latest_minute_ms"] = latest_minute_ms
+    out["age_s"] = float(age_s)
+
+    if latest_minute_ms + 60_000 > now_i:
+        out["reason"] = "future_kline"
+        return out
+    if total_notional <= 0.0:
+        out["reason"] = "zero_notional"
+        return out
+    if age_s > float(max_stale_s):
+        out["reason"] = "cvd_stale"
+        return out
+
+    out["fresh"] = True
+    out["reason"] = "ok"
+    return out
+
+
+def fetch_binance_1m_klines_cvd_pair(
+    symbol: str,
+    now_ms: int,
+    *,
+    window_ms: int = _GP_BAR_MS,
+    max_stale_s: float = BOOK_MAX_AGE_S,
+    prior_max_stale_s: float = 360.0,
+    timeout_s: float = GP_REST_CVD_TIMEOUT_S,
+    http_get_json: Optional[Callable[[str, float], Any]] = None,
+    use_cache: bool = True,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Busca klines 1m públicas Binance Futures em 1 requisição e retorna `(curr_5m, prior_5m)`."""
+    sym = str(symbol or "").upper().strip()
+    win_i = int(window_ms)
+    if not sym or win_i <= 0:
+        return (_unavailable_cvd("invalid_args"), _unavailable_cvd("invalid_args"))
+
+    now_i = int(now_ms)
+    cache_key = f"{sym}:{win_i}"
+    if use_cache:
+        with _REST_CVD_CACHE_LOCK:
+            cached = _REST_CVD_CACHE.get(cache_key)
+            if cached is not None:
+                c_ts, c_klines, is_err = cached
+                ttl = GP_REST_CVD_ERR_COOLDOWN_MS if is_err else GP_REST_CVD_CACHE_TTL_MS
+                same_min = True if is_err else ((now_i // 60_000) == (c_ts // 60_000))
+                if 0 <= (now_i - c_ts) < ttl and same_min:
+                    if is_err:
+                        return (_unavailable_cvd("rest_error"), _unavailable_cvd("rest_error"))
+                    curr = aggregate_klines_1m_cvd_window(c_klines, now_i, window_ms=win_i, max_stale_s=max_stale_s)
+                    prior = aggregate_klines_1m_cvd_window(
+                        c_klines, now_i - win_i, window_ms=win_i, max_stale_s=prior_max_stale_s
+                    )
+                    return (curr, prior)
+
+    url = f"{_BINANCE_FAPI_KLINES_URL}?" + urllib.parse.urlencode(
+        {
+            "symbol": sym,
+            "interval": "1m",
+            "startTime": now_i - 2 * win_i - 60_000,
+            "endTime": now_i,
+            "limit": 15,
+        }
+    )
+
+    try:
+        if http_get_json is not None:
+            payload = http_get_json(url, float(timeout_s))
+        else:
+            req = urllib.request.Request(url, headers={"User-Agent": "ia-trader-gp-guard/1.0"})
+            with urllib.request.urlopen(req, timeout=float(timeout_s)) as resp:
+                payload = json.loads(resp.read().decode())
+        if not isinstance(payload, list):
+            raise ValueError("invalid_klines_payload")
+    except Exception:
+        if use_cache:
+            with _REST_CVD_CACHE_LOCK:
+                if len(_REST_CVD_CACHE) >= 256 and cache_key not in _REST_CVD_CACHE:
+                    _REST_CVD_CACHE.clear()
+                _REST_CVD_CACHE[cache_key] = (now_i, [], True)
+        return (_unavailable_cvd("rest_error"), _unavailable_cvd("rest_error"))
+
+    klines = list(payload)
+    if use_cache:
+        with _REST_CVD_CACHE_LOCK:
+            if len(_REST_CVD_CACHE) >= 256 and cache_key not in _REST_CVD_CACHE:
+                _REST_CVD_CACHE.clear()
+            _REST_CVD_CACHE[cache_key] = (now_i, klines, False)
+
+    curr = aggregate_klines_1m_cvd_window(klines, now_i, window_ms=win_i, max_stale_s=max_stale_s)
+    prior = aggregate_klines_1m_cvd_window(klines, now_i - win_i, window_ms=win_i, max_stale_s=prior_max_stale_s)
+    return (curr, prior)
 
 
 def _opt_finite(v: Any) -> Optional[float]:
@@ -193,6 +368,8 @@ def evaluate_gp_timing_guards(
     micro_db_path: Optional[str] = None,
     reader: Optional[MicrostructureReader] = None,
     live_price: Optional[float] = None,
+    allow_live_fallback: bool = False,
+    rest_cvd_fetcher: Optional[Callable[[str, int], Tuple[Dict[str, Any], Dict[str, Any]]]] = None,
 ) -> Tuple[bool, str, Dict[str, Any]]:
     """Runs all 5 GP timing/hygiene guards causally at `now_ms`."""
     sym = str(symbol or "").strip().upper()
@@ -235,6 +412,33 @@ def evaluate_gp_timing_guards(
 
     sym_cvd_5m = rdr.get_cvd_window(sym, now_i, window_ms=_GP_BAR_MS)
     prior_cvd_5m = rdr.get_cvd_window(sym, now_i - _GP_BAR_MS, window_ms=_GP_BAR_MS, max_stale_s=360.0)
+    if isinstance(sym_cvd_5m, dict):
+        sym_cvd_5m = dict(sym_cvd_5m, source="tick_agg")
+    if (not isinstance(sym_cvd_5m, dict) or not sym_cvd_5m.get("fresh")) and (
+        allow_live_fallback or rest_cvd_fetcher is not None
+    ):
+        try:
+            fb_curr, fb_prior = (
+                rest_cvd_fetcher(sym, now_i)
+                if rest_cvd_fetcher is not None
+                else fetch_binance_1m_klines_cvd_pair(sym, now_i)
+            )
+            if isinstance(fb_curr, dict) and fb_curr.get("fresh"):
+                sym_cvd_5m = dict(fb_curr)
+                sym_cvd_5m.setdefault("source", "binance_klines_1m_rest")
+                if (not isinstance(prior_cvd_5m, dict) or not prior_cvd_5m.get("fresh")) and (
+                    isinstance(fb_prior, dict) and fb_prior.get("fresh")
+                ):
+                    prior_cvd_5m = dict(fb_prior)
+            else:
+                meta["rest_fallback_reason"] = (
+                    fb_curr.get("reason") if isinstance(fb_curr, dict) else "invalid_fallback"
+                )
+        except Exception:
+            meta["rest_fallback_reason"] = "fetcher_error"
+    meta["sym_5m_flow_source"] = (
+        sym_cvd_5m.get("source", "tick_agg") if isinstance(sym_cvd_5m, dict) else "none"
+    )
     meta.update(sym_cvd_5m=sym_cvd_5m, prior_cvd_5m=prior_cvd_5m)
     ok_flow, why_flow = check_5m_flow_turn_confirmation(d, sym_cvd_5m, prior_cvd_5m=prior_cvd_5m)
     if not ok_flow:

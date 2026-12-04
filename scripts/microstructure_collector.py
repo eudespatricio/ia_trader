@@ -321,6 +321,13 @@ def resolve_active_symbols(
     return out
 
 
+def should_log_symbol_coverage_change(prev_symbols: Sequence[str], new_symbols: Sequence[str]) -> bool:
+    """Retorna True somente quando o conjunto de símbolos ativos muda (ignora permutações de ordem)."""
+    prev_set = {str(s).upper().strip() for s in (prev_symbols or []) if str(s).strip()}
+    new_set = {str(s).upper().strip() for s in (new_symbols or []) if str(s).strip()}
+    return prev_set != new_set
+
+
 def sync_active_symbols_table(conn: sqlite3.Connection, symbols: Sequence[str], now_ms: int) -> None:
     """Remove símbolos rotacionados de active_symbols e faz upsert da lista atual."""
     clean_syms = list(dict.fromkeys(str(s).upper().strip() for s in (symbols or []) if str(s).strip()))
@@ -759,11 +766,14 @@ def main():
                 gp_symbols=gp_syms,
                 max_active=MAX_ACTIVE_SYMBOLS,
             )
-            if set(current_syms) != set(active_symbols) or current_syms != active_symbols:
+            if should_log_symbol_coverage_change(active_symbols, current_syms):
                 log.info("Expansão dinâmica de cobertura: %s -> %s", active_symbols, current_syms)
                 active_symbols = current_syms
                 SYMBOLS[:] = active_symbols
                 ws_collector.update_symbols(active_symbols)
+            elif current_syms != active_symbols:
+                active_symbols = current_syms
+                SYMBOLS[:] = active_symbols
             try:
                 sync_active_symbols_table(conn, active_symbols, int(now * 1000))
             except Exception as e:

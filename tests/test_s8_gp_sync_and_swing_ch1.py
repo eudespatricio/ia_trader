@@ -722,7 +722,7 @@ def test_daemon_update_active_positions_5m_does_not_ratchet_swing_4h(tmp_path):
         df_entry = _build_1h_breakout_df(end_bucket_ts=b0, n_4h=210, breakout_close=105.0, breakout_high=106.0)
         bars_5m = [
             {
-                "timestamp": b1 + (i - 4) * GP_BAR_MS,
+                "timestamp": b2 + (i - 4) * GP_BAR_MS,
                 "open": 105.0,
                 "high": 118.0,
                 "low": 104.5,

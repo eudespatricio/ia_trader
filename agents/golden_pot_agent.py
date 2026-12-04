@@ -447,8 +447,17 @@ class GoldenPotAgent:
             "all_pots": all_pots,
         }
 
-        # Persiste os melhores Golden Pots no SQLite
-        self._persist_pots_snapshot(opportunities[:top_n * 2])
+        # Persiste os melhores Golden Pots (swings + scalps deduplicados) no SQLite
+        persist_pots: List[GoldenPotOpportunity] = []
+        seen_persist: set[str] = set()
+        for opp in (swing_pots[:top_n] + scalp_pots[:top_n] + opportunities):
+            if opp.symbol in seen_persist:
+                continue
+            seen_persist.add(opp.symbol)
+            persist_pots.append(opp)
+            if len(persist_pots) >= top_n * 2:
+                break
+        self._persist_pots_snapshot(persist_pots)
 
         self._cached_scan = result
         self._last_scan_time = now

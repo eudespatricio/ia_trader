@@ -361,6 +361,7 @@ class PaperTradingDaemon:
         allow_gp_unavailable_fallback: Optional[bool] = None,
         enforce_gp_timing_guards: Optional[bool] = None,
         enable_flow_early_cut: bool = False,
+        enable_gp_cvd_rest_fallback: bool = True,
     ):
         self.poll_interval = poll_interval_seconds
         self.engine = engine or PaperTradingEngine()
@@ -461,6 +462,7 @@ class PaperTradingDaemon:
         self.directional_min_dist_sr_pct: float = float(directional_min_dist_sr_pct)
         self.enable_realtime_monitor: bool = bool(enable_realtime_monitor)
         self.enable_flow_early_cut: bool = bool(enable_flow_early_cut)
+        self.enable_gp_cvd_rest_fallback: bool = bool(enable_gp_cvd_rest_fallback)
         self.flow_early_cut_mgr = FlowThesisInversionManager(micro_db_path=self._micro_db_path())
         self.rt_tracker = RealtimePriceTracker()
         self._last_btc_1h_feat_df: Optional[pd.DataFrame] = None
@@ -2094,6 +2096,10 @@ class PaperTradingDaemon:
                         pot=gp_guard_pot,
                         micro_db_path=micro_db,
                         live_price=self._resolve_live_price(sym, now_ts),
+                        allow_live_fallback=(
+                            bool(self.enable_gp_cvd_rest_fallback)
+                            and type(self.loader).__name__ != "FakeLoader"
+                        ),
                     )
                     if not tg_ok:
                         px_tg = float(latest["close"])

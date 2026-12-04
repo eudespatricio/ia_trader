@@ -219,7 +219,8 @@ class Swing4HMetaSizer:
                         exit_px, exit_j = (min(sl, o_a[j]) if sgn > 0 else max(sl, o_a[j])), j
                         break
                     trail_ref = max(trail_ref, h_a[j]) if sgn > 0 else min(trail_ref, l_a[j])
-                    sl = max(sl, trail_ref - SWING_4H_TRAIL_ATR_MULT * entry_atr) if sgn > 0 else min(sl, trail_ref + SWING_4H_TRAIL_ATR_MULT * entry_atr)
+                    live_atr = atr_a[j] if (math.isfinite(atr_a[j]) and atr_a[j] > 0.0) else entry_atr
+                    sl = max(sl, trail_ref - SWING_4H_TRAIL_ATR_MULT * live_atr) if sgn > 0 else min(sl, trail_ref + SWING_4H_TRAIL_ATR_MULT * live_atr)
                     if (sgn > 0 and math.isfinite(l10_a[j]) and c_a[j] < l10_a[j]) or (sgn < 0 and math.isfinite(h10_a[j]) and c_a[j] > h10_a[j]):
                         exit_px, exit_j = c_a[j], j
                         break
