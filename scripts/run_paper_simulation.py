@@ -135,6 +135,7 @@ GP_CLOSE_EXTREME_MIN = 0.70         # fechamento no topo (BUY) / fundo (SELL) da
 GP_BREAKOUT_BARS = 12               # fecha acima da máxima / abaixo da mínima das N barras ANTERIORES (1h)
 # --- PROTEÇÕES FORENSES GP (Audit Forense & ADDENDUM E9) ---
 GP_STALE_BAR_MAX_AGE_MS = 120_000       # descarta sinal se vela fechou há > 120s (ajustado para ciclo de scan)
+GP_CLOCK_SYNC_DELAY_MS = 5_000          # buffer pós-close 5m para garantir vela fechada persistida antes do scan sync
 GP_CLIMAX_MAX_ATR_MOVE = 2.0            # bloqueia se variação em 3-4 barras > 2.0x ATR (exaustão de clímax)
 GP_CLIMAX_RSI_OVERSOLD = 25.0           # bloqueia SELL se RSI < 25.0
 GP_CLIMAX_RSI_OVERBOUGHT = 75.0         # bloqueia BUY se RSI > 75.0
@@ -397,7 +398,7 @@ class PaperTradingDaemon:
                     )
         self.loader = loader or DataLoader()
         self.fe = fe or FeatureEngineer()
-        self.scanner = golden_pot_agent or GoldenPotAgent(min_volume_usd=20_000_000.0)
+        self.scanner = golden_pot_agent or GoldenPotAgent(min_volume_usd=20_000_000.0, cache_ttl_seconds=300)
         self.tape_agent = tape_agent or TapeReadingAgent()
         self.last_tape: Optional[Dict[str, object]] = None   # último voto do tape (telemetria)
         self.is_running = False
@@ -427,6 +428,7 @@ class PaperTradingDaemon:
         self._gp_evaluated_bars: Set[Tuple[str, int]] = set()
         self._gp_terminal_bars: Set[Tuple[str, int]] = set()
         self._gp_stale_bars: Set[Tuple[str, int]] = set()
+        self._gp_last_synced_bar_id: int = -1
         self._scalp_evaluated_bars: Set[Tuple[str, int]] = set()
         self._swing_4h_evaluated_bars: Set[Tuple[str, int]] = set()
         self._last_btc_regime: Optional[str] = None
@@ -961,7 +963,7 @@ class PaperTradingDaemon:
                         continue
                     triggered = self.engine.update_market_tick(
                         symbol=sym, high=float(bar["high"]), low=float(bar["low"]), close=float(bar["close"]),
-                        timestamp=bts, open_price=float(bar["open"]),
+                        timestamp=bts, open_price=float(bar["open"]), allow_swing_4h_ratchet=False,
                     )
                     self._last_tick_bar_ts[sym] = last_seen = bts
                     for t in triggered:
@@ -1935,7 +1937,16 @@ class PaperTradingDaemon:
             self._fr(GPN, "*", nom, "breaker" if "Circuit Breaker" in reason else "quota")
             return  # Teto diário de Golden Pots atingido
 
-        scan_res = await self.scanner.scan_market(force_refresh=False)
+        cur_bar_id = nom // GP_BAR_MS
+        elapsed_in_bar_ms = now_ts - nom
+        should_sync_refresh = (
+            self.stale_bar_max_age_ms > 0
+            and cur_bar_id != self._gp_last_synced_bar_id
+            and GP_CLOCK_SYNC_DELAY_MS <= elapsed_in_bar_ms <= self.stale_bar_max_age_ms
+        )
+        scan_res = await self.scanner.scan_market(force_refresh=should_sync_refresh)
+        if should_sync_refresh:
+            self._gp_last_synced_bar_id = cur_bar_id
         candidates = []
         # Fix 3: prioriza top_swings (rompimentos de momentum) antes de top_scalps (exaustão de VWAP)
         scanned_pool = scan_res.get("top_swings", []) + scan_res.get("top_scalps", [])
@@ -2764,6 +2775,19 @@ class PaperTradingDaemon:
                                 logger.info(
                                     f"[{sym}] SWING_4H CHANNEL_EXIT_10 ({pos.side}) @ ${close_px:,.2f} | "
                                     f"PnL: ${t.pnl:+.2f} | {exit_why}"
+                                )
+                        else:
+                            bar_h = float(latest["high"])
+                            bar_l = float(latest["low"])
+                            raw_atr = latest.get("atr_14")
+                            live_atr = float(raw_atr) if pd.notna(raw_atr) else 0.0
+                            ratcheted = self.engine.ratchet_swing_4h_closed_bar(
+                                pos.position_id, bar_h, bar_l, live_atr, bar_close_ts
+                            )
+                            if ratcheted:
+                                logger.info(
+                                    f"[{sym}] SWING_4H CH1 trail atualizado ({pos.side}) -> "
+                                    f"SL=${pos.stop_loss:,.2f} (live_atr4h={live_atr:.4f})"
                                 )
             except Exception as e:
                 logger.warning(f"Aviso ao avaliar saída Ch10 SWING_4H para {sym}: {e}")

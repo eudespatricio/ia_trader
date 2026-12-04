@@ -77,6 +77,7 @@ def simulate_portfolio(
     funding_map: Dict[str, Tuple[np.ndarray, np.ndarray]],
     start_ms: Optional[int] = None,
     end_ms: Optional[int] = None,
+    dynamic_atr_trail: bool = True,
 ) -> Dict[str, Any]:
     """Simula portfólio SWING_4H em timeline 4h sincronizada sem lookahead."""
     rows_by_sym: Dict[str, Dict[int, int]] = {}
@@ -155,12 +156,14 @@ def simulate_portfolio(
                 elif (pos.side == "LONG" and l_px <= pos.stop_loss) or (pos.side == "SHORT" and h_px >= pos.stop_loss):
                     _close_pos(sym, min(pos.stop_loss, o_px) if pos.side == "LONG" else max(pos.stop_loss, o_px), ts, "STOP_OR_TRAIL")
                 else:
+                    raw_atr = float(row["atr_14"]) if "atr_14" in row.index and pd.notna(row["atr_14"]) else 0.0
+                    trail_atr = raw_atr if (dynamic_atr_trail and raw_atr > 0.0 and math.isfinite(raw_atr)) else pos.entry_atr
                     if pos.side == "LONG":
                         pos.trail_ref = max(pos.trail_ref, h_px)
-                        pos.stop_loss = max(pos.stop_loss, pos.trail_ref - SWING_4H_TRAIL_ATR_MULT * pos.entry_atr)
+                        pos.stop_loss = max(pos.stop_loss, pos.trail_ref - SWING_4H_TRAIL_ATR_MULT * trail_atr)
                     else:
                         pos.trail_ref = min(pos.trail_ref, l_px)
-                        pos.stop_loss = min(pos.stop_loss, pos.trail_ref + SWING_4H_TRAIL_ATR_MULT * pos.entry_atr)
+                        pos.stop_loss = min(pos.stop_loss, pos.trail_ref + SWING_4H_TRAIL_ATR_MULT * trail_atr)
                     if idx >= 11 and should_exit_swing_4h_channel(df_sym.iloc[idx : idx + 1], pos.side)[0]:
                         _close_pos(sym, c_px, ts + SWING_4H_BAR_MS, "CHANNEL_EXIT_10")
 
@@ -206,6 +209,7 @@ def simulate_portfolio(
 def main() -> int:
     ap = argparse.ArgumentParser(description="SWING_4H reference backtest & trial logger")
     ap.add_argument("--log-trial", action="store_true", help="Registra E_SWING_4H_FULL e E_SWING_4H_OOS em trial_log.csv")
+    ap.add_argument("--no-write", action="store_true", help="Executa apenas benchmark em memória sem gravar docs/pilot_backtest_reference.json")
     args = ap.parse_args()
     candles_4h, funding_map = _load_db_ro(DB_PATH)
     res_is = simulate_portfolio(candles_4h, funding_map, end_ms=OOS_SPLIT_MS)
@@ -224,10 +228,11 @@ def main() -> int:
         "trades_per_day": ref_src["trades_per_day"], "max_dd_pct": ref_src["max_dd_pct"],
         "windows": {w: {k: v for k, v in r.items() if k != "daily_returns"} for w, r in (("IS", res_is), ("OOS", res_oos), ("FULL", res_full))},
     }
-    os.makedirs(os.path.dirname(OUT_REF), exist_ok=True)
-    with open(OUT_REF, "w", encoding="utf-8") as fh:
-        json.dump(ref_payload, fh, indent=2)
-    print(f"Written {OUT_REF}")
+    if not args.no_write:
+        os.makedirs(os.path.dirname(OUT_REF), exist_ok=True)
+        with open(OUT_REF, "w", encoding="utf-8") as fh:
+            json.dump(ref_payload, fh, indent=2)
+        print(f"Written {OUT_REF}")
 
     if args.log_trial:
         params = {

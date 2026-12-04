@@ -207,6 +207,7 @@ class PaperPosition:
     trail_bar_ts: float = 0.0
     trail_bar_high: float = 0.0
     trail_bar_low: float = 0.0
+    trail_bar_bucket: int = -1
     # estado em memória de funding/timeout (P4/P5); reconstruído em restore_state
     funding_cursor_ms: float = 0.0    # última liquidação de funding já aplicada (0 = usa entry_timestamp)
     last_bar_close: float = 0.0       # close da última barra FECHADA processada (== open da seguinte em 24/7)
@@ -243,7 +244,7 @@ class PaperPosition:
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
         for k in ("trail_ref_extreme", "trail_bar_ts", "trail_bar_high", "trail_bar_low",
-                  "funding_cursor_ms", "last_bar_close", "last_event_ts_ms"):
+                  "trail_bar_bucket", "funding_cursor_ms", "last_bar_close", "last_event_ts_ms"):
             d.pop(k, None)   # estado interno de barras, não é contrato público
         d["margin"] = self.margin
         d["liquidation_price"] = self.liquidation_price
@@ -446,6 +447,9 @@ class PaperTradingEngine:
                 ("highest_price", "REAL DEFAULT 0.0"),
                 ("lowest_price", "REAL DEFAULT 0.0"),
                 ("entry_regime", "TEXT DEFAULT ''"),
+                # Patch S8: persistência exata do extremo fechado e balde do trailing (zero vazamento de barra em formação)
+                ("trail_ref_extreme", "REAL DEFAULT 0.0"),
+                ("trail_bar_bucket", "INTEGER DEFAULT -1"),
             ]:
                 try:
                     con.execute(f"ALTER TABLE paper_positions ADD COLUMN {col} {col_type}")
@@ -617,7 +621,7 @@ class PaperTradingEngine:
                     "COALESCE(tp2_fraction, 0.0), COALESCE(trailing_active, 0), COALESCE(trailing_stop_price, 0.0), "
                     "COALESCE(trailing_atr_mult, 0.0), COALESCE(entry_atr, 0.0), "
                     "COALESCE(initial_stop_loss, 0.0), COALESCE(highest_price, 0.0), COALESCE(lowest_price, 0.0), "
-                    "COALESCE(entry_regime, '') "
+                    "COALESCE(entry_regime, ''), COALESCE(trail_ref_extreme, 0.0), COALESCE(trail_bar_bucket, -1) "
                     "FROM paper_positions WHERE rowid > ? ORDER BY rowid", (p_epoch,))
                 pos_rows = cur.fetchall()
 
@@ -655,6 +659,8 @@ class PaperTradingEngine:
                 hi_db = f(r[30]) if len(r) > 30 else 0.0
                 lo_db = f(r[31]) if len(r) > 31 else 0.0
                 reg_db = str(r[32] or "") if len(r) > 32 else ""
+                trail_ref_db = f(r[33]) if len(r) > 33 else 0.0
+                trail_bucket_db = int(r[34]) if (len(r) > 34 and r[34] is not None) else -1
                 eff_hi = max(hi_db, entry, cur_px) if hi_db > 0.0 else max(entry, cur_px)
                 lo_cands = [x for x in (lo_db, entry, cur_px) if x > 0.0]
                 eff_lo = min(lo_cands) if lo_cands else entry
@@ -680,10 +686,13 @@ class PaperTradingEngine:
                     entry_atr=f(r[28]),
                     initial_stop_loss=eff_init_sl,
                     entry_regime=reg_db,
+                    trail_bar_bucket=trail_bucket_db,
                 )
-                if pos.trailing_active and pos.trailing_stop_price > 0 and pos.trailing_atr_mult > 0:
-                    # referência = extremo das barras fechadas que gerou o stop (stop +/- distância).
-                    # A barra em formação no momento do restart é descartada (só afrouxa informação, nunca vaza).
+                if trail_ref_db > 0.0:
+                    pos.trail_ref_extreme = trail_ref_db
+                elif pos.trailing_active and pos.trailing_stop_price > 0 and pos.trailing_atr_mult > 0:
+                    # Fallback causal para DB legado pré-migração (barra em formação descartada):
+                    # stop +/- d_trail ou extremo pré-S8 se linha legada não tinha trail_ref_extreme.
                     d_trail = pos.trailing_atr_mult * pos.entry_atr
                     pos.trail_ref_extreme = (pos.trailing_stop_price + d_trail if pos.side == "LONG"
                                              else pos.trailing_stop_price - d_trail)
@@ -1961,9 +1970,16 @@ class PaperTradingEngine:
         logger.info(f"[{pos.symbol}] {action} ({label}, {fraction:.0%}) @ ${price:,.2f} | PnL: ${net:+.2f} | {note}")
         return trade
 
-    def _ratchet_trailing(self, pos: PaperPosition, bar_high: float, bar_low: float) -> None:
+    def _ratchet_trailing(
+        self,
+        pos: PaperPosition,
+        bar_high: float,
+        bar_low: float,
+        atr_override: Optional[float] = None,
+    ) -> None:
         """Incorpora extremos de uma barra FECHADA ao trailing. Nunca afrouxa (só sobe p/ LONG, só desce p/ SHORT)."""
-        dist = pos.trailing_atr_mult * pos.entry_atr
+        eff_atr = float(atr_override) if (atr_override is not None and atr_override > 0.0) else pos.entry_atr
+        dist = pos.trailing_atr_mult * eff_atr
         if dist <= 0.0:
             return
         if pos.side == "LONG":
@@ -1980,6 +1996,65 @@ class PaperTradingEngine:
                 pos.trailing_stop_price = cand
             if pos.trailing_stop_price > 0.0 and (pos.stop_loss <= 0.0 or pos.trailing_stop_price < pos.stop_loss):
                 pos.stop_loss = pos.trailing_stop_price
+
+    def ratchet_swing_4h_closed_bar(
+        self,
+        position_id: str,
+        bar_high: float,
+        bar_low: float,
+        live_atr_4h: float,
+        bar_close_ts: int,
+    ) -> bool:
+        """Atualiza trailing causal de SWING_4H em barra 4h FECHADA usando ATR14 vivo (CH1, monotônico)."""
+        with self._lock:
+            pos = self.positions.get(position_id)
+            if (
+                pos is None
+                or pos.status != "OPEN"
+                or pos.strategy_type != "SWING_4H"
+                or not pos.trailing_active
+                or pos.trailing_atr_mult <= 0.0
+            ):
+                return False
+            try:
+                bh, bl = float(bar_high), float(bar_low)
+            except (TypeError, ValueError):
+                return False
+            if not (math.isfinite(bh) and math.isfinite(bl) and bh > 0.0 and bl > 0.0):
+                return False
+            close_ms = self._ts_ms(bar_close_ts)
+            entry_ms = self._ts_ms(pos.entry_timestamp)
+            if close_ms <= entry_ms:
+                return False
+            bar_bucket = (int(close_ms) - 1) // 14_400_000
+            if pos.trail_bar_bucket >= bar_bucket:
+                return False
+            prev_sl = pos.stop_loss
+            prev_ts = pos.trailing_stop_price
+            prev_hi = pos.highest_price
+            prev_lo = pos.lowest_price
+            prev_ref = pos.trail_ref_extreme
+            prev_bucket = pos.trail_bar_bucket
+            atr_val = (
+                float(live_atr_4h)
+                if (live_atr_4h is not None and math.isfinite(float(live_atr_4h)) and float(live_atr_4h) > 0.0)
+                else None
+            )
+            pos.highest_price = max(pos.highest_price, bh)
+            pos.lowest_price = min(pos.lowest_price, bl) if pos.lowest_price > 0.0 else bl
+            self._ratchet_trailing(pos, bh, bl, atr_override=atr_val)
+            pos.trail_bar_bucket = bar_bucket
+            pos.trail_bar_ts = 0.0
+            stop_changed = (pos.stop_loss != prev_sl or pos.trailing_stop_price != prev_ts)
+            if (
+                stop_changed
+                or pos.highest_price != prev_hi
+                or pos.lowest_price != prev_lo
+                or pos.trail_ref_extreme != prev_ref
+                or pos.trail_bar_bucket != prev_bucket
+            ):
+                self._save_position(pos)
+            return stop_changed
 
     def _close_ladder_on_stop(self, pos: PaperPosition, high: float, low: float, timestamp: int,
                               triggered: List[PaperTrade], open_price: Optional[float] = None) -> None:
@@ -2007,7 +2082,8 @@ class PaperTradingEngine:
 
     def _process_ladder_bar(self, pos: PaperPosition, high: float, low: float, close: float,
                             timestamp: int, triggered: List[PaperTrade], open_price: Optional[float] = None,
-                            gap_open_price: Optional[float] = None) -> None:
+                            gap_open_price: Optional[float] = None,
+                            allow_swing_4h_ratchet: bool = True) -> None:
         """Processa UMA barra para posição com ladder. Ordem conservadora e sem lookahead:
 
         0. barra anterior (já fechada no timeframe nativo da estratégia) é incorporada ao trailing -> stop efetivo desta barra;
@@ -2026,7 +2102,10 @@ class PaperTradingEngine:
         pos.unrealized_pnl = sgn * (close - pos.entry_price) * pos.quantity
 
         if pos.trailing_active and pos.trail_bar_ts > 0.0 and cur_bucket > prev_bucket:
-            self._ratchet_trailing(pos, pos.trail_bar_high, pos.trail_bar_low)   # barra nativa anterior fechou
+            if pos.strategy_type != "SWING_4H" or (allow_swing_4h_ratchet and pos.trail_bar_bucket < prev_bucket):
+                self._ratchet_trailing(pos, pos.trail_bar_high, pos.trail_bar_low)   # barra nativa anterior fechou
+                if pos.strategy_type == "SWING_4H":
+                    pos.trail_bar_bucket = prev_bucket
             pos.trail_bar_ts = 0.0
 
         def stop_hit() -> bool:
@@ -2097,7 +2176,8 @@ class PaperTradingEngine:
                     triggered.append(t)
                 return
 
-        if pos.trailing_active:   # acumula esta barra; só vira stop quando a janela nativa seguinte chegar
+        if pos.trailing_active and (pos.strategy_type != "SWING_4H" or allow_swing_4h_ratchet):
+            # acumula esta barra; só vira stop quando a janela nativa seguinte chegar
             if pos.trail_bar_ts <= 0.0 or cur_bucket > prev_bucket:
                 pos.trail_bar_ts, pos.trail_bar_high, pos.trail_bar_low = ts, high, low
             elif cur_bucket == prev_bucket:
@@ -2349,7 +2429,13 @@ class PaperTradingEngine:
                             continue
 
                     # 5) APÓS checar stop: atualiza trailing causalmente para valer no PRÓXIMO tick
-                    if pos.trailing_active and pos.trailing_atr_mult > 0.0 and pos.entry_atr > 0.0:
+                    # SWING_4H só avança trailing no fechamento da barra 4h (evaluate_swing_4h_opportunities / _process_ladder_bar)
+                    if (
+                        pos.trailing_active
+                        and pos.trailing_atr_mult > 0.0
+                        and pos.entry_atr > 0.0
+                        and pos.strategy_type != "SWING_4H"
+                    ):
                         self._ratchet_trailing(pos, tick_high, tick_low)
 
                 elif pos.side == "LONG":
@@ -2415,13 +2501,16 @@ class PaperTradingEngine:
         timestamp: int,
         funding_rate_period: float = 0.0,
         open_price: Optional[float] = None,
+        allow_swing_4h_ratchet: bool = True,
     ) -> List[PaperTrade]:
         # Todo o ciclo de leitura/mutação roda sob RLock (reentrante com close_position),
         # evitando "dict changed size during iteration" e leituras inconsistentes de
         # equity/margin em threads concorrentes (Flask, supervisor).
         with self._lock:
-            return self._update_market_tick_locked(symbol, high, low, close, timestamp, funding_rate_period,
-                                                   open_price=open_price)
+            return self._update_market_tick_locked(
+                symbol, high, low, close, timestamp, funding_rate_period,
+                open_price=open_price, allow_swing_4h_ratchet=allow_swing_4h_ratchet,
+            )
 
     def _update_market_tick_locked(
         self,
@@ -2432,6 +2521,7 @@ class PaperTradingEngine:
         timestamp: int,
         funding_rate_period: float = 0.0,
         open_price: Optional[float] = None,
+        allow_swing_4h_ratchet: bool = True,
     ) -> List[PaperTrade]:
         """
         Atualiza posições com a vela de mercado e verifica SL/TP intra-barra.
@@ -2514,7 +2604,8 @@ class PaperTradingEngine:
             if self._uses_ladder(pos):
                 self._process_ladder_bar(
                     pos, high, low, close, timestamp, triggered_trades,
-                    open_price=bar_open, gap_open_price=(bar_open or prev_bar_close)
+                    open_price=bar_open, gap_open_price=(bar_open or prev_bar_close),
+                    allow_swing_4h_ratchet=allow_swing_4h_ratchet,
                 )
                 continue
 
@@ -2577,8 +2668,14 @@ class PaperTradingEngine:
                     tp1_price, tp1_hit, tp2_price, initial_quantity, leverage,
                     tp3_price, tp2_hit, tp1_fraction, tp2_fraction, trailing_active,
                     trailing_stop_price, trailing_atr_mult, entry_atr,
-                    initial_stop_loss, highest_price, lowest_price, entry_regime
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    initial_stop_loss, highest_price, lowest_price, entry_regime,
+                    trail_ref_extreme, trail_bar_bucket
+                ) VALUES (
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?
+                )
             """, (
                 pos.position_id, pos.symbol, pos.side, pos.entry_price, pos.current_price,
                 pos.quantity, pos.notional, pos.stop_loss, pos.take_profit,
@@ -2588,6 +2685,7 @@ class PaperTradingEngine:
                 pos.tp3_price, 1 if pos.tp2_hit else 0, pos.tp1_fraction, pos.tp2_fraction,
                 1 if pos.trailing_active else 0, pos.trailing_stop_price, pos.trailing_atr_mult, pos.entry_atr,
                 pos.initial_stop_loss, pos.highest_price, pos.lowest_price, pos.entry_regime,
+                pos.trail_ref_extreme, int(pos.trail_bar_bucket),
             ))
             if owns:
                 c.commit()

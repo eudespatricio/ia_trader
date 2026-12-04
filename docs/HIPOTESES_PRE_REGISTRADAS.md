@@ -609,3 +609,17 @@ Auditoria cirúrgica executada em `2026-11-13` (preservando daemons live e `2` p
     - **`DIRECTIONAL 1h` (`2025-01-08..2026-11-25`):** `M0_BASE_3` `PF 0.798` (`-406.34R`, `TRIAL_0196`) vs `M1_BEST` (`base3_cc2_nr2_beta`) `PF 0.855` (`-255.51R`, `MaxDD 94.93%`, `DSR 0.0000`, `TRIAL_0197`) → **`NO-GO`**.
     - **`SWING_4H 4h`:** Primária (`>= 2025-01-08`) `M0_BASE_3` `PF 1.478` (`+35.98R`, `MaxDD 12.06%`, `TRIAL_0200`) vs `M1_BEST` (`cc4_nrnone_unit`) `PF 1.340` (`+54.26R`, `MaxDD 21.75% >= 15%`, `DSR 0.6497`, `TRIAL_0201`); paridade (`>= 2025-11-20`) `M1_BEST` `PF 1.078` (`+7.42R`, `XRP/DOGE/LINK/AAVE < 1.0`) → **`NO-GO`**.
     - **`SCALP 15m` (`2026-07-29..2026-11-25`):** Standalone `M0_BASE_3` `n=11, PF 3.393` vs `M1_BEST` `n=33, PF 1.891, +13.61R, DSR 0.9174 < 0.95` (`XRP PF 0.582, AAVE PF 0.760`, `TRIAL_0202`) → **`NO-GO`**. Com `dirlock` (`TRIAL_0199`), `M1_BEST` atingiu `n=18, PF 6.159, +18.08R, DSR 0.9619`, porém é **contrafactual** porque `DIRECTIONAL 1h` permanece apenas em `BTC/ETH/SOL` (sem trava nos 5 pares extras, valeria o standalone `NO-GO`); `M3_SUBSET (NEAR/DOGE/LINK)` (`n=20, PF 3.770, DSR 0.9951`) é estritamente exploratório; `ML pooled8` degradou `M0` em `SCALP` (`PF 3.393 -> 2.491`). Produção preservada intacta (`NO-GO` hold). `G8_ATR_EXP_CAP_3X` fechou neutro (`n=55, sumR=-2.0126`).
+
+---
+
+# Pré-Registro E_SWING_4H_CH1 — Trailing Chandelier ATR14 Vivo + Paridade 4h & F1/F2 (`2026-12-03`)
+
+- **Frente F3 (`SWING_4H` `CH1_LIVE_ATR_CHANDELIER` — `GO` / Implementada):**
+  - **Hipótese (0 parâmetros novos)**: Substituir `entry_atr` congelado por `atr_14` da barra `4h` fechada viva (`CH1`, mantendo piso monotônico idêntico e `SL = 2.5x`, `Trail = 3.5x`, `ExitCh10`) e eliminar atualização intrabar de `trailing_stop` em ticks de 1s (`smart_trade.py` `update_realtime_price()`), mantendo o ratchet de `SWING_4H` estritamente em barras `4h` fechadas.
+  - **Resultados IS/OOS/FULL (`BTC/ETH/SOL`, `2020–2026`, custos estresse `16 bps` + funding real, `eval_swing_4h_reference.py`)**:
+    - `IS` (`< 2025-11-20`): `PF 1.396 → 1.615`, `Sharpe 0.974 → 1.274`, `MaxDD 15.58% → 14.65%`, `+$12,709 → +$24,883`.
+    - `OOS` (`>= 2025-11-20`): `PF 1.167 → 1.440`, `Sharpe 0.444 → 0.973`, `+$722 → +$2,273`.
+    - `FULL`: `PF 1.360 → 1.583`, `Sharpe 0.894 → 1.229`, `DSR 0.998`, `MaxDD 15.58% → 14.65%`, `+$14,826 → +$33,654`.
+    - Supera `V0_BASELINE` em **`6/7` anos** e **`3/3` ativos** (`BTC +194%`, `ETH +118%`, `SOL +49%`), dominando `CH1+TP50@3R` (`OOS PF 1.217, Sharpe 0.622`).
+- **Frente F1 (`GOLDEN_POT 5m` Sincronia de Relógio — `GO` / Implementada):** Sincronizar `GoldenPotAgent` uma vez em `[5s, 120s]` após cada close `5m` (`cache_ttl_seconds=300`) mantendo trava `stale_candle` (`120s`) intacta.
+- **Frente F2 (`DIRECTIONAL 1h` Comitê / `low_confidence` — `NO-GO`):** Auditoria de `187` registros do `counterfactual_ledger` reprovou abertura (`low_confidence` `0/9` wins, `-1.06R/-1.18R`; `committee_disagree/open_air` `0/8` wins, `-1.43R`; `BUY` vs `OnChain` `0/8` TP1). Portões mantidos intactos.
