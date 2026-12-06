@@ -67,6 +67,29 @@ def _opt_finite(v: Optional[float]) -> Optional[float]:
     return fv if math.isfinite(fv) else None
 
 
+def _extract_latest_ts_ms(df: Optional[pd.DataFrame]) -> Optional[int]:
+    if df is None or df.empty or "timestamp" not in df.columns:
+        return None
+    try:
+        raw = df["timestamp"].iloc[-1]
+    except Exception:
+        return None
+    if raw is None or isinstance(raw, bool):
+        return None
+    if hasattr(raw, "timestamp"):
+        try:
+            fv = float(raw.timestamp()) * 1000.0
+            return int(fv) if math.isfinite(fv) else None
+        except Exception:
+            return None
+    fv = _opt_finite(raw)
+    if fv is None:
+        return None
+    if 0.0 < fv < 1e11:
+        fv *= 1000.0
+    return int(fv)
+
+
 def detect_fast_regime_transition(
     df_15m: Optional[pd.DataFrame],
     btc_cvd_60m_usd: Optional[float] = None,
@@ -282,11 +305,19 @@ class MarketRegimeClassifier:
         df_15m: Optional[pd.DataFrame] = None,
         btc_cvd_60m_usd: Optional[float] = None,
         btc_cvd_60m_z: Optional[float] = None,
+        now_ts_ms: Optional[int] = None,
     ) -> RegimeClassification:
         """
         Classifica o regime a partir de um DataFrame de velas (mínimo 50 períodos, ideal 100+).
         """
-        now_ts = int(time.time() * 1000)
+        wall_now_ts = int(now_ts_ms) if now_ts_ms is not None else int(time.time() * 1000)
+        if now_ts_ms is not None:
+            fast_eval_ts_ms = int(now_ts_ms)
+        else:
+            candle_ts_ms = _extract_latest_ts_ms(df_15m)
+            if candle_ts_ms is None:
+                candle_ts_ms = _extract_latest_ts_ms(df)
+            fast_eval_ts_ms = candle_ts_ms if candle_ts_ms is not None else wall_now_ts
         if df.empty or len(df) < 20:
             return RegimeClassification(
                 regime="SIDEWAYS_RANGE",
@@ -295,7 +326,7 @@ class MarketRegimeClassifier:
                 recommended_strategies=["SCALP_REVERSION"],
                 rationale="Dados insuficientes para classificação macro detalhada; assumindo consolidação neutra.",
                 metrics={},
-                timestamp=now_ts,
+                timestamp=wall_now_ts,
             )
 
         close = df["close"].astype(float)
@@ -402,7 +433,7 @@ class MarketRegimeClassifier:
                 )
                 if fast.get("triggered"):
                     if self._fast_regime_active != fast["regime"]:
-                        self._fast_regime_entered_ts_ms = now_ts
+                        self._fast_regime_entered_ts_ms = fast_eval_ts_ms
                     self._fast_regime_active = fast["regime"]
                     confidence = 0.72
                     if fast["regime"] == "BULL_TREND":
@@ -423,7 +454,7 @@ class MarketRegimeClassifier:
                 elif should_hold_fast_regime(
                     self._fast_regime_active,
                     self._fast_regime_entered_ts_ms,
-                    now_ts,
+                    fast_eval_ts_ms,
                     fast,
                     self.fast_regime_min_hold_ms,
                     self.fast_regime_exit_cvd_usd,
@@ -455,7 +486,7 @@ class MarketRegimeClassifier:
             recommended_strategies=recs,
             rationale=rationale,
             metrics=metrics,
-            timestamp=now_ts,
+            timestamp=wall_now_ts,
         )
 
         self._last_classification = classification
