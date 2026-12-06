@@ -629,12 +629,22 @@ class PerformanceTracker:
         {
             "id": "S7_PATCH",
             "short": "Patch S7",
-            "label": "Patch S7 (Evolutivo) — Árbitro, Pós-Mortem & Ondas T1–T6",
-            "version": "v1.0.19–v1.0.22",
+            "label": "Patch S7 (Fechamento) — Árbitro, Ondas T1–T6, CH1 & Blindagem",
+            "version": "v1.0.19–v1.0.23",
             "start_date": "2026-11-30",
-            "end_date": None,
+            "end_date": "2026-12-06",
             "marker_date": "2026-11-30",
-            "summary": "Cascata Gemini qualidade-primeiro, blindagem pós-mortem (Ridge floor, S/R live), correções P0 (Blue-Sky NaN, 4h self-heal, stale_bar, TTL/index micro), regime rápido 15m, GP timing guards, ML v3/Two-Stage (challenger) e counterfactual ledger.",
+            "summary": "Cascata Gemini, pós-mortem (Ridge/S/R), Ondas T1–T6, alinhamento orderflow/funding, anti-colapso 15m/GP 5m, atribuição T5, CH1 live-ATR SWING_4H, fallback CVD 5m/meta-sizer parity e fechamento v1.0.23 (histerese 15m, heartbeat BTC, dedup DIRECTIONAL e shadow conservador).",
+        },
+        {
+            "id": "S8_PATCH",
+            "short": "Patch S8",
+            "label": "Patch S8 — Operação Pós-Fechamento S7",
+            "version": "v1.0.24+",
+            "start_date": "2026-12-07",
+            "end_date": None,
+            "marker_date": "2026-12-07",
+            "summary": "Ciclo S8 aberto após fechamento S7 (v1.0.23): histerese 15m, shadow conservador FlowManager, observabilidade do árbitro e monitoramento OOS.",
         },
     ]
 

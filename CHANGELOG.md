@@ -4,6 +4,30 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.23] - 2026-12-06 - Patch S7 (Fechamento Evolutivo): Histerese 15m, Heartbeat BTC, Dedup DIRECTIONAL, Shadow Conservador & Consolidação (`47c1210..896cc06`)
+
+### Added
+- **Histerese de Regime Rápido `15m` (`agents/regime_classifier.py`, `S7-AUD-01` / `IMP-01`):** Exportada função pura `should_hold_fast_regime(...)` (também exposta como `staticmethod` em `MarketRegimeClassifier`) e parâmetros opcionais `fast_regime_min_hold_ms=900_000` / `fast_regime_exit_cvd_usd=0.0` em `MarketRegimeClassifier.__init__`, mantendo transições rápidas `BULL_TREND`/`BEAR_TREND` via `[FAST_15M_HYSTERESIS_HOLD]` (`confidence=0.70`, `metrics["fast_hysteresis_hold"]=1.0`) por `min_hold` ou momentum intacto (reduz whipsaws `<=15m` de `11 -> 4`, `-63,6%` em replay 7d e elimina oscilação 4-flips-em-7m). Reset determinístico quando o base `1h` resolve para `HIGH_VOLATILITY_PANIC`/`BULL_TREND`/`BEAR_TREND`.
+- **Observabilidade de Sucesso do Árbitro LLM (`consensus_judge.py`):** Log `INFO` explícito (`Árbitro LLM auditou discórdia: base=%s -> final=%s (conf=%.2f) | %s`) imediatamente antes do retorno `llm_arbitrated=True` em `judge_async()`.
+- **Shadow Conservador Não-Bloqueante em `FlowThesisInversionManager` (`scripts/run_paper_simulation.py`, `S7-AUD-03`):** Instanciado `FlowThesisInversionManager(config=FlowEarlyCutConfig.conservative(), ...)` mantendo `enable_flow_early_cut=False`; adicionado `enable_flow_early_cut_shadow_log` (padrão `not is_fake_loader`) com log deduplicado `[SHADOW FLOW_EARLY_CUT]` por `(pos_id, snapshot_ts_ms)` (poda `> 500`) sem jamais chamar `engine.close_position()`.
+- **Datas Macro Oficiais Mar/2027 (`scripts/fetch_phase4_aux_history.py`):** Adicionadas `FOMC 2027-03-17` e `CPI 2027-03-10` ao calendário Q1 2027.
+- **Fechamento do Marco `S7_PATCH` & Abertura `S8_PATCH` (`performance_tracker.py`):** `S7_PATCH` consolidado como `v1.0.19–v1.0.23` (`2026-11-30..2026-12-06`) e adicionado marco contíguo `S8_PATCH` (`start_date="2026-12-07"`, `end_date=None`).
+
+### Changed
+- **Consolidação dos Commits Pós-`v1.0.22` na Janela S7 (`47c1210..896cc06`):**
+  - `47c1210`: Alinhamento do relógio de taker por timeframe de estratégia e isolamento do veto de funding 30d em `OrderFlowAgent`.
+  - `03e1f46`: Guarda anti-colapso no retreino `15m SCALP` (`f1_macro`/`emit_rate`) e higiene determinística `GOLDEN_POT 5m` (fallback Bitget único em stale).
+  - `3163d48`: Persistência da atribuição causal Wave T5 (`trade_causal_attribution`), neg-cache `HTTP 400` no coletor `binance_series` e paridade de testes.
+  - `927835f`: Sincronia de relógio `5m` do scanner `GOLDEN_POT` e adoção de `SWING_4H CH1` trailing Chandelier com `ATR14` vivo em barras `4h` fechadas (`OOS PF 1.167 -> 1.440`, `FULL PF 1.360 -> 1.583`, `DSR 0.998`).
+  - `896cc06`: Fallback REST `5m` klines CVD para `GOLDEN_POT`, persistência de swing pots, dedup de logs no coletor e paridade `CH1` no `Swing4HMetaSizer`.
+- **Retenção Conservadora de Modelos ML Staged (`2026-12-06`, `datasets/reports/s7_closure_20261206/02_ml_calibration_retrain.json`):** Todos os 4 candidatos staged (`lgbm_model_v1`, `rf_model_v1`, `lgbm_15m_v1`, `rf_15m_v1`) foram **retidos (`NO-GO / RETAIN_PRODUCTION`)** pelos gates `evaluate_challenger_joint` e econômico Wave T5; nenhum `.joblib` de produção foi alterado.
+
+### Fixed
+- **Heartbeat `BTCUSDT` `market_regime` com Posição `DIRECTIONAL` Aberta (`scripts/run_paper_simulation.py`, `S7-AUD-05`):** Adicionado `_btc_regime_open_pos_bar_id` para atualizar `_update_btc_regime(..., df_1h=df_feat)` uma vez por barra `1h` mesmo quando `BTCUSDT` já possui posição `DIRECTIONAL` aberta antes do skip por `margin`.
+- **Deduplicação por Barra `DIRECTIONAL 1h` & `sub_rule='directional_near_sr'` (`scripts/run_paper_simulation.py`, `S7-AUD-04` / `IMP-02`):** Adicionado cache `_directional_rejected_bars` (poda `> 500`) para rejeições determinísticas da barra `1h` fechada (`committee_disagree`, `veto`, `low_confidence`), curto-circuitando antes de `evaluate_multi_strategy` (~105× menos reavaliações redundantes por barra). Bloqueios S/R (`_directional_near_sr_blocked`) **não** são cacheados permanentemente para preservar a liberação de rompimento intra-hora `>= 0,15%` (Wave T3a), mas deduplicam log + contrafactual por `(sym, bar_id, direction)` via `_directional_sr_logged_bars` com `sub_rule="directional_near_sr"`.
+
+---
+
 ## [1.0.22] - 2026-12-01 - Patch S7 (Evolutivo): Hotfixes Pós-Shadow 2h (GP Dedup 5m, CF Regime/Sub-Rule & Lock Snapshot T6)
 
 ### Fixed

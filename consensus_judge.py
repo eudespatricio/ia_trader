@@ -448,6 +448,13 @@ class ConsensusJudge:
                 confidence = float(llm_resp.get("confidence", 0.60))
                 confidence = 0.0 if confidence != confidence else max(0.0, min(1.0, confidence))
                 rationale = llm_resp.get("rationale", "Decisão auditada por LLM com sucesso.")
+                logger.info(
+                    "Árbitro LLM auditou discórdia: base=%s -> final=%s (conf=%.2f) | %s",
+                    base_decision.direction,
+                    direction,
+                    confidence,
+                    str(rationale)[:140],
+                )
                 return ConsensusDecision(
                     direction=direction,
                     confidence=confidence,

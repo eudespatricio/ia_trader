@@ -387,6 +387,7 @@ def test_t6_paper_daemon_check_flow_early_cuts_disabled_vs_enabled(tmp_path, mon
     assert d_off.engine.positions[pos_off.position_id].status == "OPEN"
 
     d_on, pos_on = _build_daemon(True, "paper_on.db")
+    assert d_on.flow_early_cut_mgr.config == _apm().FlowEarlyCutConfig.conservative()
     t1 = int(pos_on.entry_timestamp) + 360_000
     _seed_flow_db(micro_db, "ETHUSDT", t1, buy_n=3_000.0, sell_n=15_000.0, **adv_bk)
     assert d_on.check_flow_early_cuts(now_ms=t1, prices={"ETHUSDT": adv_px}) == []
@@ -395,7 +396,12 @@ def test_t6_paper_daemon_check_flow_early_cuts_disabled_vs_enabled(tmp_path, mon
 
     t2 = t1 + 65_000
     _seed_flow_db(micro_db, "ETHUSDT", t2, buy_n=3_000.0, sell_n=15_000.0, **adv_bk)
-    cuts = d_on.check_flow_early_cuts(now_ms=t2, prices={"ETHUSDT": adv_px})
+    assert d_on.check_flow_early_cuts(now_ms=t2, prices={"ETHUSDT": adv_px}) == []
+    assert d_on.engine.positions[pos_on.position_id].status == "OPEN"
+
+    t3 = t2 + 65_000
+    _seed_flow_db(micro_db, "ETHUSDT", t3, buy_n=3_000.0, sell_n=15_000.0, **adv_bk)
+    cuts = d_on.check_flow_early_cuts(now_ms=t3, prices={"ETHUSDT": adv_px})
     assert len(cuts) == 1
     assert pos_on.status == "CLOSED" and pos_on.position_id not in d_on.engine.positions and any(p.position_id == pos_on.position_id for p in d_on.engine.closed_positions)
     assert d_on.engine.trade_history[-1].action == "FLOW_THESIS_INVERSION"

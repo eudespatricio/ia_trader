@@ -305,8 +305,10 @@ def test_daytrade_rejects_and_executed(temp_db):
     d.engine.core.evaluate_multi_strategy = lambda **k: res
     g.run(d.evaluate_swing_opportunities())
     assert flush_table(d)[("DAY_TRADE", "reject:committee_disagree")] == 1
+    d._directional_rejected_bars.clear()
     res["directional_signal"] = {**base, "direction": "BUY", "is_vetoed": True}
     g.run(d.evaluate_swing_opportunities())
+    d._directional_rejected_bars.clear()
     res["directional_signal"] = {**base, "direction": "BUY", "confidence": 0.01}
     g.run(d.evaluate_swing_opportunities())
     t = flush_table(d)

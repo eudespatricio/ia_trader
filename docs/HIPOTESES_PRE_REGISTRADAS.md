@@ -623,3 +623,27 @@ Auditoria cirúrgica executada em `2026-11-13` (preservando daemons live e `2` p
     - Supera `V0_BASELINE` em **`6/7` anos** e **`3/3` ativos** (`BTC +194%`, `ETH +118%`, `SOL +49%`), dominando `CH1+TP50@3R` (`OOS PF 1.217, Sharpe 0.622`).
 - **Frente F1 (`GOLDEN_POT 5m` Sincronia de Relógio — `GO` / Implementada):** Sincronizar `GoldenPotAgent` uma vez em `[5s, 120s]` após cada close `5m` (`cache_ttl_seconds=300`) mantendo trava `stale_candle` (`120s`) intacta.
 - **Frente F2 (`DIRECTIONAL 1h` Comitê / `low_confidence` — `NO-GO`):** Auditoria de `187` registros do `counterfactual_ledger` reprovou abertura (`low_confidence` `0/9` wins, `-1.06R/-1.18R`; `committee_disagree/open_air` `0/8` wins, `-1.43R`; `BUY` vs `OnChain` `0/8` TP1). Portões mantidos intactos.
+
+---
+
+# Fechamento Patch S7 (`v1.0.23`) — Matriz `IMP-01..06` & Retreino ML Staged (`2026-12-06`)
+
+> **Evidência Auditada (Read-Only):** `datasets/reports/s7_closure_20261206/01_db_and_weekly_perf.json`, `02_ml_calibration_retrain.json` e `03_strategies_timing_improvements.json`.
+
+## 1. Matriz de Decisão `IMP-01..06` (Fechamento S7)
+
+| ID | Hipótese | Decisão | Evidência Empírica / OOS |
+| :--- | :--- | :---: | :--- |
+| **`IMP-01`** | Histerese de regime rápido `15m` (`min_hold >= 15m` ou saída em `CVD<=0`/`ret_1h<=0`) + heartbeat `BTCUSDT` antes do skip por posição aberta | **`GO`** (`v1.0.23`) | Replay 7d `5m` (`n=1.910`): reduz whipsaws `<=15m` de `11 -> 4` (`-63,6%`) e elimina oscilação 4-flips-em-7m de `06/12`; heartbeat mantém `market_regime` vivo com `BTC DIRECTIONAL` aberto. |
+| **`IMP-02`** | Cache dedup por barra fechada `DIRECTIONAL 1h` (`committee_disagree`, `veto`, `low_confidence`) + `sub_rule='directional_near_sr'` no `counterfactual_ledger` (sem cachear bloqueio S/R live) | **`GO`** (`v1.0.23`) | Zero impacto no sinal; elimina `~105x` reavaliações redundantes por barra-hora (`1.047` linhas em `10` barras) e separa contrafactuais S/R de `_flow_gate`, preservando rompimento intra-hora `>=0,15%`. |
+| **`IMP-03`** | Exigir confirmação `OrderFlow` em `poi_confluence` (ou quando `is_muted=1`) e suprimir `OrderFlowAgent` `flow_source='vwap'` quando `micro_taker_imb_60m` contradiz direção | **`WATCH_PREREGISTER`** | Ablação 52d (`26,1d` IS / `26,1d` OOS): `C3` elevou OOS `PF 1.841 -> 2.511` (`+19.41R -> +20.75R`, `MaxDD 2.65R -> 2.55R`), com leve queda IS (`+11.17R -> +9.06R`); `C1` teve `n=0` no backtest 52d apesar de 2 hits live em `06/12`. Exige pré-registro OOS `2022–2026` + DSR antes de alterar produção. |
+| **`IMP-04`** | Ativar `FlowThesisInversionManager` ao vivo (`enable_flow_early_cut=True`) | **`NO-GO`** | `eval_t6` (`n=140`): `Default` (`-9.473R`, `PF 1.18 -> 1.06`), `Conservative` (`+0.993R` em `3/140`, `0` cortes em Frontier `n=8` e `0` cortes nos `14` trades S7). Mantido `enable_flow_early_cut=False`, reconfigurado para `conservative()` com log shadow não-bloqueante (`v1.0.23`). |
+| **`IMP-05`** | Relaxar gates `SCALP 15m` (`ML15>=0.40`, `VolZ>=0.8` ou remover `H1_SMA200`) para aumentar frequência | **`NO-GO`** | Ablação purgada Jul–Dez/2026 nas 6 `SCALP_SYMBOLS`: todos os relaxamentos geraram expectância negativa IS e OOS (`ML>=0.40`: IS `-18.13R` / OOS `-21.44R`; sem `H1_SMA200`: IS `-37.32R` / OOS `-17.38R`; `VolZ>=0.8`: IS `-22.93R` / OOS `-17.73R`). |
+| **`IMP-06`** | Bloquear `DIRECTIONAL SHORT` em `SIDEWAYS_RANGE` com `RSI>=55` (`C4`), bloquear toda `poi_confluence` (`C5`) ou desligar `OF vwap` com micro presente (`C2`) | **`NO-GO`** | Todas degradaram IS/OOS 52d (`C4` IS `PF 1.561 -> 1.444`, `+11.17R -> +6.46R`; `C5` IS `PF 1.561 -> 1.473`, `+6.86R`; `C2` OOS `PF 1.841 -> 1.755`, `+19.41R -> +17.42R`). |
+
+## 2. Retreino ML Staged (`2026-12-06`) — Retenção Integral de Produção (`RETAIN_PRODUCTION`)
+
+- **`lgbm_model_v1` (`1h`, 8 majors até `2026-12-06`):** `NO-GO / RETAIN_PRODUCTION` — `log_loss=1.07946` vs prod `1.07962` (`Δ=-0.00016 < 0.001`), `roc_auc_ovr=0.57710` vs `0.57704` (`Δ=+0.00006 < 0.005`), falha no gate econômico Wave T5 (`NetExp=-0.1399R`, `PF=0.742`, `BSS=-0.0469`, `Cov=0.33%`).
+- **`rf_model_v1` (`1h`, 8 majors até `2026-12-06`):** `NO-GO / RETAIN_PRODUCTION` — `log_loss=1.08099` vs prod `1.08144` (`Δ=-0.00045 < 0.001`), `roc_auc_ovr=0.57440` vs `0.57355` (`Δ=+0.00085 < 0.005`), falha no gate econômico (`NetExp=-0.0426R`, `PF=0.914`, `BSS=-0.0470`, `Cov=0.23%`).
+- **`lgbm_15m_v1` (`15m`, 3 majors até `2026-12-06`):** `NO-GO / RETAIN_PRODUCTION` — passa anti-colapso (`f1_macro=0.3873`, `emit_rate=6.80%`), mas regride em OOS conjunto vs Champion `02/12` (`log_loss 1.07178 -> 1.07580`, `roc_auc_ovr 0.57965 -> 0.57242`, `PF=0.366`, `NetExp=-0.4935R`, `BSS=-0.0128`).
+- **`rf_15m_v1` (`15m`, 3 majors até `2026-12-06`):** `NO-GO / RETAIN_PRODUCTION` — passa anti-colapso (`f1_macro=0.3900`, `emit_rate=6.16%`), mas regride em OOS conjunto vs Champion `02/12` (`log_loss 1.07278 -> 1.07546`, `roc_auc_ovr 0.57832 -> 0.57224`, `PF=0.310`, `NetExp=-0.5705R`, `BSS=-0.0164`).

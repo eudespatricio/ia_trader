@@ -32,7 +32,7 @@ class TestPatchMilestones:
         assert len(milestones) >= 2
         assert milestones[0]["id"] == "S0"
         assert milestones[0]["start_date"] == "2026-10-15"
-        assert milestones[-1]["id"] == "S7_PATCH"
+        assert milestones[-1]["id"] == "S8_PATCH"
         assert milestones[-1]["end_date"] is None
 
         by_id = {m["id"]: m for m in milestones}
@@ -48,9 +48,13 @@ class TestPatchMilestones:
 
         assert "S7_PATCH" in by_id
         assert by_id["S7_PATCH"]["start_date"] == "2026-11-30"
-        assert by_id["S7_PATCH"]["end_date"] is None
+        assert by_id["S7_PATCH"]["end_date"] == "2026-12-06"
         assert "1.0.19" in str(by_id["S7_PATCH"]["version"])
-        assert "1.0.22" in str(by_id["S7_PATCH"]["version"])
+        assert "1.0.23" in str(by_id["S7_PATCH"]["version"])
+
+        assert "S8_PATCH" in by_id
+        assert by_id["S8_PATCH"]["start_date"] == "2026-12-07"
+        assert by_id["S8_PATCH"]["end_date"] is None
 
         for idx, m in enumerate(milestones):
             start = datetime.date.fromisoformat(m["start_date"])
@@ -77,6 +81,8 @@ class TestPatchMilestones:
             (datetime.date(2026, 11, 30), "S7_PATCH"),
             (datetime.date(2026, 12, 1), "S7_PATCH"),
             (datetime.date(2026, 12, 5), "S7_PATCH"),
+            (datetime.date(2026, 12, 6), "S7_PATCH"),
+            (datetime.date(2026, 12, 7), "S8_PATCH"),
         ],
     )
     def test_resolve_patch_for_date_boundaries(self, target_date, expected_id):

@@ -155,6 +155,63 @@ def detect_fast_regime_transition(
     return out
 
 
+def should_hold_fast_regime(
+    active_fast_regime: Optional[str],
+    entered_ts_ms: int,
+    now_ts_ms: int,
+    fast_result: Dict[str, Any],
+    min_hold_ms: int = 900_000,
+    exit_cvd_usd: float = 0.0,
+) -> bool:
+    """Asymmetric hysteresis guard preventing 1m flip-flops on rolling 60m BTC CVD boundary."""
+    if active_fast_regime not in ("BULL_TREND", "BEAR_TREND"):
+        return False
+    if not isinstance(fast_result, dict) or fast_result.get("transition_state") == "insufficient_data":
+        return False
+
+    triggered = bool(fast_result.get("triggered"))
+    trig_regime = fast_result.get("regime")
+    if triggered:
+        if trig_regime == active_fast_regime:
+            return True
+        if trig_regime in ("BULL_TREND", "BEAR_TREND") and trig_regime != active_fast_regime:
+            return False
+
+    ret_1h = _opt_finite(fast_result.get("ret_1h_pct"))
+    ema_spread = _opt_finite(fast_result.get("ema_spread_pct"))
+    cvd_usd = _opt_finite(fast_result.get("btc_cvd_60m_usd"))
+    ret_1h_pct = ret_1h if ret_1h is not None else 0.0
+    ema_spread_pct = ema_spread if ema_spread is not None else 0.0
+    elapsed_ms = int(now_ts_ms) - int(entered_ts_ms)
+    eff_min_hold = max(0, int(min_hold_ms))
+    eff_exit_cvd = float(exit_cvd_usd)
+
+    if active_fast_regime == "BULL_TREND":
+        in_min_hold = (
+            0 <= elapsed_ms < eff_min_hold
+            and ret_1h_pct > -0.25
+            and (cvd_usd is None or cvd_usd > -5_000_000.0)
+        )
+        momentum_intact = (
+            ema_spread_pct > 0.0
+            and ret_1h_pct > 0.0
+            and (cvd_usd is None or cvd_usd >= eff_exit_cvd)
+        )
+        return bool(in_min_hold or momentum_intact)
+
+    in_min_hold = (
+        0 <= elapsed_ms < eff_min_hold
+        and ret_1h_pct < 0.25
+        and (cvd_usd is None or cvd_usd < 5_000_000.0)
+    )
+    momentum_intact = (
+        ema_spread_pct < 0.0
+        and ret_1h_pct < 0.0
+        and (cvd_usd is None or cvd_usd <= -eff_exit_cvd)
+    )
+    return bool(in_min_hold or momentum_intact)
+
+
 class MarketRegimeClassifier:
     """
     Classificador Quantitativo de Regimes de Mercado.
@@ -162,8 +219,15 @@ class MarketRegimeClassifier:
     """
 
     detect_fast_regime_transition = staticmethod(detect_fast_regime_transition)
+    should_hold_fast_regime = staticmethod(should_hold_fast_regime)
 
-    def __init__(self, db_path: Any = _UNSET, min_persist_interval_s: float = 300.0):
+    def __init__(
+        self,
+        db_path: Any = _UNSET,
+        min_persist_interval_s: float = 300.0,
+        fast_regime_min_hold_ms: int = 900_000,
+        fast_regime_exit_cvd_usd: float = 0.0,
+    ):
         # None ou "" desativa explicitamente a persistência em banco (evita poluição em testes/enricher).
         if db_path is _UNSET:
             self.db_path: Optional[str] = DEFAULT_DB_PATH
@@ -172,6 +236,10 @@ class MarketRegimeClassifier:
         else:
             self.db_path = str(db_path)
         self.min_persist_interval_s = max(0.0, float(min_persist_interval_s))
+        self.fast_regime_min_hold_ms: int = max(0, int(fast_regime_min_hold_ms))
+        self.fast_regime_exit_cvd_usd: float = float(fast_regime_exit_cvd_usd)
+        self._fast_regime_active: Optional[str] = None
+        self._fast_regime_entered_ts_ms: int = 0
         self._last_persisted_regime: Optional[str] = None
         self._last_persisted_mono: float = 0.0
         self._last_persisted_wall: float = 0.0
@@ -285,6 +353,8 @@ class MarketRegimeClassifier:
 
         # 1. Regra de Pânico / Alta Volatilidade Anômala
         if atr_ratio >= 2.2 or ret_24p <= -12.0:
+            self._fast_regime_active = None
+            self._fast_regime_entered_ts_ms = 0
             regime = "HIGH_VOLATILITY_PANIC"
             bias = "RISK_OFF"
             confidence = min(0.95, 0.60 + (atr_ratio - 2.0) * 0.2)
@@ -296,6 +366,8 @@ class MarketRegimeClassifier:
             (last_price > sma50 and (sma20 > sma50 or (sma200 is not None and last_price > sma200)) and rsi >= 50.0 and ret_24p >= 1.5)
             or (has_real_sma200 and sma200 is not None and sma200 > 0 and last_price > sma50 > sma200 and ((last_price - sma200) / sma200) >= 0.015 and rsi >= 48.0 and ret_24p >= -1.0)
         ):
+            self._fast_regime_active = None
+            self._fast_regime_entered_ts_ms = 0
             regime = "BULL_TREND"
             bias = "BULLISH"
             confidence = 0.85 if (sma200 is not None and last_price > sma200 and sma50 > sma200) else 0.70
@@ -307,6 +379,8 @@ class MarketRegimeClassifier:
             (last_price < sma50 and (sma20 < sma50 or (sma200 is not None and last_price < sma200)) and rsi <= 50.0 and ret_24p <= -1.5)
             or (has_real_sma200 and sma200 is not None and sma200 > 0 and last_price < sma50 < sma200 and ((last_price - sma200) / sma200) <= -0.015 and rsi <= 52.0 and ret_24p <= 1.0)
         ):
+            self._fast_regime_active = None
+            self._fast_regime_entered_ts_ms = 0
             regime = "BEAR_TREND"
             bias = "BEARISH"
             confidence = 0.85 if (sma200 is not None and last_price < sma200 and sma50 < sma200) else 0.70
@@ -327,6 +401,9 @@ class MarketRegimeClassifier:
                     btc_cvd_60m_z=btc_cvd_60m_z,
                 )
                 if fast.get("triggered"):
+                    if self._fast_regime_active != fast["regime"]:
+                        self._fast_regime_entered_ts_ms = now_ts
+                    self._fast_regime_active = fast["regime"]
                     confidence = 0.72
                     if fast["regime"] == "BULL_TREND":
                         regime = "BULL_TREND"
@@ -343,6 +420,33 @@ class MarketRegimeClassifier:
                     metrics["fast_transition"] = 1.0
                     metrics["fast_adx_15m"] = float(fast["adx_14"])
                     metrics["fast_ema_spread_15m_pct"] = float(fast["ema_spread_pct"])
+                elif should_hold_fast_regime(
+                    self._fast_regime_active,
+                    self._fast_regime_entered_ts_ms,
+                    now_ts,
+                    fast,
+                    self.fast_regime_min_hold_ms,
+                    self.fast_regime_exit_cvd_usd,
+                ):
+                    regime = str(self._fast_regime_active)
+                    confidence = 0.70
+                    if regime == "BULL_TREND":
+                        bias = "BULLISH"
+                        recs = ["SWING_BREAKOUT", "MOMENTUM_TREND", "SCALP_LONG"]
+                    else:
+                        bias = "BEARISH"
+                        recs = ["SWING_SHORT", "SCALP_SHORT", "DEFENSIVE_REDUCE_SIZE"]
+                    rationale = (
+                        f"[FAST_15M_HYSTERESIS_HOLD] Mantendo transição rápida 15m ({regime}): "
+                        f"ADX15m {fast['adx_14']:.1f}, EMA9/21 {fast['ema_spread_pct']:+.2f}%, ret1h {fast['ret_1h_pct']:+.2f}%."
+                    )
+                    metrics["fast_transition"] = 1.0
+                    metrics["fast_hysteresis_hold"] = 1.0
+                    metrics["fast_adx_15m"] = float(fast["adx_14"])
+                    metrics["fast_ema_spread_15m_pct"] = float(fast["ema_spread_pct"])
+                else:
+                    self._fast_regime_active = None
+                    self._fast_regime_entered_ts_ms = 0
 
         classification = RegimeClassification(
             regime=regime,

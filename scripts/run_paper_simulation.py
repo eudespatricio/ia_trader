@@ -71,7 +71,7 @@ from data.swing_4h_strategy import (
     resample_1h_to_closed_4h,
     should_exit_swing_4h_channel,
 )
-from agents.active_position_manager import FLOW_INVERSION_REASON, FlowThesisInversionManager
+from agents.active_position_manager import FLOW_INVERSION_REASON, FlowEarlyCutConfig, FlowThesisInversionManager
 from agents.golden_pot_agent import GoldenPotAgent, GP_QUOTE_SUFFIXES, NON_CRYPTO_BASE_EXCLUSIONS
 from agents.gp_timing_guard import evaluate_gp_timing_guards
 from agents.regime_classifier import MarketRegimeClassifier
@@ -361,6 +361,7 @@ class PaperTradingDaemon:
         allow_gp_unavailable_fallback: Optional[bool] = None,
         enforce_gp_timing_guards: Optional[bool] = None,
         enable_flow_early_cut: bool = False,
+        enable_flow_early_cut_shadow_log: Optional[bool] = None,
         enable_gp_cvd_rest_fallback: bool = True,
     ):
         self.poll_interval = poll_interval_seconds
@@ -425,6 +426,9 @@ class PaperTradingDaemon:
         self._gp_climax_logged_keys: Set[Tuple[str, int, str]] = set()
         self._gp_committee_rejected_bars: Dict[Tuple[str, int, str], str] = {}
         self._scalp_rejected_bars: Dict[Tuple[str, int], Tuple[int, str]] = {}
+        self._directional_rejected_bars: Dict[Tuple[str, int], Tuple[int, str]] = {}
+        self._directional_sr_logged_bars: Set[Tuple[str, int, str]] = set()
+        self._btc_regime_open_pos_bar_id: Optional[int] = None
         self._synced_4h_bars: Set[Tuple[str, int]] = set()
         self._gp_evaluated_bars: Set[Tuple[str, int]] = set()
         self._gp_terminal_bars: Set[Tuple[str, int]] = set()
@@ -462,8 +466,17 @@ class PaperTradingDaemon:
         self.directional_min_dist_sr_pct: float = float(directional_min_dist_sr_pct)
         self.enable_realtime_monitor: bool = bool(enable_realtime_monitor)
         self.enable_flow_early_cut: bool = bool(enable_flow_early_cut)
+        self.enable_flow_early_cut_shadow_log: bool = (
+            (not is_fake_loader)
+            if enable_flow_early_cut_shadow_log is None
+            else bool(enable_flow_early_cut_shadow_log)
+        )
+        self._flow_early_cut_shadow_logged: Set[Tuple[str, int]] = set()
         self.enable_gp_cvd_rest_fallback: bool = bool(enable_gp_cvd_rest_fallback)
-        self.flow_early_cut_mgr = FlowThesisInversionManager(micro_db_path=self._micro_db_path())
+        self.flow_early_cut_mgr = FlowThesisInversionManager(
+            config=FlowEarlyCutConfig.conservative(),
+            micro_db_path=self._micro_db_path(),
+        )
         self.rt_tracker = RealtimePriceTracker()
         self._last_btc_1h_feat_df: Optional[pd.DataFrame] = None
         self._last_btc_15m_feat_df: Optional[pd.DataFrame] = None
@@ -984,7 +997,7 @@ class PaperTradingDaemon:
         prices: Optional[Dict[str, float]] = None,
     ) -> List[Any]:
         """Avalia posições abertas para corte antecipado causal por inversão de fluxo (P2)."""
-        if not self.enable_flow_early_cut:
+        if not self.enable_flow_early_cut and not self.enable_flow_early_cut_shadow_log:
             return []
         eff_now_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
         micro_db = self._micro_db_path()
@@ -1090,19 +1103,45 @@ class PaperTradingDaemon:
                 strategy_type=strategy_type,
             )
             if decision.should_cut:
-                trade = self.engine.close_position(
-                    pos_id,
-                    float(px),
-                    eff_now_ms,
-                    reason=FLOW_INVERSION_REASON,
-                )
-                if trade is not None:
-                    self.flow_early_cut_mgr.clear_position(pos_id)
-                    closed_trades.append(trade)
-                    logger.info(
-                        f"[ACTIVE_MGMT] [{sym}] {FLOW_INVERSION_REASON} @ ${trade.price:,.4f} | "
-                        f"r={decision.r_cur:+.2f}R | ticks={decision.consecutive_ticks} | PnL: ${trade.pnl:+.2f}"
+                if self.enable_flow_early_cut:
+                    trade = self.engine.close_position(
+                        pos_id,
+                        float(px),
+                        eff_now_ms,
+                        reason=FLOW_INVERSION_REASON,
                     )
+                    if trade is not None:
+                        self.flow_early_cut_mgr.clear_position(pos_id)
+                        closed_trades.append(trade)
+                        logger.info(
+                            f"[ACTIVE_MGMT] [{sym}] {FLOW_INVERSION_REASON} @ ${trade.price:,.4f} | "
+                            f"r={decision.r_cur:+.2f}R | ticks={decision.consecutive_ticks} | PnL: ${trade.pnl:+.2f}"
+                        )
+                elif self.enable_flow_early_cut_shadow_log:
+                    state_map = getattr(self.flow_early_cut_mgr, "_state", None)
+                    pos_state = state_map.get(pos_id) if isinstance(state_map, dict) else None
+                    snap_ts_ms = (
+                        int(pos_state.get("last_tick_ms", eff_now_ms))
+                        if isinstance(pos_state, dict)
+                        else eff_now_ms
+                    )
+                    shadow_key = (pos_id, snap_ts_ms)
+                    if shadow_key not in self._flow_early_cut_shadow_logged:
+                        if len(self._flow_early_cut_shadow_logged) > 500:
+                            cutoff_ts = eff_now_ms - 86_400_000
+                            self._flow_early_cut_shadow_logged = {
+                                k for k in self._flow_early_cut_shadow_logged if k[1] >= cutoff_ts
+                            }
+                            if len(self._flow_early_cut_shadow_logged) > 500:
+                                self._flow_early_cut_shadow_logged = set(
+                                    sorted(self._flow_early_cut_shadow_logged, key=lambda item: item[1])[-250:]
+                                )
+                        self._flow_early_cut_shadow_logged.add(shadow_key)
+                        logger.info(
+                            f"[SHADOW FLOW_EARLY_CUT] [{sym}] {FLOW_INVERSION_REASON} (shadow only, no close) "
+                            f"@ ${float(px):,.4f} | r={decision.r_cur:+.2f}R | ticks={decision.consecutive_ticks} | "
+                            f"details={getattr(decision, 'details', '')}"
+                        )
 
         with self.engine._lock:
             still_open = [p.position_id for p in self.engine.positions.values() if p.status == "OPEN"]
@@ -1170,7 +1209,7 @@ class PaperTradingDaemon:
                                     f"[REALTIME] GATILHO SIMULADO: [{sym}] {t.action} "
                                     f"@ ${t.price:,.4f} | PnL: ${t.pnl:+.2f}"
                                 )
-                        if self.enable_flow_early_cut and (now_mono - last_flow_cut_check_s) >= 60.0:
+                        if (self.enable_flow_early_cut or self.enable_flow_early_cut_shadow_log) and (now_mono - last_flow_cut_check_s) >= 60.0:
                             last_flow_cut_check_s = now_mono
                             live_prices = {
                                 s: drained[s][0]
@@ -2547,6 +2586,16 @@ class PaperTradingDaemon:
                 self._fr(SCN, sym, bar_ref, "other")
                 logger.debug(f"Aviso ao avaliar scalp padrão para {sym}: {e}")
 
+    def _remember_directional_bar_rejection(self, sym: str, bar_id: int, ts: int, reason: str) -> None:
+        """Cacheia rejeição determinística da vela 1h fechada DIRECTIONAL (evita reavaliar/logar na mesma hora)."""
+        bar_i = int(bar_id)
+        if len(self._directional_rejected_bars) > 500:
+            min_keep = bar_i - 12
+            self._directional_rejected_bars = {
+                k: v for k, v in self._directional_rejected_bars.items() if k[1] >= min_keep
+            }
+        self._directional_rejected_bars[(sym, bar_i)] = (int(ts), reason)
+
     async def evaluate_swing_opportunities(self) -> None:
         """Avalia oportunidades de Swing Trade (1h/4h) com o Comitê de Decisão."""
         DTN = "DAY_TRADE"
@@ -2557,6 +2606,25 @@ class PaperTradingDaemon:
             nom = self._nominal_bar(int(time.time() * 1000), SWING_BAR_MS)
             bar_ref = nom
             if any(p.symbol == sym and p.strategy_type == "DIRECTIONAL" and p.status == "OPEN" for p in self.engine.positions.values()):
+                if sym == "BTCUSDT":
+                    open_pos_bar_id = nom // SWING_BAR_MS
+                    if self._btc_regime_open_pos_bar_id != open_pos_bar_id:
+                        try:
+                            now_hb_ms = int(time.time() * 1000)
+                            df_hb = await self.loader.get_candles("BTCUSDT", "1h", limit=SWING_CANDLE_LIMIT, exchange="binance")
+                            if df_hb is None or len(df_hb) < SWING_MIN_WARMUP_CANDLES:
+                                df_hb_bg = await self.loader.get_candles("BTCUSDT", "1h", limit=SWING_CANDLE_LIMIT, exchange="bitget")
+                                if df_hb_bg is not None and (df_hb is None or len(df_hb_bg) > len(df_hb)):
+                                    df_hb = df_hb_bg
+                            if df_hb is not None and not df_hb.empty:
+                                df_hb = self._drop_forming_candle(df_hb, SWING_BAR_MS, now_hb_ms)
+                            if df_hb is not None and len(df_hb) >= SWING_MIN_WARMUP_CANDLES:
+                                df_hb_feat = self._compute_swing_features(df_hb)
+                                if not df_hb_feat.empty and self._has_valid_swing_context(df_hb_feat):
+                                    self._update_btc_regime(now_hb_ms, df_1h=df_hb_feat)
+                        except Exception as hb_exc:
+                            logger.debug(f"[BTCUSDT] Aviso no heartbeat de regime com posição DIRECTIONAL aberta: {hb_exc}")
+                        self._btc_regime_open_pos_bar_id = open_pos_bar_id
                 self._fr(DTN, sym, nom, "margin")
                 continue
 
@@ -2586,10 +2654,14 @@ class PaperTradingDaemon:
                 close = float(latest["close"])
                 ts = int(latest["timestamp"])
                 bar_ref = ts
+                bar_id = ts // SWING_BAR_MS
+                cached_dir = self._directional_rejected_bars.get((sym, int(bar_id)))
+                if cached_dir is not None:
+                    self._fr(DTN, sym, ts, cached_dir[1])
+                    continue
                 self._fi(DTN, sym, ts, "evaluated")
                 self._fi(DTN, sym, ts, "candidate")  # day trade: símbolo/barra elegível ao comitê
 
-                bar_id = ts // SWING_BAR_MS
                 if (sym, bar_id) in self._swing_entered_bars or self._swing_entered_bar(sym, bar_id):
                     self._fr(DTN, sym, ts, "bar_limit")
                     continue
@@ -2619,19 +2691,28 @@ class PaperTradingDaemon:
                                 live_price=self._resolve_live_price(sym, int(time.time() * 1000)),
                             )
                             if sr_block:
-                                logger.info(
-                                    f"[{sym}] DIRECTIONAL {dir_sig['direction']} bloqueado por proximidade de S/R ({sr_block})."
-                                )
-                                reg_cf, votes_cf = self._signal_cf_meta(dir_sig, eval_res.get("regime"))
-                                sl_h, tp_h = self._hypothetical_sl_tp(
-                                    "DIRECTIONAL", dir_sig["direction"], close, float(latest.get("atr_14", 0.0) or 0.0),
-                                    sl_override=dir_sig.get("stop_loss"), tp_override=dir_sig.get("take_profit"),
-                                )
-                                self._record_counterfactual_reject(
-                                    ts + SWING_BAR_MS, "DIRECTIONAL", sym, dir_sig["direction"], close, "gate_blocked",
-                                    sl_hyp=sl_h, tp_hyp=tp_h, regime=reg_cf,
-                                    agent_votes=votes_cf,
-                                )
+                                sr_key = (sym, int(bar_id), str(dir_sig["direction"]))
+                                if sr_key not in self._directional_sr_logged_bars:
+                                    if len(self._directional_sr_logged_bars) > 500:
+                                        min_keep = int(bar_id) - 12
+                                        self._directional_sr_logged_bars = {
+                                            k for k in self._directional_sr_logged_bars if k[1] >= min_keep
+                                        }
+                                    self._directional_sr_logged_bars.add(sr_key)
+                                    logger.info(
+                                        f"[{sym}] DIRECTIONAL {dir_sig['direction']} bloqueado por proximidade de S/R ({sr_block})."
+                                    )
+                                    reg_cf, votes_cf = self._signal_cf_meta(dir_sig, eval_res.get("regime"))
+                                    sl_h, tp_h = self._hypothetical_sl_tp(
+                                        "DIRECTIONAL", dir_sig["direction"], close, float(latest.get("atr_14", 0.0) or 0.0),
+                                        sl_override=dir_sig.get("stop_loss"), tp_override=dir_sig.get("take_profit"),
+                                    )
+                                    self._record_counterfactual_reject(
+                                        ts + SWING_BAR_MS, "DIRECTIONAL", sym, dir_sig["direction"], close, "gate_blocked",
+                                        sl_hyp=sl_h, tp_hyp=tp_h, regime=reg_cf,
+                                        sub_rule="directional_near_sr",
+                                        agent_votes=votes_cf,
+                                    )
                                 self._fr(DTN, sym, ts, "gate_blocked")
                                 continue
                         if self._count_open_same_dir_majors(dir_sig["direction"]) >= MAX_SAME_DIR_MAJORS:
@@ -2704,6 +2785,7 @@ class PaperTradingDaemon:
                             sl_hyp=sl_h, tp_hyp=tp_h, regime=reg_cf,
                             agent_votes=votes_cf,
                         )
+                        self._remember_directional_bar_rejection(sym, bar_id, ts, "low_confidence")
                         self._fr(DTN, sym, ts, "low_confidence")
                 else:
                     rej_stage = (
@@ -2723,6 +2805,7 @@ class PaperTradingDaemon:
                             sl_hyp=sl_h, tp_hyp=tp_h, regime=reg_cf,
                             agent_votes=votes_cf,
                         )
+                    self._remember_directional_bar_rejection(sym, bar_id, ts, rej_stage)
                     self._fr(DTN, sym, ts, rej_stage)
             except Exception as e:
                 self._fr(DTN, sym, bar_ref, "other")
