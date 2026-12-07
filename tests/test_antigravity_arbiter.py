@@ -63,15 +63,23 @@ def clean_env(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_exports_and_model_normalization():
+    expected_aliases = {
+        "gemini-4-hydrogen": "gemini-4-hydrogen-low",
+        "gemini-4-carbon": "gemini-4-carbon-low",
+        "gemini-4-neon": "gemini-4-neon-low",
+        "gemini-3.8-flash": "gemini-4-carbon-low",
+        "gemini-3.8-flash-medium": "gemini-4-carbon-low",
+        "gemini-3.6-flash": "gemini-4-neon-low",
+        "gemini-3.6-flash-medium": "gemini-4-neon-low",
+        "gemini-3.5-flash-lite": "gemini-4-neon-low",
+    }
     assert aca.DEFAULT_ANTIGRAVITY_MODEL == "gemini-4-hydrogen-low"
-    assert aca.DEFAULT_ANTIGRAVITY_FALLBACK_MODELS == ("gemini-3.8-flash-medium", "gemini-3.6-flash-medium")
-    assert isinstance(aca.ANTIGRAVITY_MODEL_ALIASES, dict)
+    assert aca.DEFAULT_ANTIGRAVITY_FALLBACK_MODELS == ("gemini-4-carbon-low", "gemini-4-neon-low")
+    assert aca.ANTIGRAVITY_MODEL_ALIASES == expected_aliases
     assert issubclass(aca.AntigravityAuthError, RuntimeError)
 
-    assert aca.normalize_antigravity_model("gemini-4-hydrogen") == "gemini-4-hydrogen-low"
-    assert aca.normalize_antigravity_model("gemini-3.8-flash") == "gemini-3.8-flash-medium"
-    assert aca.normalize_antigravity_model("gemini-3.6-flash") == "gemini-3.6-flash-medium"
-    assert aca.normalize_antigravity_model("gemini-3.5-flash-lite") == "gemini-3.6-flash-medium"
+    for raw, normalized in expected_aliases.items():
+        assert aca.normalize_antigravity_model(raw) == normalized
     assert aca.normalize_antigravity_model("  custom-model  ") == "custom-model"
     assert aca.normalize_antigravity_model("") == ""
 
@@ -106,21 +114,21 @@ def test_resolve_agy_binary_priority_and_exec_checks(tmp_path, clean_env):
 
 def test_resolve_antigravity_model_chain_filters_and_deduplicates(clean_env):
     assert aca.resolve_antigravity_model_chain() == [
-        "gemini-4-hydrogen-low", "gemini-3.8-flash-medium", "gemini-3.6-flash-medium",
+        "gemini-4-hydrogen-low", "gemini-4-carbon-low", "gemini-4-neon-low",
     ]
     clean_env.setenv("ANTIGRAVITY_ARBITER_MODEL", "gemini-3.8-flash")
     clean_env.setenv(
         "ANTIGRAVITY_ARBITER_FALLBACK_MODELS",
-        " , gemini-decision-1, gemini-3.8-flash-medium, gemini-3.5-flash-lite, gemini-3.6-flash , ",
+        " , gemini-decision-1, gemini-4-carbon-low, gemini-3.5-flash-lite, gemini-3.6-flash , ",
     )
-    assert aca.resolve_antigravity_model_chain() == ["gemini-3.8-flash-medium", "gemini-3.6-flash-medium"]
+    assert aca.resolve_antigravity_model_chain() == ["gemini-4-carbon-low", "gemini-4-neon-low"]
 
     clean_env.delenv("ANTIGRAVITY_ARBITER_MODEL", raising=False)
     chain = aca.resolve_antigravity_model_chain(
         primary="gemini-decision-1",
         fallback_models=["gemini-4-hydrogen", "gemini-decision-1", "", "gemini-3.8-flash"],
     )
-    assert chain == ["gemini-4-hydrogen-low", "gemini-3.8-flash-medium"]
+    assert chain == ["gemini-4-hydrogen-low", "gemini-4-carbon-low"]
 
     clean_env.setenv("ANTIGRAVITY_ARBITER_FALLBACK_MODELS", "")
     assert aca.resolve_antigravity_model_chain() == ["gemini-4-hydrogen-low"]
@@ -332,12 +340,17 @@ def test_assistant_auth_short_circuit_and_cooldown(tmp_path, clean_env):
 
 
 def test_assistant_timeouts_bool_rejection_forwarding_and_cascade(tmp_path, clean_env):
-    a12 = ca.ChatGPTAssistant(enabled=True, provider="antigravity", timeout=12.0)
-    assert a12._timeout_for_attempt(0, "gemini-4-hydrogen-low") == pytest.approx(12.0)
-    assert a12._timeout_for_attempt(1, "gemini-3.8-flash-medium") == pytest.approx(6.0)
-    assert a12._timeout_for_attempt(2, "gemini-3.6-flash-medium") == pytest.approx(6.0)
-    assert a12._timeout_for_attempt(1, "gemini-4-hydrogen-low") == pytest.approx(6.0)
-    assert ca.ChatGPTAssistant(enabled=True, provider="antigravity", timeout=4.0)._timeout_for_attempt(1, "gemini-3.8-flash-medium") == pytest.approx(4.0)
+    a15 = ca.ChatGPTAssistant(enabled=True, provider="antigravity", timeout=15.0)
+    assert a15._timeout_for_attempt(0, "gemini-4-hydrogen-low") == pytest.approx(15.0)
+    assert a15._timeout_for_attempt(1, "gemini-4-carbon-low") == pytest.approx(14.0)
+    assert a15._timeout_for_attempt(2, "gemini-4-neon-low") == pytest.approx(14.0)
+    assert a15._timeout_for_attempt(1, "gemini-3.8-flash-medium") == pytest.approx(14.0)
+    assert a15._timeout_for_attempt(1, "claude-opus-4") == pytest.approx(15.0)
+    a18 = ca.ChatGPTAssistant(enabled=True, provider="antigravity", timeout=18.0)
+    assert a18._timeout_for_attempt(0, "gemini-4-hydrogen-low") == pytest.approx(18.0)
+    assert a18._timeout_for_attempt(1, "gemini-4-carbon-low") == pytest.approx(14.0)
+    assert a18._timeout_for_attempt(1, "claude-opus-4") == pytest.approx(16.0)
+    assert ca.ChatGPTAssistant(enabled=True, provider="antigravity", timeout=4.0)._timeout_for_attempt(1, "gemini-4-carbon-low") == pytest.approx(4.0)
 
     for b in (True, False):
         with pytest.raises(ValueError):
@@ -356,9 +369,9 @@ def test_assistant_timeouts_bool_rejection_forwarding_and_cascade(tmp_path, clea
         return {"direction": "buy", "confidence": 1.85, "rationale": "clamped"}
 
     clean_env.setattr(ca, "run_agy_arbiter_sync", stage_trace)
-    res = _run(a12.analyze_async("cascade"))
-    assert [t["model"] for t in trace] == ["gemini-4-hydrogen-low", "gemini-3.8-flash-medium", "gemini-3.6-flash-medium"]
-    assert [t["timeout_s"] for t in trace] == [pytest.approx(12.0), pytest.approx(6.0), pytest.approx(6.0)]
+    res = _run(a15.analyze_async("cascade"))
+    assert [t["model"] for t in trace] == ["gemini-4-hydrogen-low", "gemini-4-carbon-low", "gemini-4-neon-low"]
+    assert [t["timeout_s"] for t in trace] == [pytest.approx(15.0), pytest.approx(14.0), pytest.approx(14.0)]
     assert all(t["sys"] == ca.GEMINI_ARBITER_SYSTEM_INSTRUCTION and t["schema"] == ca.ARBITER_RESPONSE_SCHEMA for t in trace)
     assert res["fallback"] is False and res["direction"] == "BUY" and res["confidence"] == pytest.approx(1.0)
 
@@ -373,7 +386,7 @@ def test_assistant_timeouts_bool_rejection_forwarding_and_cascade(tmp_path, clea
         return {"direction": "SELL", "confidence": False}
 
     clean_env.setattr(ca, "run_agy_arbiter_sync", all_bad)
-    res_fail = _run(a12.analyze_async("all bad"))
+    res_fail = _run(a15.analyze_async("all bad"))
     assert len(bad_calls) == 3 and res_fail["fallback"] is True and res_fail["direction"] == "HOLD" and res_fail["confidence"] == pytest.approx(0.50)
 
 
@@ -436,9 +449,13 @@ def _make_daemon(tmp_path, monkeypatch, db_name: str):
 
 def test_daemon_provider_wiring_bogus_ollama_and_gemini(tmp_path, clean_env, caplog):
     d_def = _make_daemon(tmp_path, clean_env, "default.db")
-    assert d_def.engine.core.llm_assistant.provider == "antigravity"
-    assert d_def.engine.core.llm_assistant.enabled is True and d_def.engine.core.llm_assistant.timeout >= 12.0
-    assert d_def.engine.core.consensus_judge.llm_timeout_seconds >= 24.0
+    llm_def = d_def.engine.core.llm_assistant
+    chain_def = llm_def._resolve_antigravity_model_chain()
+    assert llm_def.provider == "antigravity" and llm_def.enabled is True and llm_def.timeout >= 15.0
+    assert chain_def == ["gemini-4-hydrogen-low", "gemini-4-carbon-low", "gemini-4-neon-low"]
+    assert d_def.engine.core.consensus_judge.llm_timeout_seconds > sum(
+        llm_def._timeout_for_attempt(i, m) + 2.0 for i, m in enumerate(chain_def)
+    )
 
     clean_env.setenv("LLM_ARBITER_PROVIDER", "gemini")
     d_gem = _make_daemon(tmp_path, clean_env, "gemini.db")
@@ -462,7 +479,8 @@ def test_daemon_e2e_judge_budget_allows_third_stage_after_two_timeouts(tmp_path,
     assistant = daemon.engine.core.llm_assistant
     judge = daemon.engine.core.consensus_judge
     chain = assistant._resolve_antigravity_model_chain()
-    assert len(chain) == 3
+    assert assistant.timeout >= 15.0
+    assert chain == ["gemini-4-hydrogen-low", "gemini-4-carbon-low", "gemini-4-neon-low"]
     total_budget = sum(assistant._timeout_for_attempt(i, m) + 2.0 for i, m in enumerate(chain))
     assert judge.llm_timeout_seconds > total_budget
 

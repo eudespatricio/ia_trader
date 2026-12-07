@@ -437,7 +437,7 @@ class PaperTradingDaemon:
                         provider="antigravity",
                         model=arbiter_model,
                         fallback_models=arbiter_fallbacks,
-                        timeout=12.0,
+                        timeout=15.0,
                     )
                     self.engine.core.llm_assistant = assistant
                     chain = assistant._resolve_antigravity_model_chain()
@@ -453,11 +453,11 @@ class PaperTradingDaemon:
                     if agy_bin:
                         logger.info(
                             f"🤖 Árbitro LLM configurado via Antigravity CLI ({agy_bin} | {chain_str}, "
-                            "timeout_primario=12.0s; fallback determinístico ativo)."
+                            "timeout_primario=15.0s; fallback determinístico ativo)."
                         )
                     else:
                         logger.info(
-                            f"🤖 Árbitro LLM configurado em modo Antigravity CLI ({chain_str}, timeout_primario=12.0s) — "
+                            f"🤖 Árbitro LLM configurado em modo Antigravity CLI ({chain_str}, timeout_primario=15.0s) — "
                             "aguardando instalação/login 'agy' (fallback determinístico ativo)."
                         )
                 elif judge is not None:

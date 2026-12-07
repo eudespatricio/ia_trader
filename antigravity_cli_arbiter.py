@@ -15,12 +15,16 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 DEFAULT_ANTIGRAVITY_MODEL = "gemini-4-hydrogen-low"
-DEFAULT_ANTIGRAVITY_FALLBACK_MODELS: tuple[str, ...] = ("gemini-3.8-flash-medium", "gemini-3.6-flash-medium")
+DEFAULT_ANTIGRAVITY_FALLBACK_MODELS: tuple[str, ...] = ("gemini-4-carbon-low", "gemini-4-neon-low")
 ANTIGRAVITY_MODEL_ALIASES: Dict[str, str] = {
     "gemini-4-hydrogen": "gemini-4-hydrogen-low",
-    "gemini-3.8-flash": "gemini-3.8-flash-medium",
-    "gemini-3.6-flash": "gemini-3.6-flash-medium",
-    "gemini-3.5-flash-lite": "gemini-3.6-flash-medium",
+    "gemini-4-carbon": "gemini-4-carbon-low",
+    "gemini-4-neon": "gemini-4-neon-low",
+    "gemini-3.8-flash": "gemini-4-carbon-low",
+    "gemini-3.8-flash-medium": "gemini-4-carbon-low",
+    "gemini-3.6-flash": "gemini-4-neon-low",
+    "gemini-3.6-flash-medium": "gemini-4-neon-low",
+    "gemini-3.5-flash-lite": "gemini-4-neon-low",
 }
 SENSITIVE_EXTERNAL_ENV_KEYS: tuple[str, ...] = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "DEEPSEEK_API_KEY")
 ANTIGRAVITY_AUTH_MARKERS: tuple[str, ...] = (

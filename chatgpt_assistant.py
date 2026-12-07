@@ -198,8 +198,8 @@ class ChatGPTAssistant:
         lowered = model_name.lower()
         if self.provider in ANTIGRAVITY_PROVIDERS:
             if "flash" in lowered or lowered.endswith("-low"):
-                return min(base, 6.0)
-            return min(base, 8.0)
+                return min(base, 14.0)
+            return min(base, 16.0)
         if lowered == DECISION_MODEL_NAME:
             return min(base, 2.0)
         if "flash-lite" in lowered:

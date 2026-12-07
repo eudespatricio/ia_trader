@@ -711,11 +711,11 @@ def test_daemon_wires_quality_first_gemini_arbiter_cascade(tmp_path, clean_gemin
 
     assert llm.enabled is True
     assert llm.provider == "antigravity"
-    assert llm.timeout >= 12.0
+    assert llm.timeout >= 15.0
     assert llm._resolve_antigravity_model_chain() == [
         "gemini-4-hydrogen-low",
-        "gemini-3.8-flash-medium",
-        "gemini-3.6-flash-medium",
+        "gemini-4-carbon-low",
+        "gemini-4-neon-low",
     ]
     assert judge.llm_timeout_seconds >= 24.0
 
