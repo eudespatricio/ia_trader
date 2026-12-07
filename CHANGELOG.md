@@ -4,6 +4,12 @@ Todas as alterações notáveis deste projeto são documentadas neste arquivo de
 
 ---
 
+## [1.0.24] - 2026-12-07 - Patch S8 (Pré-Onda): Direcionamento de Árbitro Gemini para Antigravity CLI & Retirada do DeepSeek
+
+### Changed
+- **Árbitro LLM via Antigravity CLI Oficial (`antigravity_cli_arbiter.py`, `chatgpt_assistant.py`, `scripts/run_paper_simulation.py`):** Adicionado adaptador headless oficial (`agy -p --output-format json --json-schema --disable-slash-commands --settings '{"agentMode":""}'`) com sanitização de chaves externas (`GEMINI_API_KEY`, `GOOGLE_API_KEY`, `DEEPSEEK_API_KEY`), diretório sandbox isolado, proteção contra re-tentativas em cadeia em erro de autenticação (`AntigravityAuthError` + cooldown `300s`) e cascata `gemini-4-hydrogen-low -> gemini-3.8-flash-medium -> gemini-3.6-flash-medium` como provedor padrão no daemon (`LLM_ARBITER_PROVIDER=antigravity`, override legado `=gemini` preservado).
+- **Política Global de Provedores:** DeepSeek desativado por padrão nas configurações/ferramentas locais (`LLM_ENABLE_DEEPSEEK=1` apenas para reativação explícita) e todo fluxo Gemini direcionado ao Antigravity.
+
 ## [1.0.23] - 2026-12-06 - Patch S7 (Fechamento Evolutivo): Histerese 15m, Heartbeat BTC, Dedup DIRECTIONAL, Shadow Conservador & Consolidação (`47c1210..896cc06`)
 
 ### Added

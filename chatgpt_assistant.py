@@ -3,7 +3,7 @@ Stub do Assistente LLM (ChatGPT / Claude / Local LLM) para a Fase 4.
 IMPORTANTE:
 - Desativado por padrão (`enabled=False`).
 - NUNCA é invocado ou utilizado em backtest histórico (não-determinístico e sem série histórica).
-- Utilizado estritamente como árbitro opcional em live trading com timeout de 2.5s.
+- Utilizado estritamente como árbitro opcional em live trading com cascata de timeout controlada.
 """
 
 from __future__ import annotations
@@ -18,8 +18,22 @@ import time
 import urllib.request
 from typing import Any, Dict, List, Optional, Sequence
 
+from antigravity_cli_arbiter import (
+    DEFAULT_ANTIGRAVITY_FALLBACK_MODELS,
+    DEFAULT_ANTIGRAVITY_MODEL,
+    AntigravityAuthError,
+    resolve_agy_binary,
+    resolve_antigravity_model_chain,
+    run_agy_arbiter_async,
+    run_agy_arbiter_sync,
+)
+
+_DEFAULT_RUN_AGY_SYNC = run_agy_arbiter_sync
+
 logger = logging.getLogger("ia_trader.chatgpt_assistant")
 
+ANTIGRAVITY_PROVIDERS: tuple[str, ...] = ("antigravity", "agy", "antigravity-cli")
+ANTIGRAVITY_AUTH_COOLDOWN_S = 300.0
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 DEFAULT_GEMINI_FALLBACK_MODELS: tuple[str, ...] = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
 DECISION_MODEL_NAME = "gemini-decision-1"
@@ -73,9 +87,11 @@ def _get_default_ollama_url() -> str:
 
 class ChatGPTAssistant:
     """
-    Interface controlada para chamadas LLM de alto nível (Gemini Interactions API ou Ollama).
+    Interface controlada para chamadas LLM de alto nível (Antigravity CLI, Gemini API ou Ollama).
     """
 
+    DEFAULT_ANTIGRAVITY_MODEL = DEFAULT_ANTIGRAVITY_MODEL
+    DEFAULT_ANTIGRAVITY_FALLBACK_MODELS = DEFAULT_ANTIGRAVITY_FALLBACK_MODELS
     DEFAULT_GEMINI_MODEL = DEFAULT_GEMINI_MODEL
     DEFAULT_GEMINI_FALLBACK_MODELS = DEFAULT_GEMINI_FALLBACK_MODELS
 
@@ -88,11 +104,17 @@ class ChatGPTAssistant:
         enabled: bool = False,
         timeout: float = 5.0,
         fallback_models: Optional[Sequence[str]] = None,
+        cli_path: Optional[str] = None,
+        auth_cooldown_s: float = ANTIGRAVITY_AUTH_COOLDOWN_S,
     ):
         self.api_key = api_key
+        self.cli_path = cli_path
+        self.auth_cooldown_s = max(0.0, float(auth_cooldown_s))
         self.provider = provider.lower()
         if model is None:
-            if self.provider in ("gemini", "google"):
+            if self.provider in ANTIGRAVITY_PROVIDERS:
+                self.model = os.getenv("ANTIGRAVITY_ARBITER_MODEL") or DEFAULT_ANTIGRAVITY_MODEL
+            elif self.provider in ("gemini", "google"):
                 self.model = os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL
             else:
                 self.model = "llama3.1:latest"
@@ -108,6 +130,9 @@ class ChatGPTAssistant:
         self.timeout = timeout
         self._gemini_clients: Dict[str, Any] = {}
         self._last_missing_key_warn_mono: float = 0.0
+        self._last_missing_cli_warn_mono: Optional[float] = None
+        self._last_antigravity_auth_warn_mono: Optional[float] = None
+        self._last_antigravity_auth_error_mono: Optional[float] = None
 
     @staticmethod
     def _upgrade_legacy_gemini_model(raw: str) -> str:
@@ -150,6 +175,10 @@ class ChatGPTAssistant:
                 chain.append(cand)
         return chain
 
+    def _resolve_antigravity_model_chain(self) -> List[str]:
+        """Monta a cascata ordenada do Antigravity CLI sem duplicatas."""
+        return resolve_antigravity_model_chain(self.model, self.fallback_models)
+
     @staticmethod
     def _generation_config_for_model(model_name: str) -> Dict[str, Any]:
         """Seleciona thinking_level compatível com o modelo (qualidade no primário, baixa latência nos fallbacks)."""
@@ -167,6 +196,10 @@ class ChatGPTAssistant:
         if attempt_index == 0:
             return base
         lowered = model_name.lower()
+        if self.provider in ANTIGRAVITY_PROVIDERS:
+            if "flash" in lowered or lowered.endswith("-low"):
+                return min(base, 6.0)
+            return min(base, 8.0)
         if lowered == DECISION_MODEL_NAME:
             return min(base, 2.0)
         if "flash-lite" in lowered:
@@ -192,6 +225,9 @@ class ChatGPTAssistant:
         if not self.enabled:
             logger.debug("Assistente LLM desativado por governança (stub ativo).")
             return None
+
+        if self.provider in ANTIGRAVITY_PROVIDERS:
+            return await self._call_antigravity(prompt)
 
         if self.provider in ("gemini", "google"):
             return await self._call_gemini(prompt)
@@ -262,15 +298,18 @@ class ChatGPTAssistant:
         conf_raw: Any,
         rationale_raw: Any,
         model_name: str,
+        provider_label: str = "Google Gemini",
     ) -> Dict[str, Any]:
         direction = str(direction_raw or "").upper().strip()
         if direction not in ("BUY", "SELL", "HOLD"):
-            raise ValueError(f"Direção inválida retornada pelo Gemini ({model_name}): {direction_raw!r}")
+            raise ValueError(f"Direção inválida retornada pelo {provider_label} ({model_name}): {direction_raw!r}")
+        if isinstance(conf_raw, bool):
+            raise ValueError(f"Confiança booleana inválida retornada pelo {provider_label} ({model_name}): {conf_raw!r}")
         confidence = float(conf_raw)
         if not math.isfinite(confidence):
-            raise ValueError(f"Confiança não finita retornada pelo Gemini ({model_name}): {conf_raw!r}")
+            raise ValueError(f"Confiança não finita retornada pelo {provider_label} ({model_name}): {conf_raw!r}")
         confidence = max(0.0, min(1.0, confidence))
-        rationale = str(rationale_raw or "").strip() or f"Inferência Google Gemini ({model_name})."
+        rationale = str(rationale_raw or "").strip() or f"Inferência {provider_label} ({model_name})."
         return {
             "direction": direction,
             "confidence": confidence,
@@ -362,6 +401,125 @@ class ChatGPTAssistant:
             rationale,
             DECISION_MODEL_NAME,
         )
+
+    async def _call_antigravity(self, prompt: str) -> Dict[str, Any]:
+        """Chama a cascata do Antigravity CLI oficial (`agy -p`) com JSON schema e fallback seguro."""
+        binary = resolve_agy_binary(self.cli_path)
+        if not binary:
+            now_mono = time.monotonic()
+            if self._last_missing_cli_warn_mono is None or (now_mono - self._last_missing_cli_warn_mono) >= MISSING_KEY_WARN_INTERVAL_S:
+                self._last_missing_cli_warn_mono = now_mono
+                logger.warning("Antigravity CLI ('agy') não encontrado no ambiente. Fallback determinístico ativo.")
+            return {
+                "direction": "HOLD",
+                "confidence": 0.50,
+                "rationale": "Antigravity CLI ('agy') não encontrado.",
+                "fallback": True,
+            }
+
+        now_mono = time.monotonic()
+        if (
+            self.auth_cooldown_s > 0.0
+            and self._last_antigravity_auth_error_mono is not None
+            and (now_mono - self._last_antigravity_auth_error_mono) < self.auth_cooldown_s
+        ):
+            return {
+                "direction": "HOLD",
+                "confidence": 0.50,
+                "rationale": "Antigravity CLI aguardando login interativo ('agy'); fallback determinístico ativo.",
+                "fallback": True,
+            }
+
+        chain = self._resolve_antigravity_model_chain()
+        errors: List[str] = []
+
+        for idx, model_name in enumerate(chain):
+            attempt_timeout = self._timeout_for_attempt(idx, model_name)
+            is_last = idx == len(chain) - 1
+            try:
+                if run_agy_arbiter_sync is not _DEFAULT_RUN_AGY_SYNC:
+                    raw_payload = await asyncio.wait_for(
+                        asyncio.to_thread(
+                            run_agy_arbiter_sync,
+                            binary,
+                            model_name,
+                            GEMINI_ARBITER_SYSTEM_INSTRUCTION,
+                            prompt,
+                            ARBITER_RESPONSE_SCHEMA,
+                            attempt_timeout,
+                        ),
+                        timeout=attempt_timeout + 2.0,
+                    )
+                else:
+                    raw_payload = await run_agy_arbiter_async(
+                        binary,
+                        model_name,
+                        GEMINI_ARBITER_SYSTEM_INSTRUCTION,
+                        prompt,
+                        ARBITER_RESPONSE_SCHEMA,
+                        attempt_timeout,
+                    )
+                res = self._validate_arbiter_payload(
+                    raw_payload.get("direction"),
+                    raw_payload.get("confidence", 0.50),
+                    raw_payload.get("rationale"),
+                    model_name,
+                    provider_label="Antigravity CLI",
+                )
+                self._last_antigravity_auth_error_mono = None
+                if idx > 0:
+                    logger.info(
+                        "Árbitro Antigravity CLI resolvido via fallback '%s' (tentativa %d/%d).",
+                        model_name,
+                        idx + 1,
+                        len(chain),
+                    )
+                return res
+            except AntigravityAuthError as e:
+                errors.append(f"{model_name}: {e}")
+                err_mono = time.monotonic()
+                self._last_antigravity_auth_error_mono = err_mono
+                if self._last_antigravity_auth_warn_mono is None or (err_mono - self._last_antigravity_auth_warn_mono) >= MISSING_KEY_WARN_INTERVAL_S:
+                    self._last_antigravity_auth_warn_mono = err_mono
+                    logger.warning("Antigravity CLI requer login único ('agy' no terminal): %s. Fallback determinístico ativo.", e)
+                break
+            except (asyncio.TimeoutError, TimeoutError):
+                errors.append(f"{model_name}: timeout {attempt_timeout:.1f}s")
+                if not is_last:
+                    logger.warning(
+                        "Timeout no Antigravity CLI '%s' (%.1fs). Tentando fallback '%s'.",
+                        model_name,
+                        attempt_timeout,
+                        chain[idx + 1],
+                    )
+                else:
+                    logger.warning(
+                        "Timeout na chamada ao Antigravity CLI '%s' (%.1fs). Ativando fallback determinístico.",
+                        model_name,
+                        attempt_timeout,
+                    )
+            except Exception as e:
+                errors.append(f"{model_name}: {e}")
+                if not is_last:
+                    logger.warning(
+                        "Falha no Antigravity CLI '%s' (%s). Tentando fallback '%s'.",
+                        model_name,
+                        e,
+                        chain[idx + 1],
+                    )
+                else:
+                    logger.warning(
+                        "Falha na chamada ao Antigravity CLI '%s': %s. Ativando fallback determinístico.",
+                        model_name,
+                        e,
+                    )
+
+        return {
+            "direction": "HOLD",
+            "confidence": 0.50,
+            "rationale": f"Falha/Timeout na cascata Antigravity CLI ({'; '.join(errors)})",
+            "fallback": True,
+        }
 
     async def _call_gemini(self, prompt: str) -> Dict[str, Any]:
         """Chama a cascata Google Gemini (primário qualidade-primeiro + fallbacks rápidos) com store=False."""

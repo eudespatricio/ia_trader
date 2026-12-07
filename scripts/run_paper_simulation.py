@@ -80,6 +80,11 @@ from agents.tape_reading_agent import MICROSTRUCTURE_DB, TapeReadingAgent
 from agents.technical_agent import TechnicalAgent, _DefaultMLEnsemble, _disable_estimator_parallelism
 from signal_generator import TradeSignal
 from chatgpt_assistant import ChatGPTAssistant, DEFAULT_GEMINI_MODEL
+from antigravity_cli_arbiter import (
+    DEFAULT_ANTIGRAVITY_FALLBACK_MODELS,
+    DEFAULT_ANTIGRAVITY_MODEL,
+    resolve_agy_binary,
+)
 from smart_trade import (PaperTradingEngine, NON_CLOSING_TRADE_ACTIONS, STRATEGY_PROFILES,
                          FUNDING_INTERVAL_MS, DIRECTIONAL_BAR_MS, INTRADAY_BAR_MS,
                          SCALP_BAR_MS, GOLDEN_POT_BAR_MS)
@@ -369,35 +374,94 @@ class PaperTradingDaemon:
         if risk_per_trade_pct is not None:
             self.engine.risk_per_trade_pct = risk_per_trade_pct
         if hasattr(self.engine, "core") and self.engine.core:
-            # Árbitro semântico exclusivamente via Gemini API (qualidade primeiro + cascata de fallback rápida)
+            arbiter_provider = (os.getenv("LLM_ARBITER_PROVIDER") or "antigravity").strip().lower()
             judge = getattr(self.engine.core, "consensus_judge", None)
-            if judge is not None:
-                judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 16.5) or 16.5), 16.5)
-            if hasattr(self.engine.core, "llm_assistant") and not getattr(self.engine.core.llm_assistant, "enabled", False):
-                gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
-                arbiter_model = (os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-                env_fallbacks = os.getenv("GEMINI_ARBITER_FALLBACK_MODELS")
-                arbiter_fallbacks = (
-                    tuple(m.strip() for m in env_fallbacks.split(",") if m.strip())
-                    if env_fallbacks is not None
-                    else ("gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-decision-1")
-                )
-                self.engine.core.llm_assistant = ChatGPTAssistant(
-                    enabled=True,
-                    provider="gemini",
-                    model=arbiter_model,
-                    fallback_models=arbiter_fallbacks,
-                    api_key=gemini_key,
-                    timeout=8.0,
-                )
-                chain_str = " -> ".join(self.engine.core.llm_assistant._resolve_gemini_model_chain())
-                if gemini_key:
-                    logger.info(f"🤖 Árbitro LLM configurado via Gemini API ({chain_str}, timeout_primario=8.0s).")
-                else:
-                    logger.info(
-                        f"🤖 Árbitro LLM configurado em modo Gemini ({chain_str}, timeout_primario=8.0s) — "
-                        "aguardando GEMINI_API_KEY no .env (fallback determinístico ativo)."
+            if arbiter_provider in ("gemini", "google"):
+                # Modo legado opcional via Google AI Studio (requer LLM_ARBITER_PROVIDER=gemini)
+                if judge is not None:
+                    judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 16.5) or 16.5), 16.5)
+                if hasattr(self.engine.core, "llm_assistant") and not getattr(self.engine.core.llm_assistant, "enabled", False):
+                    gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
+                    arbiter_model = (os.getenv("GEMINI_ARBITER_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+                    env_fallbacks = os.getenv("GEMINI_ARBITER_FALLBACK_MODELS")
+                    arbiter_fallbacks = (
+                        tuple(m.strip() for m in env_fallbacks.split(",") if m.strip())
+                        if env_fallbacks is not None
+                        else ("gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-decision-1")
                     )
+                    self.engine.core.llm_assistant = ChatGPTAssistant(
+                        enabled=True,
+                        provider="gemini",
+                        model=arbiter_model,
+                        fallback_models=arbiter_fallbacks,
+                        api_key=gemini_key,
+                        timeout=8.0,
+                    )
+                    chain_str = " -> ".join(self.engine.core.llm_assistant._resolve_gemini_model_chain())
+                    if gemini_key:
+                        logger.info(f"🤖 Árbitro LLM configurado via Gemini API ({chain_str}, timeout_primario=8.0s).")
+                    else:
+                        logger.info(
+                            f"🤖 Árbitro LLM configurado em modo Gemini ({chain_str}, timeout_primario=8.0s) — "
+                            "aguardando GEMINI_API_KEY no .env (fallback determinístico ativo)."
+                        )
+            elif arbiter_provider == "ollama":
+                if judge is not None:
+                    judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 8.0) or 8.0), 8.0)
+                if hasattr(self.engine.core, "llm_assistant") and not getattr(self.engine.core.llm_assistant, "enabled", False):
+                    ollama_model = (os.getenv("OLLAMA_ARBITER_MODEL") or "llama3.1:latest").strip() or "llama3.1:latest"
+                    self.engine.core.llm_assistant = ChatGPTAssistant(
+                        enabled=True,
+                        provider="ollama",
+                        model=ollama_model,
+                        timeout=5.0,
+                    )
+                    logger.info(f"🤖 Árbitro LLM configurado via Ollama local ({ollama_model}, timeout=5.0s).")
+            else:
+                if arbiter_provider not in ("antigravity", "agy", "antigravity-cli"):
+                    logger.warning(
+                        "LLM_ARBITER_PROVIDER=%r desconhecido; usando padrão 'antigravity'.",
+                        arbiter_provider,
+                    )
+                # Padrão oficial: Antigravity CLI (`agy`) usando sessão autenticada do usuário
+                if hasattr(self.engine.core, "llm_assistant") and not getattr(self.engine.core.llm_assistant, "enabled", False):
+                    arbiter_model = (os.getenv("ANTIGRAVITY_ARBITER_MODEL") or DEFAULT_ANTIGRAVITY_MODEL).strip() or DEFAULT_ANTIGRAVITY_MODEL
+                    env_fallbacks = os.getenv("ANTIGRAVITY_ARBITER_FALLBACK_MODELS")
+                    arbiter_fallbacks = (
+                        tuple(m.strip() for m in env_fallbacks.split(",") if m.strip())
+                        if env_fallbacks is not None
+                        else DEFAULT_ANTIGRAVITY_FALLBACK_MODELS
+                    )
+                    assistant = ChatGPTAssistant(
+                        enabled=True,
+                        provider="antigravity",
+                        model=arbiter_model,
+                        fallback_models=arbiter_fallbacks,
+                        timeout=12.0,
+                    )
+                    self.engine.core.llm_assistant = assistant
+                    chain = assistant._resolve_antigravity_model_chain()
+                    cascade_budget = sum(assistant._timeout_for_attempt(i, m) + 2.0 for i, m in enumerate(chain)) + 2.0
+                    if judge is not None:
+                        judge.llm_timeout_seconds = max(
+                            float(getattr(judge, "llm_timeout_seconds", 0.0) or 0.0),
+                            cascade_budget,
+                            24.0,
+                        )
+                    chain_str = " -> ".join(chain)
+                    agy_bin = resolve_agy_binary()
+                    if agy_bin:
+                        logger.info(
+                            f"🤖 Árbitro LLM configurado via Antigravity CLI ({agy_bin} | {chain_str}, "
+                            "timeout_primario=12.0s; fallback determinístico ativo)."
+                        )
+                    else:
+                        logger.info(
+                            f"🤖 Árbitro LLM configurado em modo Antigravity CLI ({chain_str}, timeout_primario=12.0s) — "
+                            "aguardando instalação/login 'agy' (fallback determinístico ativo)."
+                        )
+                elif judge is not None:
+                    judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 24.0) or 24.0), 24.0)
         self.loader = loader or DataLoader()
         self.fe = fe or FeatureEngineer()
         self.scanner = golden_pot_agent or GoldenPotAgent(min_volume_usd=20_000_000.0, cache_ttl_seconds=300)

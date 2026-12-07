@@ -552,14 +552,26 @@ def test_judge_llm_cannot_upgrade_to_buy_against_base(base_dir):
 
 
 def test_daemon_configures_gemini_arbiter_even_without_keys(tmp_path, monkeypatch):
+    monkeypatch.delenv("LLM_ARBITER_PROVIDER", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_ARBITER_MODEL", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_ARBITER_FALLBACK_MODELS", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("GOOGLE_API_KEY", "")
     d = _daemon(_eng(tmp_path), tmp_path)
     llm = d.engine.core.llm_assistant
-    assert llm.provider == "gemini" and llm.provider != "ollama"
+    assert llm.provider == "antigravity" and llm.provider != "ollama"
     assert llm.enabled is True
-    assert llm.timeout >= 4.0
-    assert d.engine.core.consensus_judge.llm_timeout_seconds >= 4.5
+    assert llm.timeout >= 12.0
+    assert d.engine.core.consensus_judge.llm_timeout_seconds >= 24.0
+
+    # Modo legado opcional via LLM_ARBITER_PROVIDER=gemini segue funcional mesmo sem chave
+    monkeypatch.setenv("LLM_ARBITER_PROVIDER", "gemini")
+    d_gem = _daemon(_eng(tmp_path), tmp_path)
+    llm_gem = d_gem.engine.core.llm_assistant
+    assert llm_gem.provider == "gemini"
+    assert llm_gem.enabled is True
+    assert llm_gem.timeout >= 4.0
+    assert d_gem.engine.core.consensus_judge.llm_timeout_seconds >= 4.5
 
 
 # ===========================================================================

@@ -84,6 +84,9 @@ def _run(coro):
 @pytest.fixture
 def clean_gemini_env(monkeypatch):
     for key in (
+        "LLM_ARBITER_PROVIDER",
+        "ANTIGRAVITY_ARBITER_MODEL",
+        "ANTIGRAVITY_ARBITER_FALLBACK_MODELS",
         "GEMINI_ARBITER_MODEL",
         "GEMINI_ARBITER_FALLBACK_MODELS",
         "GEMINI_API_KEY",
@@ -701,21 +704,38 @@ def _dummy_committee_signal(symbol: str, direction: str, price: float, atr: floa
 # ---------------------------------------------------------------------------
 
 def test_daemon_wires_quality_first_gemini_arbiter_cascade(tmp_path, clean_gemini_env):
-    daemon = _make_daemon(tmp_path, "daemon_cfg.db", monkeypatch=clean_gemini_env)
-    core = daemon.engine.core
-    llm = core.llm_assistant
-    judge = core.consensus_judge
+    # Padrão atual: árbitro direcionado ao Antigravity CLI oficial (`agy`)
+    daemon = _make_daemon(tmp_path, "daemon_cfg_agy.db", monkeypatch=clean_gemini_env)
+    llm = daemon.engine.core.llm_assistant
+    judge = daemon.engine.core.consensus_judge
 
     assert llm.enabled is True
-    assert llm.provider == "gemini"
-    assert llm.timeout >= 8.0
-    assert llm._resolve_gemini_model_chain() == [
+    assert llm.provider == "antigravity"
+    assert llm.timeout >= 12.0
+    assert llm._resolve_antigravity_model_chain() == [
+        "gemini-4-hydrogen-low",
+        "gemini-3.8-flash-medium",
+        "gemini-3.6-flash-medium",
+    ]
+    assert judge.llm_timeout_seconds >= 24.0
+
+    # Override explícito LLM_ARBITER_PROVIDER=gemini preserva cascata legada da API Gemini
+    clean_gemini_env.setenv("LLM_ARBITER_PROVIDER", "gemini")
+    daemon_gem = _make_daemon(tmp_path, "daemon_cfg.db", monkeypatch=clean_gemini_env)
+    core_gem = daemon_gem.engine.core
+    llm_gem = core_gem.llm_assistant
+    judge_gem = core_gem.consensus_judge
+
+    assert llm_gem.enabled is True
+    assert llm_gem.provider == "gemini"
+    assert llm_gem.timeout >= 8.0
+    assert llm_gem._resolve_gemini_model_chain() == [
         "gemini-4-hydrogen",
         "gemini-3.6-flash",
         "gemini-3.5-flash-lite",
         "gemini-decision-1",
     ]
-    assert judge.llm_timeout_seconds >= 16.0
+    assert judge_gem.llm_timeout_seconds >= 16.0
 
 
 def test_scalp_per_bar_ml15_rejection_dedup_next_bar_and_pruning(tmp_path, monkeypatch, caplog):
