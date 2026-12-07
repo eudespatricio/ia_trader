@@ -1,0 +1,491 @@
+{
+  "audit_meta": {
+    "auditor": "strategy-sync-auditor",
+    "generated_utc": "2026-12-06T15:15:00Z",
+    "git_head": "896cc06",
+    "strict_readonly_verified": true,
+    "windows": {
+      "s7_start_utc": "2026-11-30T00:00:00Z",
+      "rolling_7d_start_utc": "2026-11-29T14:58:51Z",
+      "today_utc": "2026-12-06T00:00:00Z",
+      "post_v1_0_22_commits": {
+        "6518de8_v1_0_22": "2026-12-01T20:20:38Z",
+        "47c1210": "2026-12-02T01:54:24Z",
+        "03e1f46": "2026-12-02T19:06:28Z",
+        "3163d48": "2026-12-03T02:51:36Z",
+        "927835f": "2026-12-04T01:49:11Z",
+        "896cc06": "2026-12-04T14:01:39Z"
+      }
+    }
+  },
+  "ranked_findings": [
+    {
+      "id": "S7-AUD-01",
+      "severity": "P1",
+      "component": "agents/regime_classifier.py",
+      "title": "Unbuffered rolling 60m BTC CVD threshold causes 1-minute BULL_TREND <-> SIDEWAYS_RANGE flip-flops",
+      "evidence": {
+        "fast_15m_rows_7d": 46,
+        "today_examples_utc": [
+          "13:30:08 SIDEWAYS (cvd60m=+$8.21M) -> 13:32:11 BULL (cvd60m=+$16.57M) -> 13:36:03 SIDEWAYS (cvd60m=-$11.04M) at identical btc_price=$46,464.8",
+          "14:45:03 BULL (cvd60m=+$22.84M) -> 14:46:05 SIDEWAYS (cvd60m=+$8.42M) -> 14:51:14 BULL (cvd60m=+$17.03M) -> 14:52:00 SIDEWAYS (cvd60m=+$6.22M) at identical btc_price=$46,037.1"
+        ],
+        "root_cause": "detect_fast_regime_transition() evaluates rolling 60m tick_agg CVD against a single hard $15.0M boundary without hysteresis, and _save_regime() bypasses min_persist_interval_s=300s whenever reg.regime != _last_persisted_regime.",
+        "oos_hysteresis_test_7d": {
+          "steps_5m": 1910,
+          "baseline_transitions": 61,
+          "baseline_whipsaws_le15m": 11,
+          "hysteresis_transitions": 57,
+          "hysteresis_whipsaws_le15m": 4,
+          "whipsaw_reduction_pct": -63.6
+        }
+      },
+      "recommendation": "Add asymmetric exit hysteresis / min-hold >= 15m in detect_fast_regime_transition() / _update_btc_regime() so fast-transition BULL/BEAR only reverts to SIDEWAYS when CVD turns neutral/opposing or 1h momentum fades."
+    },
+    {
+      "id": "S7-AUD-02",
+      "severity": "P1",
+      "component": "agents/orderflow_agent.py & agents/technical_agent.py",
+      "title": "OrderFlowAgent VWAP overextension fallback overrides positive 60m taker flow & muted poi_confluence still drives SELL entries",
+      "evidence": {
+        "affected_live_trades": [
+          {
+            "position_id": "006e01ca",
+            "symbol": "SOLUSDT",
+            "entry_utc": "2026-12-06 12:00:00",
+            "pnl_usd": -115.72,
+            "technical_sub_rule": "poi_confluence",
+            "sub_rule_multiplier": 0.0,
+            "technical_vote": "SELL (0.651, rsi_14=60.06)",
+            "orderflow_vote": "SELL (0.80, flow_source='vwap', dist_vwap=+5.65%, micro_taker_imb_60m=+0.0112)"
+          },
+          {
+            "position_id": "0c17552e",
+            "symbol": "ETHUSDT",
+            "entry_utc": "2026-12-06 15:00:00",
+            "status": "OPEN",
+            "technical_vote": "SELL (0.638, open_air, rsi_14=58.84)",
+            "orderflow_vote": "SELL (0.80, flow_source='vwap', dist_vwap=+4.20%, micro_taker_imb_60m=+0.0667)"
+          },
+          {
+            "position_id": "cf2b0544",
+            "symbol": "BTCUSDT",
+            "entry_utc": "2026-12-06 15:00:00",
+            "status": "OPEN",
+            "orderflow_vote": "SELL (0.782, flow_source='vwap', dist_vwap=+3.64%, micro_taker_imb_60m=-0.0156)"
+          }
+        ],
+        "root_cause": "When micro_has_both=True evaluates to HOLD (|m_taker|<0.10 or |micro_score|<0.18), OrderFlowAgent falls through to Prioridade 2 (dist_vwap >= 2.5% -> SELL 0.80) even when real 60m taker flow is positive. Simultaneously, TechnicalAgent only zeroes the +0.08 POI bonus when structural_sub_rule_calibration.is_muted=1 (sub_rule_multiplier=0.0), still passing base SELL votes to ConsensusJudge."
+      },
+      "recommendation": "Pre-register full 2022-2026 + 52d micro OOS test before modifying production rules: evaluate suppressing OrderFlowAgent flow_source='vwap' when micro_taker_imb contradicts direction AND requiring OrderFlow confirmation when poi_confluence is muted (C3 showed OOS PF 1.841 -> 2.511, IS PF 1.561 -> 1.582)."
+    },
+    {
+      "id": "S7-AUD-03",
+      "severity": "P1",
+      "component": "scripts/run_paper_simulation.py & agents/active_position_manager.py",
+      "title": "FlowThesisInversionManager shadow telemetry is completely inactive in production & misconfigured to default() instead of conservative()",
+      "evidence": {
+        "daemon_line_466": "FlowThesisInversionManager instantiated with default FlowEarlyCutConfig() (2 ticks, -0.25R) rather than FlowEarlyCutConfig.conservative() (3 ticks, -0.50R) documented in docs/gaps.md:179",
+        "daemon_lines_987_1173": "check_flow_early_cuts() is skipped completely when enable_flow_early_cut=False; 0 shadow log lines or DB rows recorded in 7d",
+        "eval_t6_part_b1_n140": {
+          "static_sl": {"cuts": 0, "wr_pct": 49.3, "total_r": 13.907, "pf": 1.18},
+          "early_cut_default_2t_m025r": {"cuts": 14, "wr_pct": 45.0, "total_r": 4.434, "net_saved_r": -9.473, "pf": 1.06},
+          "early_cut_conservative_3t_m050r": {"cuts": 3, "wr_pct": 49.3, "total_r": 14.900, "net_saved_r": 0.993, "pf": 1.19}
+        },
+        "eval_t6_part_b2_frontier_n8": {
+          "static_sl": {"total_r": -1.471, "pf": 0.66},
+          "early_cut_default": {"cuts": 2, "total_r": -1.810, "net_saved_r": -0.340, "pf": 0.56},
+          "early_cut_conservative": {"cuts": 0, "total_r": -1.471, "net_saved_r": 0.0, "pf": 0.66}
+        },
+        "s7_14_trade_replay_including_3_losses": {"default_cuts": 0, "conservative_cuts": 0}
+      },
+      "recommendation": "NO-GO for enabling enable_flow_early_cut=True. Keep enable_flow_early_cut=False; switch FlowThesisInversionManager default preset in daemon to conservative() and emit non-blocking shadow telemetry if shadow validation is still desired."
+    },
+    {
+      "id": "S7-AUD-04",
+      "severity": "P2",
+      "component": "scripts/run_paper_simulation.py (evaluate_swing_opportunities)",
+      "title": "DIRECTIONAL 1h lacks per-bar evaluation/rejection cache and S/R counterfactual sub_rule tagging",
+      "evidence": {
+        "sr_log_lines_7d": 1047,
+        "distinct_sr_blocked_hour_bars": 10,
+        "avg_redundant_evals_per_blocked_bar": 104.7,
+        "cf_dir_gate_blocked_empty_micro_sr_rows": 3,
+        "cf_dir_gate_blocked_flow_gate_rows": 35,
+        "description": "Unlike GOLDEN_POT (_gp_terminal_bars), SCALP (_scalp_rejected_bars), and SWING_4H (_swing_4h_evaluated_bars), DIRECTIONAL re-evaluates all 6 agents + Gemini arbiter (~105x/hour) on S/R-blocked bars and mixes S/R rejections with _flow_gate rejections under reject_stage='gate_blocked' without sub_rule='directional_near_sr'."
+      },
+      "recommendation": "Add per-bar rejection dedup for deterministic DIRECTIONAL rejects (respecting live S/R breakout release) and tag S/R blocks with explicit sub_rule='directional_near_sr'."
+    },
+    {
+      "id": "S7-AUD-05",
+      "severity": "P2",
+      "component": "scripts/run_paper_simulation.py (_update_btc_regime)",
+      "title": "BTCUSDT regime heartbeat skipped when a BTCUSDT DIRECTIONAL position is open (unclosed S6.4 P2)",
+      "evidence": {
+        "location": "scripts/run_paper_simulation.py:2559-2583",
+        "live_exposure": "cf2b0544 (BTCUSDT SHORT DIRECTIONAL) opened at 2026-12-06 15:00 UTC; while OPEN, evaluate_swing_opportunities() hits continue before _update_btc_regime(df_1h=...)"
+      },
+      "recommendation": "Compute/pass df_1h BTC regime update before the open-position skip guard in evaluate_swing_opportunities()."
+    },
+    {
+      "id": "S7-AUD-06",
+      "severity": "P2",
+      "component": "CHANGELOG.md, EVOLUTION_LOG.md, docs/gaps.md, docs/HIPOTESES_PRE_REGISTRADAS.md, performance_tracker.py, scripts/fetch_phase4_aux_history.py",
+      "title": "Documentation & milestone drift across the 5 post-v1.0.22 commits plus missing Mar/Q2 2027 macro calendar",
+      "evidence": {
+        "changelog_latest": "v1.0.22 (2026-12-01)",
+        "evolution_log_latest": "v1.0.22 (2026-12-01)",
+        "performance_tracker_s7": "v1.0.19-v1.0.22 (line 633)",
+        "undocumented_commits": ["47c1210", "03e1f46", "3163d48", "927835f", "896cc06"],
+        "gaps_md_stale_items": [
+          "docs/gaps.md:178 still marks collector HTTP 400 neg-cache as [P3 Open] despite being fixed by 3163d48 (19,545 pre -> 0 post)",
+          "docs/gaps.md:179 references conservative() shadow in daemon, but code uses default() without shadow execution"
+        ],
+        "hipoteses_md_coverage": "Covers 927835f (E_SWING_4H_CH1), missing 47c1210/03e1f46/3163d48/896cc06 summaries",
+        "macro_calendar_max_date": "2027-02-11 (missing Mar 2027 FOMC/CPI and Q2 2027)"
+      },
+      "recommendation": "Update CHANGELOG.md, EVOLUTION_LOG.md, performance_tracker.py, docs/gaps.md, and docs/HIPOTESES_PRE_REGISTRADAS.md for v1.0.23/S8 parity and populate Mar/Q2 2027 FOMC/CPI dates."
+    },
+    {
+      "id": "S7-AUD-07",
+      "severity": "P2",
+      "component": "market_cache.db (funding_rates / candles 15m,4h for non-BASE_3)",
+      "title": "Non-active training majors (XRPUSDT, AAVEUSDT) stale >82h in funding_rates & 15m/4h candles; SCALP majors rescued via derivs fallback",
+      "evidence": {
+        "funding_rates_lag_hours": {
+          "BTCUSDT": 6.98,
+          "SOLUSDT": 6.98,
+          "ETHUSDT": 14.98,
+          "LINKUSDT": 86.98,
+          "NEARUSDT": 86.98,
+          "DOGEUSDT": 86.98,
+          "XRPUSDT": 86.98,
+          "AAVEUSDT": 86.98
+        },
+        "derivs_fallback_lag_min": {
+          "LINKUSDT": 0.03,
+          "NEARUSDT": 0.02,
+          "DOGEUSDT": 0.01,
+          "XRPUSDT": 82.01,
+          "AAVEUSDT": 111.76
+        }
+      },
+      "recommendation": "Include SCALP_SYMBOLS in periodic funding_rates refresh (or keep relying on live microstructure.db.derivs fallback for active symbols) and refresh XRP/AAVE during daily ML retrain."
+    },
+    {
+      "id": "S7-AUD-08",
+      "severity": "P3",
+      "component": "scripts/run_paper_simulation.py, scripts/eval_t6_micro_active_mgmt.py, counterfactual_ledger",
+      "title": "Minor P3 hygiene items (CHANNEL_EXIT_10 cursor, SCALP empty sub_rule on ML15 rejects, eval_t6 MAX(ts_ms) guard)",
+      "evidence": {
+        "channel_exit_10_cursor": "scripts/run_paper_simulation.py:2780 updates _last_tick_bar_ts[sym] directly",
+        "scalp_cf_sub_rule": "5 SCALP low_confidence counterfactual rows have sub_rule='' (ML15 reject passes no sub_rule)",
+        "eval_t6_null_guard": "scripts/eval_t6_micro_active_mgmt.py:287 lacks None guard if book_features is empty"
+      },
+      "recommendation": "Address opportunistically in next cleanup patch; non-blocking."
+    }
+  ],
+  "timing_and_clock_sync": {
+    "golden_pot_5m": {
+      "scan_clock_sync_927835f": {
+        "stale_candle_pre_927835f": {"rejected": 5629, "evaluated": 8434, "rate_pct": 66.74},
+        "stale_candle_post_927835f_to_896cc06": {"rejected": 0, "evaluated": 1039, "rate_pct": 0.0},
+        "stale_candle_post_896cc06": {"rejected": 0, "evaluated": 3902, "rate_pct": 0.0},
+        "stale_candle_today": {"rejected": 0, "evaluated": 1208, "rate_pct": 0.0}
+      },
+      "cvd_klines_fallback_896cc06": {
+        "sym_5m_flow_unavailable_pre_896cc06": 20,
+        "sym_5m_flow_unavailable_post_896cc06": 0,
+        "vwap_reversion_incoherent_pre_896cc06": 6,
+        "vwap_reversion_incoherent_post_896cc06": 0,
+        "verified_rest_fallback_examples": ["ACTUSDT (2026-12-04)", "SUIUSDT (2026-12-06 12:40 UTC)"]
+      },
+      "terminal_bars_dedup_6518de8": {
+        "status": "VERIFIED_ACTIVE",
+        "details": "Skips repeated 5m fetches within 120s for deterministic rejects while preserving _flow_gate retries and capping stale_candle logs to 1/bar on bar_id >= expected_closed_bar_id."
+      },
+      "gp_timing_guard_7d": {
+        "funnel_rejects": 50,
+        "funnel_evaluated": 13445,
+        "funnel_candidates": 18,
+        "funnel_executed": 2,
+        "cf_breakdown_n50": {
+          "sym_5m_flow_unavailable": {"n": 20, "mean_r1h": -0.256, "sum_r1h": -1.02, "sum_r4h": -1.25},
+          "vwap_breakout_incoherent": {"n": 14, "mean_r1h": -0.341, "sum_r1h": -3.07, "sum_r4h": -10.35},
+          "vwap_reversion_incoherent": {"n": 6, "mean_r1h": -0.107, "sum_r1h": -0.64, "sum_r4h": -16.58},
+          "buy_flow_unconfirmed": {"n": 5, "mean_r1h": -0.241, "sum_r1h": -1.21, "sum_r4h": -3.64},
+          "btc_cvd_15m_bullish": {"n": 3, "mean_r1h": null, "sum_r1h": null, "sum_r4h": null},
+          "sell_flow_unconfirmed": {"n": 1, "mean_r1h": 2.817, "sum_r1h": 2.82, "sum_r4h": 2.86},
+          "untagged_sub_rule": {"n": 1}
+        }
+      },
+      "non_crypto_exclusions": {
+        "static_base_count": 85,
+        "dynamic_exchange_info_ttl_h": 6,
+        "golden_pots_7d_rows": 2880,
+        "unique_symbols_7d": 69,
+        "tradfi_leaks_detected": 0
+      },
+      "tape_reading_live_fallback": {
+        "flow_gate_7d_total_all_strats": 73,
+        "unavailable_count_7d": 0,
+        "unavailable_rate_pct": 0.0,
+        "gp_flow_gate_7d": {"total": 9, "passed": 2, "blocked_no_flow": 6, "blocked_spread_wide": 1}
+      }
+    },
+    "scalp_15m": {
+      "scalp_symbols": ["ETHUSDT", "SOLUSDT", "BTCUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT"],
+      "stale_bar_rate": {
+        "7d_total": {"rejected": 1193, "evaluated": 4010, "rate_pct": 29.75},
+        "post_03e1f46": {"rejected": 11, "evaluated": 2192, "rate_pct": 0.50},
+        "post_896cc06": {"rejected": 2, "evaluated": 1162, "rate_pct": 0.17},
+        "today_2026_12_06": {"rejected": 0, "evaluated": 360, "rate_pct": 0.0}
+      },
+      "ml15_prob_distribution_7d": {
+        "all_closed_15m_bars": {
+          "n": 4026,
+          "pct_ge_045": 9.19,
+          "pct_ge_040": 38.55,
+          "q50": 0.3885,
+          "q75": 0.4189,
+          "q90": 0.4483,
+          "q95": 0.4620,
+          "max": 0.5458
+        },
+        "squeeze_triggers_pre_ml": {
+          "n": 16,
+          "passed_ge_045": 7,
+          "blocked_lt_045": 9,
+          "pass_rate_pct": 43.75,
+          "q50": 0.4357,
+          "max": 0.5063,
+          "logged_ml15_blocks_in_pd_log": {"count": 16, "min_pct": 32.9, "median_pct": 41.6, "max_pct": 43.1}
+        }
+      },
+      "funnel_bottlenecks_7d_and_today": {
+        "7d_replay_attrition": {
+          "total_bars": 4026,
+          "had_squeeze_2bars": 597,
+          "broke_keltner": 41,
+          "fail_volz_lt_1": 11,
+          "pass_volz_and_natr": 30,
+          "fail_h1_sma200_counter": 14,
+          "trigger_fired": 16,
+          "ml15_blocked": 9,
+          "ml15_passed": 7,
+          "live_funnel_candidates": 7,
+          "live_funnel_bar_limit_collisions": 3,
+          "live_funnel_gate_blocked": 2,
+          "live_funnel_executed": 2
+        },
+        "why_only_2_in_7d_and_0_today": "Multi-stage conjunction: 2-bar BB-in-KC squeeze + KC breakout leaves 41/4026 bars (1.02%); VolZ>=1.0 drops 11; H1_SMA200 alignment drops 14; ML15>=0.45 blocks 9/16 (56.25%); 2 simultaneous multi-symbol bursts (Dec 4 20:15 & Dec 5 10:15) hit 1-per-bar/gate limits. Today (Dec 6): 8 upside KC breakouts occurred across all 6 symbols (7 with VolZ>=1.0), all BUY, and 100% were blocked by H1_SMA200 (-4.14% to -19.35% post-selloff)."
+      }
+    },
+    "directional_1h": {
+      "orderflow_clock_47c1210": {
+        "status": "VERIFIED_ACTIVE",
+        "post_47c1210_cf_records_checked": 262,
+        "timeframe_routing": {"DIRECTIONAL": "micro_taker_imb_60m (1h)", "SCALP": "micro_taker_imb_15m (15m)", "GOLDEN_POT": "micro_taker_imb_5m (5m)"},
+        "funding_30d_veto_isolation": "Verified non-blocking advisory telemetry on winning SHORTs 2349b795 (+$85.10) & 6a0da203 (+$65.34) with funding_30d_advisory='BUY'."
+      },
+      "directional_near_sr_blocked": {
+        "total_log_lines": 1047,
+        "distinct_hour_bars": 10,
+        "split_pre_post_927835f": {"BUY_pre": 683, "BUY_post": 0, "SELL_pre": 161, "SELL_post": 203},
+        "cf_ledger_rows_empty_micro": 3
+      },
+      "block_onchain_tech_only": {
+        "status": "ACTIVE_NO_TRIGGER_HIT",
+        "log_and_cf_blocks": 0,
+        "committee_disagree_with_only_tech_onchain_voted": "81/225 (already blocked below consensus threshold by dissenting Macro/OrderFlow)"
+      },
+      "live_context_enricher_freshness": {
+        "DEFI_TVL": {"max_date": "2026-12-06", "lag_days": 0.62, "threshold_days": 3.0, "status": "FRESH"},
+        "FEAR_AND_GREED": {"max_date": "2026-12-06", "lag_days": 0.62, "threshold_days": 3.0, "status": "FRESH"},
+        "STABLECOINS_CIRCULATING_USD": {"max_date": "2026-12-06", "lag_days": 0.62, "threshold_days": 3.0, "status": "FRESH"},
+        "DXY": {"max_date": "2026-12-04", "lag_days": 2.42, "threshold_days": 7.0, "status": "FRESH_WEEKEND_CLOSE"},
+        "SP500": {"max_date": "2026-12-04", "lag_days": 2.42, "threshold_days": 7.0, "status": "FRESH_WEEKEND_CLOSE"},
+        "VIX": {"max_date": "2026-12-04", "lag_days": 2.37, "threshold_days": 7.0, "status": "FRESH_WEEKEND_CLOSE"},
+        "funding_rates_cache_vs_derivs": "BTC/SOL fresh in cache (6.98h); ETH (14.98h) & LINK/NEAR/DOGE (86.98h) auto-rescued via microstructure.db.derivs (0.01-0.06m lag); XRP/AAVE stale (86.98h cache, 82-112m derivs).",
+        "macro_events_calendar": "FOMC 2026-12-09, CPI 2026-12-10, CPI 2027-01-13, FOMC 2027-01-27, CPI 2027-02-11 present; Mar/Q2 2027 missing."
+      },
+      "detect_fast_regime_transition": {
+        "rows_7d": 46,
+        "issue": "Oscillates across hard $15M rolling 60m BTC CVD boundary -> 1m flip-flops on Dec 6 (P1)."
+      }
+    },
+    "swing_4h": {
+      "self_heal_freshness": {
+        "latest_closed_4h_open_utc": "2026-12-06 08:00:00 UTC",
+        "missed_bars": 0,
+        "stale_bar_rate_pre_927835f": "67/79 (84.8%)",
+        "stale_bar_rate_post_896cc06": "3/36 (8.3%)"
+      },
+      "ch1_live_atr_trailing_927835f": {
+        "status": "IMPLEMENTED_VERIFIED",
+        "live_positions_post_927835f": 0,
+        "reason_no_entries_since_dec03": "BTC/ETH/SOL remained -15.2% to -18.7% below SMA200 (exceeding SWING_4H_MAX_DIST_SMA200) and SOL Dec 3 04:00Z was blocked by corr_cap=2."
+      },
+      "meta_sizer_and_corr_cap": {
+        "active_mode": "active",
+        "corr_cap": 2,
+        "telemetry_rows": [
+          {"id": 1, "symbol": "BTCUSDT", "position_id": "ad433d20", "mode": "active", "meta_prob": 0.4424, "applied_mult": 0.7302},
+          {"id": 2, "symbol": "ETHUSDT", "position_id": "2c49dea8", "mode": "active", "meta_prob": 0.4473, "applied_mult": 0.7183}
+        ]
+      },
+      "channel_exit_10": {
+        "live_triggers_7d": 0,
+        "p3_cursor_note_open": true
+      }
+    }
+  },
+  "microstructure_and_wave_t6": {
+    "book_features_desaturation_7d": {
+      "eval_t6_part_a_last_500": {
+        "BTCUSDT": {"leg5_sat_pct": 0.0, "leg10_sat_pct": 0.0, "vw_sat_pct": 0.0, "vw_ext_999_pct": 0.0, "mean_abs_vw": 0.142},
+        "ETHUSDT": {"leg5_sat_pct": 0.0, "leg10_sat_pct": 0.0, "vw_sat_pct": 0.0, "vw_ext_999_pct": 0.0, "mean_abs_vw": 0.140},
+        "SOLUSDT": {"leg5_sat_pct": 0.0, "leg10_sat_pct": 0.0, "vw_sat_pct": 0.0, "vw_ext_999_pct": 0.0, "mean_abs_vw": 0.169},
+        "DOGEUSDT": {"leg5_sat_pct": 0.0, "leg10_sat_pct": 0.0, "vw_sat_pct": 0.0, "vw_ext_999_pct": 0.0, "mean_abs_vw": 0.162},
+        "LINKUSDT": {"leg5_sat_pct": 0.0, "leg10_sat_pct": 0.0, "vw_sat_pct": 0.0, "vw_ext_999_pct": 0.0, "mean_abs_vw": 0.124},
+        "FIGHTUSDT": {"leg5_sat_pct": 31.6, "leg10_sat_pct": 0.0, "vw_sat_pct": 0.0, "vw_ext_999_pct": 0.0, "mean_abs_vw": 0.218}
+      },
+      "active_majors_last_1000_vw_sat_pct": 0.0
+    },
+    "tick_agg_ws_saturation_7d": {
+      "total_rows_7d": 147644,
+      "saturated_rows_7d": 822,
+      "sat_pct_7d": 0.557,
+      "post_896cc06_rows": 47779,
+      "post_896cc06_sat": 44,
+      "post_896cc06_sat_pct": 0.092,
+      "by_date_sat_pct": {
+        "2026-11-29": "75/6966 (1.08%)",
+        "2026-11-30": "187/18361 (1.02%)",
+        "2026-12-01": "304/18256 (1.67%)",
+        "2026-12-02": "183/19436 (0.94%)",
+        "2026-12-03": "23/23353 (0.10%)",
+        "2026-12-04": "14/23147 (0.06%)",
+        "2026-12-05": "3/23340 (0.01%)",
+        "2026-12-06": "33/14807 (0.22%, rotated thin altcoins only)"
+      }
+    },
+    "derivs_index_price_stale_guard": {
+      "freeze_log_events_7d": 0,
+      "null_index_price_rows_7d": 0,
+      "majors_identical_runs_ge3": 0
+    },
+    "active_symbols_pinning": {
+      "active_count": 16,
+      "open_position_symbols": ["BTCUSDT", "ETHUSDT"],
+      "missing_open_pins": []
+    },
+    "flow_thesis_inversion_manager": {
+      "prod_flag": "enable_flow_early_cut=False",
+      "shadow_telemetry_logged_7d": 0,
+      "eval_t6_part_b1_n140": {
+        "static_sl": {"cuts": 0, "wr_pct": 49.3, "total_r": 13.907, "pf": 1.18},
+        "default_2t_m025r": {"cuts": 14, "wr_pct": 45.0, "total_r": 4.434, "net_saved_r": -9.473, "pf": 1.06},
+        "conservative_3t_m050r": {"cuts": 3, "wr_pct": 49.3, "total_r": 14.900, "net_saved_r": 0.993, "pf": 1.19}
+      },
+      "eval_t6_part_b2_frontier_n8": {
+        "static_sl": {"total_r": -1.471, "pf": 0.66},
+        "default_2t_m025r": {"cuts": 2, "total_r": -1.810, "net_saved_r": -0.340, "pf": 0.56},
+        "conservative_3t_m050r": {"cuts": 0, "total_r": -1.471, "net_saved_r": 0.0, "pf": 0.66}
+      },
+      "verdict": "NO-GO"
+    }
+  },
+  "replay_scripts_outputs": {
+    "eval_t3_gp_sr_replay": {
+      "btc_sr_gate_60m": {"legacy_blocks": "60/60", "t3a_live_blocks": "37/60", "released_post_breakout": 23},
+      "btc_fast_regime_lead_min": 270,
+      "gp_counterfactuals_n10": {"baseline_pf": 0.73, "baseline_exp_r": -0.297, "t3_guarded_n": 1, "t3_guarded_exp_r": 0.673},
+      "historical_golden_pots_n1214": {"baseline_pf": 1.15, "baseline_exp_r": 0.076, "t3_guarded_n": 344, "t3_guarded_pf": 1.27, "t3_guarded_exp_r": 0.138}
+    },
+    "eval_t5_learning_replay": {
+      "cf_scored": "18/19 (1 expired_stale, 3 stale 1h blocked by 60s guard, 16/16 fresh agreement <=0.20R)",
+      "frontier_attribution_n9": {"dir_ok": "2/9", "early_cut_saved_sum_r": 2.01},
+      "hierarchical_beta_shrinkage": {"poi_confluence_post_cf_wr": 0.474, "unseen_regime_mean": 0.7267},
+      "t4_two_stage_47d_gate": {"passed": false, "brier_skill_score": -0.0738}
+    },
+    "eval_swing_4h_reference_no_write": {
+      "IS": {"trades": 518, "days": 2150.0, "wr_pct": 39.19, "pf": 1.615, "exp_net_pct": 0.9138, "sharpe": 1.2744, "max_dd_pct": 14.65, "net_pnl_usd": 24883.14},
+      "OOS": {"trades": 101, "days": 381.5, "wr_pct": 32.67, "pf": 1.440, "exp_net_pct": 0.5663, "sharpe": 1.0817, "max_dd_pct": 13.64, "net_pnl_usd": 2602.36},
+      "FULL": {"trades": 620, "days": 2531.5, "wr_pct": 38.23, "pf": 1.583, "exp_net_pct": 0.8836, "sharpe": 1.2491, "max_dd_pct": 14.65, "net_pnl_usd": 34823.87}
+    }
+  },
+  "improvements_go_no_go_table": [
+    {
+      "id": "IMP-01",
+      "hypothesis": "Fast 15m regime hysteresis / exit band (min_hold >= 15m or CVD<=0 / ret_1h<=0 exit) + BTCUSDT regime heartbeat before open-position skip",
+      "decision": "GO",
+      "scope": "agents/regime_classifier.py & scripts/run_paper_simulation.py",
+      "oos_evidence": "7d 5m replay (n=1,910): cuts <=15m regime whipsaws 11 -> 4 (-63.6%) and eliminates Dec 6 4-flip-in-7m oscillation; heartbeat fix ensures market_regime updates during open BTC DIRECTIONAL positions."
+    },
+    {
+      "id": "IMP-02",
+      "hypothesis": "DIRECTIONAL 1h per-bar rejection dedup cache + explicit sub_rule='directional_near_sr' in counterfactual_ledger",
+      "decision": "GO",
+      "scope": "scripts/run_paper_simulation.py",
+      "oos_evidence": "Zero signal impact; eliminates ~105x redundant 1h/ML/Gemini evaluations per blocked bar-hour (1,047 log lines on 10 distinct bars) and unmixes S/R vs FlowGate counterfactuals."
+    },
+    {
+      "id": "IMP-03",
+      "hypothesis": "Require OrderFlow confirmation on poi_confluence (or when is_muted=1) & suppress OrderFlowAgent flow_source='vwap' when micro_taker_imb_60m contradicts direction",
+      "decision": "WATCH_PREREGISTER",
+      "scope": "agents/technical_agent.py, agents/orderflow_agent.py",
+      "oos_evidence": "52d 5-agent committee ablation (26.1d IS / 26.1d OOS): C3 (OF aligned on POI) lifted IS PF 1.561->1.582 and OOS PF 1.841->2.511 (sumR +19.41R->+20.75R, MaxDD 2.65R->2.55R), though IS sumR dipped +11.17R->+9.06R. C1 (OF vwap vs taker_60m conflict) had n=0 in 52d backtest despite 2 live hits Dec 6 (006e01ca -$115.72, 0c17552e). Requires full 2022-2026 DSR pre-registration before code change."
+    },
+    {
+      "id": "IMP-04",
+      "hypothesis": "Enable FlowThesisInversionManager live (enable_flow_early_cut=True)",
+      "decision": "NO-GO",
+      "scope": "scripts/run_paper_simulation.py, agents/active_position_manager.py",
+      "oos_evidence": "eval_t6 on n=140: Default (-9.473R, PF 1.18->1.06), Conservative (+0.993R on 3/140 trades, 0 cuts on Frontier n=8, 0 cuts on S7 14 trades incl. 3 losses). Keep enable_flow_early_cut=False; switch idle config to conservative()."
+    },
+    {
+      "id": "IMP-05",
+      "hypothesis": "Relax SCALP 15m gates (ML15>=0.40, VolZ>=0.8, or remove H1_SMA200 filter) to boost trade frequency",
+      "decision": "NO-GO",
+      "scope": "scripts/run_paper_simulation.py",
+      "oos_evidence": "Purged Jul-Dec 2026 ablation across 6 SCALP_SYMBOLS: all relaxations yielded negative IS & OOS expectancy standalone (ML>=0.40: IS -18.13R / OOS -21.44R; no H1_SMA200: IS -37.32R / OOS -17.38R; VolZ>=0.8: IS -22.93R / OOS -17.73R)."
+    },
+    {
+      "id": "IMP-06",
+      "hypothesis": "Block DIRECTIONAL SHORT in SIDEWAYS_RANGE when RSI>=55 (C4) or block all poi_confluence (C5) or disable OF vwap when micro exists (C2)",
+      "decision": "NO-GO",
+      "scope": "agents/technical_agent.py, agents/orderflow_agent.py",
+      "oos_evidence": "All 3 degraded 26.1d IS/OOS on 5-agent committee: C4 IS PF 1.561->1.444 (sumR +11.17R->+6.46R); C5 IS PF 1.561->1.473 (sumR +11.17R->+6.86R); C2 OOS PF 1.841->1.755 (sumR +19.41R->+17.42R)."
+    }
+  ],
+  "s7_commit_parity_and_tests": {
+    "pytest_clean_baseline": {
+      "command": ".venv/bin/python -m pytest -q --ignore=tests/ui --ignore=tests/test_dashboard_performance.py",
+      "passed": 1283,
+      "skipped": 1,
+      "xfailed": 6,
+      "failed": 0,
+      "duration_s": 177.5
+    },
+    "post_v1_0_22_targeted_suites": {
+      "suites": [
+        "tests/test_patch_s8_orderflow_clock.py",
+        "tests/test_patch_s7_deterministic_fixes.py",
+        "tests/test_patch_s7_hygiene_and_attribution.py",
+        "tests/test_s8_gp_sync_and_swing_ch1.py",
+        "tests/test_patch_s7_gp_flow_and_meta_ch1.py"
+      ],
+      "passed": 91,
+      "failed": 0,
+      "duration_s": 17.04
+    },
+    "commit_parity": {
+      "47c1210": {"status": "VERIFIED_LIVE", "notes": "1h/15m/5m taker clock routing & 30d funding isolation active; residual P1 VWAP fallback override noted in S7-AUD-02; undocumented in CHANGELOG/EVOLUTION_LOG."},
+      "03e1f46": {"status": "VERIFIED_LIVE", "notes": "15m SCALP anti-collapse active (9.19% >=0.45 rate, non-collapsed) and stale_bar dropped to 0.50%; undocumented in CHANGELOG/EVOLUTION_LOG."},
+      "3163d48": {"status": "VERIFIED_LIVE", "notes": "14/14 closed trades attributed in trade_causal_attribution; collector HTTP 400 dropped from 19,545 pre to 0 post; docs/gaps.md:178 still marks HTTP 400 [P3 Open]."},
+      "927835f": {"status": "VERIFIED_LIVE", "notes": "GP stale_candle dropped 66.74% -> 0.0%; CH1 live-ATR trailing deployed cleanly (0 live SWING_4H entries post-Dec 3); documented in HIPOTESES_PRE_REGISTRADAS.md, missing from CHANGELOG/EVOLUTION_LOG."},
+      "896cc06": {"status": "VERIFIED_LIVE", "notes": "GP sym_5m_flow_unavailable dropped 20 -> 0 via 1m klines REST fallback; collector coverage log dedup cut cov_chg rate ~50%; CH1 meta-sizer parity active; undocumented in CHANGELOG/EVOLUTION_LOG."}
+    }
+  }
+}

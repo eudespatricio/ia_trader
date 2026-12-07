@@ -42,3 +42,8 @@ logs/
 
 # Rotação automática de arquivos de modelos ML (preserva archives já versionados)
 models/archive/*.joblib
+
+# Artefatos binários/logs brutos de fechamento e shadow mode em datasets/reports
+datasets/reports/*/staged_models/
+datasets/reports/*/shadow_*.jsonl
+datasets/reports/*/shadow_hourly_*.md

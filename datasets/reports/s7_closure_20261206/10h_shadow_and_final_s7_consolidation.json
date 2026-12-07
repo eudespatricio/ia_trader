@@ -1,0 +1,585 @@
+{
+  "shadow": {
+    "cycles_count": 122,
+    "first": {
+      "cycle": 0,
+      "ts_brt": "2026-12-06T12:03:46-03:00",
+      "eq": 11012.08
+    },
+    "last_119": {
+      "cycle": 119,
+      "ts_brt": "2026-12-06T21:55:20-03:00",
+      "eq": 10837.07
+    },
+    "last_120": {
+      "cycle": 120,
+      "ts_brt": "2026-12-06T22:00:20-03:00",
+      "eq": 10857.76,
+      "bal": 10764.31,
+      "upnl": 93.45,
+      "open": [
+        {
+          "id": "3609ccdc",
+          "sym": "SOLUSDT",
+          "side": "SHORT",
+          "strat": "DIRECTIONAL",
+          "entry": 61.7938,
+          "upnl": 92.59,
+          "trail": 0
+        }
+      ]
+    },
+    "eq_min": 10717.22,
+    "eq_max": 11027.34,
+    "book_lag_max_s": 28.5,
+    "h21_book_lag_max_s": 28.5,
+    "h21_cf_events": [
+      [
+        108,
+        "2026-12-06T21:00:20-03:00",
+        {
+          "DIRECTIONAL:committee_disagree": 2
+        }
+      ],
+      [
+        120,
+        "2026-12-06T22:00:20-03:00",
+        {
+          "DIRECTIONAL:committee_disagree": 2
+        }
+      ]
+    ],
+    "tick_sat_max_pct": 0.0,
+    "missed_15m_max": 1,
+    "missed_1h_max": 1,
+    "missed_4h_max": 1,
+    "http_bad_cycles": [
+      0,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120
+    ],
+    "p0_real": [
+      [
+        15,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        16,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        17,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        18,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        19,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        20,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        21,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        22,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        23,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        24,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        25,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        26,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        27,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        28,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        29,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        30,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        31,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        32,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        33,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        34,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        35,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        36,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        37,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ],
+      [
+        38,
+        [
+          "CB_STATE:COOLDOWN",
+          "CB_TRADING_BLOCKED"
+        ]
+      ]
+    ],
+    "err_tot": 0,
+    "crit_tot": 0,
+    "lock_tot": 0,
+    "nul_tot": 0,
+    "paper_rss_min": 172.6,
+    "paper_rss_max": 1373.7,
+    "paper_rss_end": 183.8,
+    "cb_transitions": [
+      [
+        0,
+        "2026-12-06T12:03:46-03:00",
+        "CLEAR"
+      ],
+      [
+        15,
+        "2026-12-06T13:15:20-03:00",
+        "COOLDOWN"
+      ],
+      [
+        39,
+        "2026-12-06T15:15:20-03:00",
+        "CLEAR"
+      ]
+    ],
+    "cf_sess_total": 17,
+    "cf_unknown_new": 0,
+    "fg_sess_pbu": "1/4/0",
+    "trades_pos_end": {
+      "closed_d_prev": 0,
+      "closed_d_sess": 2,
+      "trades_d_prev": 0,
+      "trades_d_sess": 3,
+      "realized_pnl_sess": -228.2,
+      "new_trades": []
+    }
+  },
+  "db": {
+    "portfolio_latest": {
+      "timestamp": 1796605258921,
+      "balance": 10764.3112,
+      "equity": 10862.934,
+      "realized_pnl_cum": 816.9409,
+      "total_fees_paid": 173.3117,
+      "unrealized_pnl": 98.6228,
+      "open_positions_count": 1
+    },
+    "open_positions": 1,
+    "closed_positions": 182,
+    "trades_count": 554,
+    "pos_sum_realized_pnl": 1174.11394536,
+    "bal_minus_10k_minus_rp": -423.23663987,
+    "s7_closed_n": 18,
+    "s7_wins": 9,
+    "s7_losses": 9,
+    "s7_net_pnl": 360.14,
+    "s7_pf": 1.4086,
+    "s7_by_strat": {
+      "DIRECTIONAL": {
+        "n": 13,
+        "wins": 6,
+        "losses": 7,
+        "gross_win": 1118.4578583680543,
+        "gross_loss": 800.0174790182272,
+        "net_pnl": 318.44,
+        "wr_pct": 46.15,
+        "pf": 1.398
+      },
+      "SWING_4H": {
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "gross_win": 29.956813231547045,
+        "gross_loss": 26.359264904524757,
+        "net_pnl": 3.6,
+        "wr_pct": 50.0,
+        "pf": 1.1365
+      },
+      "SCALP": {
+        "n": 2,
+        "wins": 1,
+        "losses": 1,
+        "gross_win": 85.09673811112916,
+        "gross_loss": 55.10761068139406,
+        "net_pnl": 29.99,
+        "wr_pct": 50.0,
+        "pf": 1.5442
+      },
+      "GOLDEN_POT": {
+        "n": 1,
+        "wins": 1,
+        "losses": 0,
+        "gross_win": 8.11578144373231,
+        "gross_loss": 0.0,
+        "net_pnl": 8.12,
+        "wr_pct": 100.0,
+        "pf": null
+      }
+    },
+    "cf_total_rows": 368,
+    "cf_total_unknown": 1,
+    "cf_post_reload": [
+      [
+        "DIRECTIONAL",
+        "committee_disagree",
+        "normal_no_sr",
+        6,
+        0
+      ],
+      [
+        "DIRECTIONAL",
+        "committee_disagree",
+        "poi_confluence",
+        1,
+        0
+      ],
+      [
+        "DIRECTIONAL",
+        "gate_blocked",
+        "poi_confluence",
+        4,
+        0
+      ],
+      [
+        "DIRECTIONAL",
+        "low_confidence",
+        "open_air",
+        1,
+        0
+      ],
+      [
+        "DIRECTIONAL",
+        "low_confidence",
+        "poi_confluence",
+        2,
+        0
+      ],
+      [
+        "GOLDEN_POT",
+        "gp_timing_guard",
+        "buy_flow_unconfirmed",
+        1,
+        0
+      ],
+      [
+        "GOLDEN_POT",
+        "gp_timing_guard",
+        "vwap_breakout_incoherent",
+        1,
+        0
+      ],
+      [
+        "SCALP",
+        "low_confidence",
+        "",
+        1,
+        0
+      ]
+    ],
+    "market_regime_post_13h": [
+      82,
+      "BULL_TREND",
+      "SIDEWAYS_RANGE"
+    ],
+    "market_regime_recent": [
+      {
+        "timestamp": 1796605020017,
+        "regime": "BULL_TREND",
+        "bias": "BULLISH",
+        "confidence": 0.7
+      },
+      {
+        "timestamp": 1796604717711,
+        "regime": "BULL_TREND",
+        "bias": "BULLISH",
+        "confidence": 0.7
+      },
+      {
+        "timestamp": 1796604412588,
+        "regime": "BULL_TREND",
+        "bias": "BULLISH",
+        "confidence": 0.7
+      }
+    ]
+  },
+  "logs_post_13h": {
+    "fast_15m_hyst": 0,
+    "shadow_flow_early_cut": 0,
+    "dir_near_sr": 0,
+    "retrain_retained": 0,
+    "arbiter_402": 0,
+    "arbiter_fallback": 0,
+    "arbiter_llm_ok": 0,
+    "btc_heartbeat": 0,
+    "post_reload_lines": 0,
+    "errors_critical": 0,
+    "sqlite_locks": 0,
+    "dir_cache_hit": 0
+  },
+  "sample_lines": {},
+  "http_live": {
+    "status_keys": [
+      "agent_mode",
+      "agents",
+      "connectors",
+      "consensus",
+      "database",
+      "phases",
+      "project",
+      "read_only_mode",
+      "timestamp"
+    ],
+    "status_pilot": null,
+    "evolution_s7": [
+      {
+        "end_date": "2026-12-06",
+        "id": "S7_PATCH",
+        "label": "Patch S7 (Fechamento) \u2014 \u00c1rbitro, Ondas T1\u2013T6, CH1 & Blindagem",
+        "marker_date": "2026-11-30",
+        "short": "Patch S7",
+        "start_date": "2026-11-30",
+        "summary": "Cascata Gemini, p\u00f3s-mortem (Ridge/S/R), Ondas T1\u2013T6, alinhamento orderflow/funding, anti-colapso 15m/GP 5m, atribui\u00e7\u00e3o T5, CH1 live-ATR SWING_4H, fallback CVD 5m/meta-sizer parity e fechamento v1.0.23 (histerese 15m, heartbeat BTC, dedup DIRECTIONAL e shadow conservador).",
+        "version": "v1.0.19\u2013v1.0.23"
+      },
+      {
+        "end_date": null,
+        "id": "S8_PATCH",
+        "label": "Patch S8 \u2014 Opera\u00e7\u00e3o P\u00f3s-Fechamento S7",
+        "marker_date": "2026-12-07",
+        "short": "Patch S8",
+        "start_date": "2026-12-07",
+        "summary": "Ciclo S8 aberto ap\u00f3s fechamento S7 (v1.0.23): histerese 15m, shadow conservador FlowManager, observabilidade do \u00e1rbitro e monitoramento OOS.",
+        "version": "v1.0.24+"
+      }
+    ]
+  }
+}
