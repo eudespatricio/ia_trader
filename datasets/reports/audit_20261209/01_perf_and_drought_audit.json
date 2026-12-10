@@ -1,0 +1,5869 @@
+{
+  "metadata": {
+    "report_id": "01_perf_and_drought_audit",
+    "generated_at_utc": "2026-12-09 17:07:28",
+    "generated_at_brt": "2026-12-09 14:07:28",
+    "timezone_reference": "BRT (UTC-03:00)",
+    "pilot_start_utc": "2026-11-20 13:15:34",
+    "pilot_start_brt": "2026-11-20 10:15:34",
+    "pilot_start_ms": 1795180534000,
+    "ledger_epoch_trade_rowid": 431,
+    "ledger_epoch_pos_rowid": 7832,
+    "sources": [
+      "datasets/market_cache.db (mode=ro, PRAGMA query_only=ON)",
+      "logs/paper_daemon.log (binary UTF-8 decode replace; 276 NUL bytes)",
+      "scripts/run_paper_simulation.py, rollback_guard.py, core.py, agents/risk_sentinel_agent.py, counterfactual_ledger.py"
+    ]
+  },
+  "executive_summary": {
+    "p0_findings": [
+      {
+        "id": "P0-1",
+        "title": "100% Unidirectional SELL-Only Directional Bias During +15.86% BTC Rally (Dec 6-9)",
+        "detail": "Across all 190 Dec 6-9 DIRECTIONAL rejections with votes, MacroAgent (190/190 SELL), OnChainAgent (190/190 SELL), SentimentAgent (109 SELL / 81 HOLD / 0 BUY), and TechnicalAgent (112 SELL / 78 HOLD / 0 BUY) generated ZERO BUY candidates while BTCUSDT surged +8.01% on Dec 6 ($43,723.5->$47,224.9) and +7.75% on Dec 9 ($47,015.0->$50,659.9)."
+      },
+      {
+        "id": "P0-2",
+        "title": "ECE Calibration Dampening + Sub-Rule Muting Collapsed DAY_TRADE Confidence on Dec 8-9",
+        "detail": "TechnicalAgent (SIDEWAYS ECE=0.4726, BEAR ECE=0.3006) and OnChainAgent (SIDEWAYS ECE=0.5800, BEAR ECE=0.2156) were dampened in 107/143 and 77/143 Dec 7-9 rejections, while poi_confluence (n=30, WR=39.5%, PnL=-$544.91) and sweep_trigger (n=13, WR=33.3%, PnL=-$433.04) were muted (multiplier=0.0). Combined with OrderFlowAgent voting HOLD (99/143), DAY_TRADE committee pass rate fell to 0/61 on Dec 8 (31 low_confidence, 26 committee_disagree, 1 veto) and 5/45 on Dec 9 (all 5 blocked at flow_gate)."
+      },
+      {
+        "id": "P0-3",
+        "title": "Dec 8 Breaker Was a 2h Consecutive-Loss Cooldown (02:01:25->04:01:25 BRT), NOT Full-Day Halt",
+        "detail": "Event id=93 CONSECUTIVE_LOSS_COOLDOWN triggered at 2026-12-08 02:01:25.267 BRT after 6 consecutive closed-position losses (ending with e928251f -$115.53 at 02:01:24.699 BRT) and auto-expired at 04:01:25.267 BRT. It accounts only for reject:breaker at 02:00-04:01 BRT; the remaining Dec 8-9 drought was committee/confidence/flow-gate starvation, NOT a stuck breaker."
+      }
+    ],
+    "p1_findings": [
+      {
+        "id": "P1-1",
+        "title": "Silent Dynamic Cooldown Clear & Stale cooldown_until Telemetry in RollbackGuard",
+        "detail": "RollbackGuard.can_open_new_position() (rollback_guard.py:445-449) clears COOLDOWN->CLEAR dynamically without resetting cooldown_until=0 or writing a circuit_breaker_events CLEAR row or log line; circuit_breaker_state.updated_at stayed at 06:15:16.224 BRT when 3609ccdc closed."
+      },
+      {
+        "id": "P1-2",
+        "title": "GOLDEN_POT & SCALP Filter Starvation (Zero Trades Dec 6-9)",
+        "detail": "GOLDEN_POT generated 0 candidates across 4,736 evaluations in Dec 7-9 (all 41 triggers killed before candidate stage by 23 climax_exhaustion + 18 gp_timing_guard). SCALP generated only 1 candidate across 1,452 evaluations (8 killed by ML15m < 45% or committee 0.61 < 0.70); SWING_4H had 0 triggers across 48 evaluations."
+      },
+      {
+        "id": "P1-3",
+        "title": "Frequent Daemon Restarts & Log NUL-Byte Corruption",
+        "detail": "logs/paper_daemon.log contains 276 NUL bytes and 6 PaperTradingEngine restarts in Dec 6-9 (Dec 6 13:00, Dec 7 07:51 / 14:33 / 14:50 / 22:00, Dec 8 03:57 / 03:58), distorting per-hour funnel counts on restart hours (e.g. Dec 7 07:00 and 14:00)."
+      },
+      {
+        "id": "P1-4",
+        "title": "Counterfactual Audit: SELL Blocks Saved -70.37R Overall, While GP Timing Guard Filtered Mixed/Bull Winners",
+        "detail": "Overall Dec 6-9 counterfactuals (195 with r_4h) averaged -0.3763R (123 losers vs 72 winners; -73.38R sum), proving committee/confidence blocks saved major capital against Dec 6 & Dec 9 rallies. However, gp_timing_guard on BUY BULL_TREND (buy_flow_unconfirmed, 4/5 winners at 4h, avg +1.209R) filtered out winning longs."
+      }
+    ]
+  },
+  "portfolio_and_performance": {
+    "pilot_overall": {
+      "initial_capital_usd": 10000.0,
+      "current_equity_usd": 10833.4632,
+      "current_balance_usd": 10833.4632,
+      "current_equity_ts_brt": "2026-12-09 14:05:12",
+      "net_pnl_usd": 833.4632,
+      "net_pnl_pct": 8.3346,
+      "realized_pnl_cum_usd": 887.682,
+      "non_funding_trades_pnl_usd": 880.6342,
+      "funding_collected_usd": 7.0478,
+      "open_fees_usd": 54.2187,
+      "close_fees_usd": 127.1659,
+      "total_fees_usd": 181.3847,
+      "accounting_reconciliation": "initial_capital (10000.00) + realized_pnl_cum (887.6820) - open_fees (54.2187) = 10833.4632 (close fees 127.1659 already netted inside closing trade pnl)",
+      "total_positions_opened": 40,
+      "closed_positions": 40,
+      "open_positions": 0,
+      "wins": 21,
+      "losses": 19,
+      "win_rate_pct": 52.5,
+      "gross_win_usd": 2728.9988,
+      "gross_loss_usd": -1841.3168,
+      "profit_factor": 1.4821,
+      "max_drawdown_pct": 7.2246,
+      "max_drawdown_peak_equity": 11501.1001,
+      "max_drawdown_peak_brt": "2026-12-05 10:09:14",
+      "max_drawdown_trough_equity": 10670.1933,
+      "max_drawdown_trough_brt": "2026-12-07 06:41:10",
+      "latest_performance_snapshot": {
+        "id": 8326,
+        "timestamp": 1796835912608,
+        "equity": 10833.463226330723,
+        "balance": 10833.463226330723,
+        "net_pnl": 833.463226330723,
+        "net_pnl_pct": 8.334632263307231,
+        "max_drawdown_pct": 7.224585480493796,
+        "win_rate": 52.5,
+        "profit_factor": 1.482090837954369,
+        "total_trades": 40,
+        "open_positions": 0,
+        "total_fees": 181.38467751634266,
+        "ts_brt": "2026-12-09 14:05:12"
+      }
+    },
+    "by_strategy_side": {
+      "DIRECTIONAL|LONG": {
+        "count": 3,
+        "wins": 0,
+        "losses": 3,
+        "win_rate_pct": 0.0,
+        "realized_pnl_usd": -284.7993,
+        "fees_paid_usd": 25.9621
+      },
+      "DIRECTIONAL|SHORT": {
+        "count": 30,
+        "wins": 17,
+        "losses": 13,
+        "win_rate_pct": 56.67,
+        "realized_pnl_usd": 1134.3294,
+        "fees_paid_usd": 146.7537
+      },
+      "GOLDEN_POT|LONG": {
+        "count": 3,
+        "wins": 2,
+        "losses": 1,
+        "win_rate_pct": 66.67,
+        "realized_pnl_usd": 4.5653,
+        "fees_paid_usd": 1.475
+      },
+      "SCALP|SHORT": {
+        "count": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate_pct": 50.0,
+        "realized_pnl_usd": 29.9891,
+        "fees_paid_usd": 3.9201
+      },
+      "SWING_4H|SHORT": {
+        "count": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate_pct": 50.0,
+        "realized_pnl_usd": 3.5975,
+        "fees_paid_usd": 3.2737
+      }
+    },
+    "daily_brt_dec6_to_dec9": {
+      "2026-12-06": {
+        "equity_start": 11229.8488,
+        "equity_end": 10770.2112,
+        "equity_delta": -459.6376,
+        "equity_high": 11260.3757,
+        "equity_low": 10713.7695,
+        "positions_opened_count": 5,
+        "positions_opened_ids": [
+          "18a2f805",
+          "006e01ca",
+          "0c17552e",
+          "cf2b0544",
+          "3609ccdc"
+        ],
+        "close_events_count": 4,
+        "funding_events_count": 1,
+        "trades_realized_pnl_usd": -459.9167,
+        "fees_paid_usd": 17.9658,
+        "btc_1h_summary": {
+          "open": 43723.5,
+          "high": 47412.4,
+          "low": 43400.1,
+          "close": 47224.9,
+          "pct_change": 8.01,
+          "bars": 24
+        }
+      },
+      "2026-12-07": {
+        "equity_start": 10771.9356,
+        "equity_end": 10971.2713,
+        "equity_delta": 199.3356,
+        "equity_high": 10989.8402,
+        "equity_low": 10670.1933,
+        "positions_opened_count": 1,
+        "positions_opened_ids": [
+          "e928251f"
+        ],
+        "close_events_count": 2,
+        "funding_events_count": 3,
+        "trades_realized_pnl_usd": 143.5828,
+        "fees_paid_usd": 2.3061,
+        "btc_1h_summary": {
+          "open": 47224.9,
+          "high": 48750.0,
+          "low": 46045.3,
+          "close": 46812.3,
+          "pct_change": -0.87,
+          "bars": 24
+        }
+      },
+      "2026-12-08": {
+        "equity_start": 10956.6363,
+        "equity_end": 10833.4632,
+        "equity_delta": -123.1731,
+        "equity_high": 10996.9336,
+        "equity_low": 10833.4632,
+        "positions_opened_count": 0,
+        "positions_opened_ids": [],
+        "close_events_count": 2,
+        "funding_events_count": 0,
+        "trades_realized_pnl_usd": -73.239,
+        "fees_paid_usd": 5.7668,
+        "btc_1h_summary": {
+          "open": 46812.3,
+          "high": 48146.9,
+          "low": 46182.9,
+          "close": 47015.0,
+          "pct_change": 0.43,
+          "bars": 24
+        }
+      },
+      "2026-12-09": {
+        "equity_start": 10833.4632,
+        "equity_end": 10833.4632,
+        "equity_delta": 0.0,
+        "equity_high": 10833.4632,
+        "equity_low": 10833.4632,
+        "positions_opened_count": 0,
+        "positions_opened_ids": [],
+        "close_events_count": 0,
+        "funding_events_count": 0,
+        "trades_realized_pnl_usd": 0,
+        "fees_paid_usd": 0,
+        "btc_1h_summary": {
+          "open": 47015.0,
+          "high": 50973.5,
+          "low": 46815.1,
+          "close": 50659.9,
+          "pct_change": 7.75,
+          "bars": 14
+        }
+      }
+    },
+    "dec6_to_dec9_positions_and_trades": [
+      {
+        "position_id": "18a2f805",
+        "symbol": "BTCUSDT",
+        "side": "SHORT",
+        "strategy_type": "DIRECTIONAL",
+        "entry_regime": "SIDEWAYS_RANGE",
+        "status": "CLOSED",
+        "entry_brt": "2026-12-06 06:00:00",
+        "entry_utc": "2026-12-06 09:00:00",
+        "entry_price": 43941.10545,
+        "exit_price": 44934.56541908383,
+        "initial_stop_loss": 44925.58030302323,
+        "tp1_price": 42470.984995465165,
+        "tp2_price": 41490.90469244194,
+        "leverage": 3.0,
+        "realized_pnl_usd": -116.3988,
+        "fees_paid_usd": 4.0779,
+        "funding_collected_usd": 0.0,
+        "trades": [
+          {
+            "rowid": 546,
+            "trade_id": "65a2bbf8",
+            "ts_brt": "2026-12-06 06:00:00",
+            "ts_utc": "2026-12-06 09:00:00",
+            "action": "OPEN_SHORT",
+            "price": 43941.10545,
+            "quantity": 0.11406943230344929,
+            "fee_usd": 1.0025,
+            "pnl_usd": 0.0
+          },
+          {
+            "rowid": 547,
+            "trade_id": "aedd8bcf",
+            "ts_brt": "2026-12-06 07:17:26",
+            "ts_utc": "2026-12-06 10:17:26",
+            "action": "STOP_LOSS",
+            "price": 44934.56541908383,
+            "quantity": 0.11406943230344929,
+            "fee_usd": 3.0754,
+            "pnl_usd": -116.3988
+          }
+        ]
+      },
+      {
+        "position_id": "006e01ca",
+        "symbol": "SOLUSDT",
+        "side": "SHORT",
+        "strategy_type": "DIRECTIONAL",
+        "entry_regime": "SIDEWAYS_RANGE",
+        "status": "CLOSED",
+        "entry_brt": "2026-12-06 09:00:00",
+        "entry_utc": "2026-12-06 12:00:00",
+        "entry_price": 59.954004000000005,
+        "exit_price": 61.14936350845466,
+        "initial_stop_loss": 61.13713608123842,
+        "tp1_price": 58.18829987814238,
+        "tp2_price": 57.011163796903965,
+        "leverage": 3.0,
+        "realized_pnl_usd": -115.719,
+        "fees_paid_usd": 4.5723,
+        "funding_collected_usd": 0.0,
+        "trades": [
+          {
+            "rowid": 548,
+            "trade_id": "038e3fea",
+            "ts_brt": "2026-12-06 09:00:00",
+            "ts_utc": "2026-12-06 12:00:00",
+            "action": "OPEN_SHORT",
+            "price": 59.954004000000005,
+            "quantity": 93.9239807461332,
+            "fee_usd": 1.1262,
+            "pnl_usd": 0.0
+          },
+          {
+            "rowid": 549,
+            "trade_id": "0252ea63",
+            "ts_brt": "2026-12-06 09:31:51",
+            "ts_utc": "2026-12-06 12:31:51",
+            "action": "STOP_LOSS",
+            "price": 61.14936350845466,
+            "quantity": 93.9239807461332,
+            "fee_usd": 3.446,
+            "pnl_usd": -115.719
+          }
+        ]
+      },
+      {
+        "position_id": "0c17552e",
+        "symbol": "ETHUSDT",
+        "side": "SHORT",
+        "strategy_type": "DIRECTIONAL",
+        "entry_regime": "SIDEWAYS_RANGE",
+        "status": "CLOSED",
+        "entry_brt": "2026-12-06 12:00:00",
+        "entry_utc": "2026-12-06 15:00:00",
+        "entry_price": 1424.55753,
+        "exit_price": 1455.0169951117068,
+        "initial_stop_loss": 1454.7260499017266,
+        "tp1_price": 1379.5184551474104,
+        "tp2_price": 1349.4924052456836,
+        "leverage": 3.0,
+        "realized_pnl_usd": -114.188,
+        "fees_paid_usd": 4.2199,
+        "funding_collected_usd": 0.0,
+        "trades": [
+          {
+            "rowid": 551,
+            "trade_id": "f82fbf0e",
+            "ts_brt": "2026-12-06 12:00:00",
+            "ts_utc": "2026-12-06 15:00:00",
+            "action": "OPEN_SHORT",
+            "price": 1424.55753,
+            "quantity": 3.6443986762249443,
+            "fee_usd": 1.0383,
+            "pnl_usd": 0.0
+          },
+          {
+            "rowid": 552,
+            "trade_id": "12f9762a",
+            "ts_brt": "2026-12-06 13:13:15",
+            "ts_utc": "2026-12-06 16:13:15",
+            "action": "STOP_LOSS",
+            "price": 1455.0169951117068,
+            "quantity": 3.6443986762249443,
+            "fee_usd": 3.1816,
+            "pnl_usd": -114.188
+          }
+        ]
+      },
+      {
+        "position_id": "cf2b0544",
+        "symbol": "BTCUSDT",
+        "side": "SHORT",
+        "strategy_type": "DIRECTIONAL",
+        "entry_regime": "SIDEWAYS_RANGE",
+        "status": "CLOSED",
+        "entry_brt": "2026-12-06 12:00:00",
+        "entry_utc": "2026-12-06 15:00:00",
+        "entry_price": 45963.303210000005,
+        "exit_price": 46992.77062712366,
+        "initial_stop_loss": 46983.3739523332,
+        "tp1_price": 44440.09228150021,
+        "tp2_price": 43424.61832916701,
+        "leverage": 3.0,
+        "realized_pnl_usd": -114.0082,
+        "fees_paid_usd": 4.0302,
+        "funding_collected_usd": 0.0,
+        "trades": [
+          {
+            "rowid": 550,
+            "trade_id": "5a75218a",
+            "ts_brt": "2026-12-06 12:00:00",
+            "ts_utc": "2026-12-06 15:00:00",
+            "action": "OPEN_SHORT",
+            "price": 45963.303210000005,
+            "quantity": 0.10779254656889864,
+            "fee_usd": 0.9909,
+            "pnl_usd": 0.0
+          },
+          {
+            "rowid": 553,
+            "trade_id": "dcad4559",
+            "ts_brt": "2026-12-06 13:20:57",
+            "ts_utc": "2026-12-06 16:20:57",
+            "action": "STOP_LOSS",
+            "price": 46992.77062712366,
+            "quantity": 0.10779254656889864,
+            "fee_usd": 3.0393,
+            "pnl_usd": -114.0082
+          }
+        ]
+      },
+      {
+        "position_id": "e928251f",
+        "symbol": "ETHUSDT",
+        "side": "SHORT",
+        "strategy_type": "DIRECTIONAL",
+        "entry_regime": "BEAR_TREND",
+        "status": "CLOSED",
+        "entry_brt": "2026-12-07 23:00:00",
+        "entry_utc": "2026-12-08 02:00:00",
+        "entry_price": 1428.427143,
+        "exit_price": 1448.3273724396001,
+        "initial_stop_loss": 1448.0377648866229,
+        "tp1_price": 1399.2254956700654,
+        "tp2_price": 1379.7577307834422,
+        "leverage": 3.0,
+        "realized_pnl_usd": -115.5276,
+        "fees_paid_usd": 6.4228,
+        "funding_collected_usd": 0.0,
+        "trades": [
+          {
+            "rowid": 561,
+            "trade_id": "7c1cacf4",
+            "ts_brt": "2026-12-07 23:00:00",
+            "ts_utc": "2026-12-08 02:00:00",
+            "action": "OPEN_SHORT",
+            "price": 1428.427143,
+            "quantity": 5.562440281150709,
+            "fee_usd": 1.5891,
+            "pnl_usd": 0.0
+          },
+          {
+            "rowid": 562,
+            "trade_id": "3ca8a8ad",
+            "ts_brt": "2026-12-08 02:01:24",
+            "ts_utc": "2026-12-08 05:01:24",
+            "action": "STOP_LOSS",
+            "price": 1448.3273724396001,
+            "quantity": 5.562440281150709,
+            "fee_usd": 4.8337,
+            "pnl_usd": -115.5276
+          }
+        ]
+      },
+      {
+        "position_id": "3609ccdc",
+        "symbol": "SOLUSDT",
+        "side": "SHORT",
+        "strategy_type": "DIRECTIONAL",
+        "entry_regime": "BULL_TREND",
+        "status": "CLOSED",
+        "entry_brt": "2026-12-06 15:00:00",
+        "entry_utc": "2026-12-06 18:00:00",
+        "entry_price": 61.79382,
+        "exit_price": 60.122879029666166,
+        "initial_stop_loss": 63.04238071524542,
+        "tp1_price": 59.930248927131856,
+        "tp2_price": 58.68786821188643,
+        "leverage": 3.0,
+        "realized_pnl_usd": 186.2687,
+        "fees_paid_usd": 2.7157,
+        "funding_collected_usd": 0.0838,
+        "trades": [
+          {
+            "rowid": 554,
+            "trade_id": "01274c87",
+            "ts_brt": "2026-12-06 15:00:00",
+            "ts_utc": "2026-12-06 18:00:00",
+            "action": "OPEN_SHORT",
+            "price": 61.79382,
+            "quantity": 86.22229346556882,
+            "fee_usd": 1.0656,
+            "pnl_usd": 0.0
+          },
+          {
+            "rowid": 555,
+            "trade_id": "c559c308",
+            "ts_brt": "2026-12-06 23:00:00",
+            "ts_utc": "2026-12-07 02:00:00",
+            "action": "FUNDING",
+            "price": 61.04,
+            "quantity": 86.22229346556882,
+            "fee_usd": 0.0,
+            "pnl_usd": 0.3973
+          },
+          {
+            "rowid": 556,
+            "trade_id": "5329cd24",
+            "ts_brt": "2026-12-07 07:00:00",
+            "ts_utc": "2026-12-07 10:00:00",
+            "action": "FUNDING",
+            "price": 62.76,
+            "quantity": 86.22229346556882,
+            "fee_usd": 0.0,
+            "pnl_usd": -0.5127
+          },
+          {
+            "rowid": 557,
+            "trade_id": "42d9fbdc",
+            "ts_brt": "2026-12-07 13:50:30",
+            "ts_utc": "2026-12-07 16:50:30",
+            "action": "TP1_PARTIAL",
+            "price": 59.930248927131856,
+            "quantity": 34.488917386227534,
+            "fee_usd": 0.4134,
+            "pnl_usd": 63.8592
+          },
+          {
+            "rowid": 558,
+            "trade_id": "3b513766",
+            "ts_brt": "2026-12-07 15:00:00",
+            "ts_utc": "2026-12-07 18:00:00",
+            "action": "FUNDING",
+            "price": 59.99,
+            "quantity": 51.73337607934129,
+            "fee_usd": 0.0,
+            "pnl_usd": 0.1692
+          },
+          {
+            "rowid": 559,
+            "trade_id": "f3367eaa",
+            "ts_brt": "2026-12-07 22:03:31",
+            "ts_utc": "2026-12-08 01:03:31",
+            "action": "TP2_PARTIAL",
+            "price": 58.68786821188643,
+            "quantity": 25.866688039670645,
+            "fee_usd": 0.3036,
+            "pnl_usd": 80.0371
+          },
+          {
+            "rowid": 560,
+            "trade_id": "e0c40b51",
+            "ts_brt": "2026-12-07 23:00:00",
+            "ts_utc": "2026-12-08 02:00:00",
+            "action": "FUNDING",
+            "price": 59.06,
+            "quantity": 25.866688039670645,
+            "fee_usd": 0.0,
+            "pnl_usd": 0.03
+          },
+          {
+            "rowid": 563,
+            "trade_id": "d7cb8bed",
+            "ts_brt": "2026-12-08 06:15:16",
+            "ts_utc": "2026-12-08 09:15:16",
+            "action": "TRAILING_STOP",
+            "price": 60.122879029666166,
+            "quantity": 25.866688039670645,
+            "fee_usd": 0.9331,
+            "pnl_usd": 42.2886
+          }
+        ]
+      }
+    ],
+    "oms_orders_dec6_to_dec9": [
+      {
+        "client_order_id": "ORD_SIM_9df5281401ee1fbe",
+        "idempotency_key": "9df5281401ee1fbe",
+        "position_id": "18a2f805",
+        "signal_id": "ORD_SIM_9df5281401ee1fbe",
+        "symbol": "BTCUSDT",
+        "side": "SHORT",
+        "order_type": "MARKET",
+        "price": 43941.10545,
+        "quantity": 0.11406943230344929,
+        "notional": 5012.336953467502,
+        "leverage": 3.0,
+        "strategy_type": "DIRECTIONAL",
+        "state": "CLOSED",
+        "venue": "SIMULATOR",
+        "filled_quantity": 0.11406943230344929,
+        "avg_fill_price": 43941.10545,
+        "created_at_ms": 1796547614233,
+        "updated_at_ms": 1796552248042,
+        "rejection_reason": null,
+        "retry_count": 0,
+        "created_brt": "2026-12-06 06:00:14",
+        "updated_brt": "2026-12-06 07:17:28"
+      },
+      {
+        "client_order_id": "ORD_SIM_61d157b8838b548d",
+        "idempotency_key": "61d157b8838b548d",
+        "position_id": "006e01ca",
+        "signal_id": "ORD_SIM_61d157b8838b548d",
+        "symbol": "SOLUSDT",
+        "side": "SHORT",
+        "order_type": "MARKET",
+        "price": 59.954004000000005,
+        "quantity": 93.9239807461332,
+        "notional": 5631.118717349593,
+        "leverage": 3.0,
+        "strategy_type": "DIRECTIONAL",
+        "state": "CLOSED",
+        "venue": "SIMULATOR",
+        "filled_quantity": 93.9239807461332,
+        "avg_fill_price": 59.954004000000005,
+        "created_at_ms": 1796558415430,
+        "updated_at_ms": 1796560312275,
+        "rejection_reason": null,
+        "retry_count": 0,
+        "created_brt": "2026-12-06 09:00:15",
+        "updated_brt": "2026-12-06 09:31:52"
+      },
+      {
+        "client_order_id": "ORD_SIM_a4d8944d56b81852",
+        "idempotency_key": "a4d8944d56b81852",
+        "position_id": "cf2b0544",
+        "signal_id": "ORD_SIM_a4d8944d56b81852",
+        "symbol": "BTCUSDT",
+        "side": "SHORT",
+        "order_type": "MARKET",
+        "price": 45963.303210000005,
+        "quantity": 0.10779254656889864,
+        "notional": 4954.501501724334,
+        "leverage": 3.0,
+        "strategy_type": "DIRECTIONAL",
+        "state": "CLOSED",
+        "venue": "SIMULATOR",
+        "filled_quantity": 0.10779254656889864,
+        "avg_fill_price": 45963.303210000005,
+        "created_at_ms": 1796569207749,
+        "updated_at_ms": 1796574058789,
+        "rejection_reason": null,
+        "retry_count": 0,
+        "created_brt": "2026-12-06 12:00:07",
+        "updated_brt": "2026-12-06 13:20:58"
+      },
+      {
+        "client_order_id": "ORD_SIM_90a65bcc6f264ad8",
+        "idempotency_key": "90a65bcc6f264ad8",
+        "position_id": "0c17552e",
+        "signal_id": "ORD_SIM_90a65bcc6f264ad8",
+        "symbol": "ETHUSDT",
+        "side": "SHORT",
+        "order_type": "MARKET",
+        "price": 1424.55753,
+        "quantity": 3.6443986762249443,
+        "notional": 5191.655576538276,
+        "leverage": 3.0,
+        "strategy_type": "DIRECTIONAL",
+        "state": "CLOSED",
+        "venue": "SIMULATOR",
+        "filled_quantity": 3.6443986762249443,
+        "avg_fill_price": 1424.55753,
+        "created_at_ms": 1796569208048,
+        "updated_at_ms": 1796573597637,
+        "rejection_reason": null,
+        "retry_count": 0,
+        "created_brt": "2026-12-06 12:00:08",
+        "updated_brt": "2026-12-06 13:13:17"
+      },
+      {
+        "client_order_id": "ORD_SIM_c601fed77666f263",
+        "idempotency_key": "c601fed77666f263",
+        "position_id": "3609ccdc",
+        "signal_id": "ORD_SIM_c601fed77666f263",
+        "symbol": "SOLUSDT",
+        "side": "SHORT",
+        "order_type": "MARKET",
+        "price": 61.79382,
+        "quantity": 86.22229346556882,
+        "notional": 5328.004882398536,
+        "leverage": 3.0,
+        "strategy_type": "DIRECTIONAL",
+        "state": "CLOSED",
+        "venue": "SIMULATOR",
+        "filled_quantity": 86.22229346556882,
+        "avg_fill_price": 61.79382,
+        "created_at_ms": 1796580810517,
+        "updated_at_ms": 1796721316167,
+        "rejection_reason": null,
+        "retry_count": 0,
+        "created_brt": "2026-12-06 15:13:30",
+        "updated_brt": "2026-12-08 06:15:16"
+      },
+      {
+        "client_order_id": "ORD_SIM_6a6679d11db58362",
+        "idempotency_key": "6a6679d11db58362",
+        "position_id": "e928251f",
+        "signal_id": "ORD_SIM_6a6679d11db58362",
+        "symbol": "ETHUSDT",
+        "side": "SHORT",
+        "order_type": "MARKET",
+        "price": 1428.427143,
+        "quantity": 5.562440281150709,
+        "notional": 7945.540678912224,
+        "leverage": 3.0,
+        "strategy_type": "DIRECTIONAL",
+        "state": "CLOSED",
+        "venue": "SIMULATOR",
+        "filled_quantity": 5.562440281150709,
+        "avg_fill_price": 1428.427143,
+        "created_at_ms": 1796695215935,
+        "updated_at_ms": 1796706085221,
+        "rejection_reason": null,
+        "retry_count": 0,
+        "created_brt": "2026-12-07 23:00:15",
+        "updated_brt": "2026-12-08 02:01:25"
+      }
+    ],
+    "trade_causal_attribution_dec6_to_dec9": [
+      {
+        "trade_id": "18a2f805",
+        "source": "EXECUTED",
+        "timestamp": 1796552246949,
+        "symbol": "BTCUSDT",
+        "strategy": "DIRECTIONAL",
+        "side": "SELL",
+        "regime": "SIDEWAYS_RANGE",
+        "live_regime": "SIDEWAYS_RANGE",
+        "realized_r": -1.0365127206669313,
+        "mfe_r": 0.30707280035812984,
+        "mae_r": -1.0091268111450613,
+        "capture_eff": -3.3754624944250273,
+        "total_cost_r": 0.036312720666930996,
+        "timing_label": "STOPPED_ADVERSE",
+        "exit_label": "FULL_STOP",
+        "cost_viable": 1,
+        "ts_brt": "2026-12-06 07:17:26",
+        "payload": {
+          "direction_ok": false,
+          "direction_score": 0.30707280035812984,
+          "mfe_r": 0.30707280035812984,
+          "mae_r": -1.0091268111450613,
+          "mae_before_05r": -1.0091268111450613,
+          "timing_score": 0.0,
+          "timing_label": "STOPPED_ADVERSE",
+          "realized_r": -1.0365127206669313,
+          "capture_eff": -3.3754624944250273,
+          "early_cut_saved_r": 0.0,
+          "exit_label": "FULL_STOP",
+          "fees_r": 0.036312720666930996,
+          "slippage_r": 0.0,
+          "total_cost_r": 0.036312720666930996,
+          "regime_lagged": false,
+          "cost_viable": true,
+          "cost_block_reason": ""
+        }
+      },
+      {
+        "trade_id": "006e01ca",
+        "source": "EXECUTED",
+        "timestamp": 1796560311121,
+        "symbol": "SOLUSDT",
+        "strategy": "DIRECTIONAL",
+        "side": "SELL",
+        "regime": "SIDEWAYS_RANGE",
+        "live_regime": "BULL_TREND",
+        "realized_r": -1.041345379858279,
+        "mfe_r": 0.07100137113354102,
+        "mae_r": -1.1207506085136711,
+        "capture_eff": -14.666553099371738,
+        "total_cost_r": 0.041145379858280796,
+        "timing_label": "STOPPED_ADVERSE",
+        "exit_label": "FULL_STOP",
+        "cost_viable": 1,
+        "ts_brt": "2026-12-06 09:31:51",
+        "payload": {
+          "direction_ok": false,
+          "direction_score": 0.07100137113354102,
+          "mfe_r": 0.07100137113354102,
+          "mae_r": -1.1207506085136711,
+          "mae_before_05r": -1.1207506085136711,
+          "timing_score": 0.0,
+          "timing_label": "STOPPED_ADVERSE",
+          "realized_r": -1.041345379858279,
+          "capture_eff": -14.666553099371738,
+          "early_cut_saved_r": 0.0,
+          "exit_label": "FULL_STOP",
+          "fees_r": 0.041145379858280796,
+          "slippage_r": 0.0,
+          "total_cost_r": 0.041145379858280796,
+          "regime_lagged": true,
+          "cost_viable": true,
+          "cost_block_reason": ""
+        }
+      },
+      {
+        "trade_id": "0c17552e",
+        "source": "EXECUTED",
+        "timestamp": 1796573595846,
+        "symbol": "ETHUSDT",
+        "strategy": "DIRECTIONAL",
+        "side": "SELL",
+        "regime": "SIDEWAYS_RANGE",
+        "live_regime": "BULL_TREND",
+        "realized_r": -1.0385817869368077,
+        "mfe_r": 0.21338567556414104,
+        "mae_r": -1.0485257514469475,
+        "capture_eff": -4.8671579485878995,
+        "total_cost_r": 0.03838178693681145,
+        "timing_label": "STOPPED_ADVERSE",
+        "exit_label": "FULL_STOP",
+        "cost_viable": 1,
+        "ts_brt": "2026-12-06 13:13:15",
+        "payload": {
+          "direction_ok": false,
+          "direction_score": 0.21338567556414104,
+          "mfe_r": 0.21338567556414104,
+          "mae_r": -1.0485257514469475,
+          "mae_before_05r": -1.0485257514469475,
+          "timing_score": 0.0,
+          "timing_label": "STOPPED_ADVERSE",
+          "realized_r": -1.0385817869368077,
+          "capture_eff": -4.8671579485878995,
+          "early_cut_saved_r": 0.0,
+          "exit_label": "FULL_STOP",
+          "fees_r": 0.03838178693681145,
+          "slippage_r": 0.0,
+          "total_cost_r": 0.03838178693681145,
+          "regime_lagged": true,
+          "cost_viable": true,
+          "cost_block_reason": ""
+        }
+      },
+      {
+        "trade_id": "cf2b0544",
+        "source": "EXECUTED",
+        "timestamp": 1796574057510,
+        "symbol": "BTCUSDT",
+        "strategy": "DIRECTIONAL",
+        "side": "SELL",
+        "regime": "SIDEWAYS_RANGE",
+        "live_regime": "BULL_TREND",
+        "realized_r": -1.0368526765905992,
+        "mfe_r": 0.2345947198256575,
+        "mae_r": -1.0092117873795403,
+        "capture_eff": -4.4197613542246454,
+        "total_cost_r": 0.03665267659060242,
+        "timing_label": "STOPPED_ADVERSE",
+        "exit_label": "FULL_STOP",
+        "cost_viable": 1,
+        "ts_brt": "2026-12-06 13:20:57",
+        "payload": {
+          "direction_ok": false,
+          "direction_score": 0.2345947198256575,
+          "mfe_r": 0.2345947198256575,
+          "mae_r": -1.0092117873795403,
+          "mae_before_05r": -1.0092117873795403,
+          "timing_score": 0.0,
+          "timing_label": "STOPPED_ADVERSE",
+          "realized_r": -1.0368526765905992,
+          "capture_eff": -4.4197613542246454,
+          "early_cut_saved_r": 0.0,
+          "exit_label": "FULL_STOP",
+          "fees_r": 0.03665267659060242,
+          "slippage_r": 0.0,
+          "total_cost_r": 0.03665267659060242,
+          "regime_lagged": true,
+          "cost_viable": true,
+          "cost_block_reason": ""
+        }
+      },
+      {
+        "trade_id": "e928251f",
+        "source": "EXECUTED",
+        "timestamp": 1796706084699,
+        "symbol": "ETHUSDT",
+        "strategy": "DIRECTIONAL",
+        "side": "SELL",
+        "regime": "BEAR_TREND",
+        "live_regime": "SIDEWAYS_RANGE",
+        "realized_r": -1.0590804301433876,
+        "mfe_r": 0.2792947124097053,
+        "mae_r": -1.0147678923519916,
+        "capture_eff": -3.791981670565222,
+        "total_cost_r": 0.05888043014339102,
+        "timing_label": "STOPPED_ADVERSE",
+        "exit_label": "FULL_STOP",
+        "cost_viable": 1,
+        "ts_brt": "2026-12-08 02:01:24",
+        "payload": {
+          "direction_ok": false,
+          "direction_score": 0.2792947124097053,
+          "mfe_r": 0.2792947124097053,
+          "mae_r": -1.0147678923519916,
+          "mae_before_05r": -1.0147678923519916,
+          "timing_score": 0.0,
+          "timing_label": "STOPPED_ADVERSE",
+          "realized_r": -1.0590804301433876,
+          "capture_eff": -3.791981670565222,
+          "early_cut_saved_r": 0.0,
+          "exit_label": "FULL_STOP",
+          "fees_r": 0.05888043014339102,
+          "slippage_r": 0.0,
+          "total_cost_r": 0.05888043014339102,
+          "regime_lagged": true,
+          "cost_viable": true,
+          "cost_block_reason": ""
+        }
+      },
+      {
+        "trade_id": "3609ccdc",
+        "source": "EXECUTED",
+        "timestamp": 1796721316570,
+        "symbol": "SOLUSDT",
+        "strategy": "DIRECTIONAL",
+        "side": "SELL",
+        "regime": "BULL_TREND",
+        "live_regime": "BULL_TREND",
+        "realized_r": 1.7302568857010716,
+        "mfe_r": 2.54198290979877,
+        "mae_r": -0.9099917898479357,
+        "capture_eff": 0.6806721158632979,
+        "total_cost_r": 0.025226305655494278,
+        "timing_label": "EARLY_ENTRY_GOOD_DIRECTION",
+        "exit_label": "STRONG_CAPTURE",
+        "cost_viable": 1,
+        "ts_brt": "2026-12-08 06:15:16",
+        "payload": {
+          "direction_ok": true,
+          "direction_score": 1.0,
+          "mfe_r": 2.54198290979877,
+          "mae_r": -0.9099917898479357,
+          "mae_before_05r": -0.9099917898479357,
+          "timing_score": 0.09000821015206428,
+          "timing_label": "EARLY_ENTRY_GOOD_DIRECTION",
+          "realized_r": 1.7302568857010716,
+          "capture_eff": 0.6806721158632979,
+          "early_cut_saved_r": 0.0,
+          "exit_label": "STRONG_CAPTURE",
+          "fees_r": 0.025226305655494278,
+          "slippage_r": 0.0,
+          "total_cost_r": 0.025226305655494278,
+          "regime_lagged": false,
+          "cost_viable": true,
+          "cost_block_reason": ""
+        }
+      }
+    ]
+  },
+  "trade_drought_root_cause": {
+    "signal_funnel_daily_brt": {
+      "2026-12-06": {
+        "DAY_TRADE": {
+          "candidate": 59,
+          "committee_agree": 17,
+          "confidence_ok": 17,
+          "evaluated": 59,
+          "reject:committee_disagree": 26,
+          "reject:cooldown": 6,
+          "reject:gate_blocked": 12,
+          "risk_ok": 17,
+          "reject:low_confidence": 8,
+          "executed": 5,
+          "gate_passed": 5,
+          "reject:margin": 18,
+          "reject:bar_limit": 1,
+          "reject:breaker": 9
+        },
+        "GOLDEN_POT": {
+          "evaluated": 1758,
+          "reject:climax_exhaustion": 7,
+          "reject:gp_timing_guard": 6,
+          "reject:no_trigger": 1744,
+          "candidate": 1,
+          "reject:low_confidence": 1,
+          "reject:breaker": 25,
+          "reject:stale_candle": 9
+        },
+        "SCALP": {
+          "evaluated": 528,
+          "reject:no_trigger": 527,
+          "reject:breaker": 54,
+          "reject:stale_bar": 6,
+          "reject:low_confidence": 1
+        },
+        "SWING_4H": {
+          "evaluated": 18,
+          "reject:no_trigger": 18,
+          "reject:breaker": 3
+        }
+      },
+      "2026-12-07": {
+        "DAY_TRADE": {
+          "candidate": 54,
+          "committee_agree": 13,
+          "confidence_ok": 13,
+          "evaluated": 54,
+          "reject:committee_disagree": 16,
+          "reject:gate_blocked": 12,
+          "reject:margin": 28,
+          "risk_ok": 13,
+          "reject:veto": 9,
+          "reject:low_confidence": 16,
+          "executed": 1,
+          "gate_passed": 1
+        },
+        "GOLDEN_POT": {
+          "evaluated": 1886,
+          "reject:gp_timing_guard": 3,
+          "reject:no_trigger": 1879,
+          "reject:climax_exhaustion": 4,
+          "reject:stale_candle": 10
+        },
+        "SCALP": {
+          "evaluated": 576,
+          "reject:no_trigger": 572,
+          "reject:stale_bar": 18,
+          "reject:low_confidence": 4
+        },
+        "SWING_4H": {
+          "evaluated": 18,
+          "reject:no_trigger": 18,
+          "reject:stale_bar": 12
+        }
+      },
+      "2026-12-08": {
+        "DAY_TRADE": {
+          "candidate": 61,
+          "evaluated": 61,
+          "reject:low_confidence": 31,
+          "reject:margin": 9,
+          "reject:breaker": 15,
+          "reject:committee_disagree": 26,
+          "reject:cooldown": 3,
+          "reject:veto": 1
+        },
+        "GOLDEN_POT": {
+          "evaluated": 1746,
+          "reject:climax_exhaustion": 4,
+          "reject:gp_timing_guard": 6,
+          "reject:no_trigger": 1736,
+          "reject:breaker": 27
+        },
+        "SCALP": {
+          "evaluated": 534,
+          "reject:no_trigger": 530,
+          "reject:breaker": 66,
+          "reject:low_confidence": 4,
+          "candidate": 1
+        },
+        "SWING_4H": {
+          "evaluated": 18,
+          "reject:no_trigger": 18,
+          "reject:breaker": 9,
+          "reject:stale_bar": 3
+        }
+      },
+      "2026-12-09": {
+        "DAY_TRADE": {
+          "candidate": 45,
+          "evaluated": 45,
+          "reject:committee_disagree": 24,
+          "reject:low_confidence": 16,
+          "committee_agree": 5,
+          "confidence_ok": 5,
+          "reject:gate_blocked": 5,
+          "risk_ok": 5
+        },
+        "GOLDEN_POT": {
+          "evaluated": 1110,
+          "reject:climax_exhaustion": 15,
+          "reject:no_trigger": 1086,
+          "reject:gp_timing_guard": 9
+        },
+        "SCALP": {
+          "evaluated": 342,
+          "reject:no_trigger": 342
+        },
+        "SWING_4H": {
+          "evaluated": 12,
+          "reject:no_trigger": 12
+        }
+      }
+    },
+    "signal_funnel_hourly_dec7_to_dec9_brt": {
+      "2026-12-07": {
+        "2026-12-07 00:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:gate_blocked": 1,
+            "reject:margin": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:gp_timing_guard": 1,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 01:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 2,
+            "confidence_ok": 2,
+            "evaluated": 2,
+            "reject:gate_blocked": 2,
+            "reject:margin": 1,
+            "risk_ok": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 82,
+            "reject:no_trigger": 82
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-07 02:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:gate_blocked": 1,
+            "reject:margin": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 03:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:gate_blocked": 1,
+            "reject:margin": 1,
+            "reject:veto": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:no_trigger": 79
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 04:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:gate_blocked": 1,
+            "reject:margin": 1,
+            "reject:veto": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 05:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:gate_blocked": 1,
+            "reject:margin": 1,
+            "reject:veto": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 82,
+            "reject:climax_exhaustion": 1,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-07 06:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:gate_blocked": 1,
+            "reject:margin": 1,
+            "reject:veto": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 76,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 07:00": {
+          "DAY_TRADE": {
+            "candidate": 4,
+            "committee_agree": 2,
+            "confidence_ok": 2,
+            "evaluated": 4,
+            "reject:gate_blocked": 2,
+            "reject:margin": 2,
+            "reject:veto": 2,
+            "risk_ok": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 84,
+            "reject:no_trigger": 84
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24,
+            "reject:stale_bar": 6
+          },
+          "SWING_4H": {
+            "reject:stale_bar": 3
+          }
+        },
+        "2026-12-07 08:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:gate_blocked": 1,
+            "reject:margin": 1,
+            "reject:veto": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 80,
+            "reject:no_trigger": 80
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 09:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:margin": 1,
+            "reject:veto": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-07 10:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:margin": 1,
+            "reject:veto": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 76,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 11:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:low_confidence": 2,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 12:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:low_confidence": 2,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:climax_exhaustion": 2,
+            "reject:gp_timing_guard": 1,
+            "reject:no_trigger": 74
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 13:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 2,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-07 14:00": {
+          "DAY_TRADE": {
+            "candidate": 6,
+            "evaluated": 6,
+            "reject:committee_disagree": 3,
+            "reject:low_confidence": 3,
+            "reject:margin": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:no_trigger": 79,
+            "reject:stale_candle": 10
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24,
+            "reject:stale_bar": 12
+          },
+          "SWING_4H": {
+            "reject:stale_bar": 6
+          }
+        },
+        "2026-12-07 15:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 81,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 16:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 80,
+            "reject:no_trigger": 80
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 17:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:no_trigger": 79
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-07 18:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 19:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 76,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 20:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 75,
+            "reject:no_trigger": 75
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-07 21:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 80,
+            "reject:no_trigger": 80
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:low_confidence": 3,
+            "reject:no_trigger": 21
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-07 22:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "reject:gate_blocked": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:low_confidence": 1,
+            "reject:no_trigger": 23
+          },
+          "SWING_4H": {
+            "reject:stale_bar": 3
+          }
+        },
+        "2026-12-07 23:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 2,
+            "executed": 1,
+            "gate_passed": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 2,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:climax_exhaustion": 1,
+            "reject:gp_timing_guard": 1,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        }
+      },
+      "2026-12-08": {
+        "2026-12-08 00:00": {
+          "DAY_TRADE": {
+            "candidate": 1,
+            "evaluated": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:climax_exhaustion": 1,
+            "reject:gp_timing_guard": 1,
+            "reject:no_trigger": 75
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 01:00": {
+          "DAY_TRADE": {
+            "candidate": 1,
+            "evaluated": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 81,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-08 02:00": {
+          "DAY_TRADE": {
+            "candidate": 1,
+            "evaluated": 1,
+            "reject:breaker": 3,
+            "reject:committee_disagree": 1,
+            "reject:margin": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 6,
+            "reject:breaker": 12,
+            "reject:no_trigger": 6
+          },
+          "SCALP": {
+            "evaluated": 6,
+            "reject:breaker": 24,
+            "reject:no_trigger": 6
+          },
+          "SWING_4H": {
+            "reject:breaker": 3
+          }
+        },
+        "2026-12-08 03:00": {
+          "DAY_TRADE": {
+            "reject:breaker": 9
+          },
+          "GOLDEN_POT": {
+            "reject:breaker": 14
+          },
+          "SCALP": {
+            "reject:breaker": 36
+          },
+          "SWING_4H": {
+            "reject:breaker": 6
+          }
+        },
+        "2026-12-08 04:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:breaker": 3,
+            "reject:committee_disagree": 1,
+            "reject:cooldown": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 80,
+            "reject:breaker": 1,
+            "reject:no_trigger": 80
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:breaker": 6,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "reject:stale_bar": 3
+          }
+        },
+        "2026-12-08 05:00": {
+          "DAY_TRADE": {
+            "candidate": 2,
+            "evaluated": 2,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 1,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 82,
+            "reject:no_trigger": 82
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-08 06:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:cooldown": 1,
+            "reject:low_confidence": 2,
+            "reject:margin": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:climax_exhaustion": 1,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 07:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:cooldown": 1,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:no_trigger": 79
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 08:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 82,
+            "reject:climax_exhaustion": 1,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 09:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:gp_timing_guard": 1,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-08 10:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:gp_timing_guard": 1,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 11:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 12:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:low_confidence": 2,
+            "reject:veto": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 81,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:low_confidence": 1,
+            "reject:no_trigger": 23
+          }
+        },
+        "2026-12-08 13:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:low_confidence": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 82,
+            "reject:no_trigger": 82
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-08 14:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:low_confidence": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 76,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 15:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 16:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 81,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 17:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 76,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-08 18:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 19:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 20:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 81,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 21:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 81,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-08 22:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:low_confidence": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:gp_timing_guard": 2,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-08 23:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:climax_exhaustion": 1,
+            "reject:gp_timing_guard": 1,
+            "reject:no_trigger": 75
+          },
+          "SCALP": {
+            "candidate": 1,
+            "evaluated": 24,
+            "reject:low_confidence": 3,
+            "reject:no_trigger": 21
+          }
+        }
+      },
+      "2026-12-09": {
+        "2026-12-09 00:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:climax_exhaustion": 1,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 01:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 76,
+            "reject:gp_timing_guard": 2,
+            "reject:no_trigger": 74
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-09 02:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 03:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 76,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 04:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:no_trigger": 78
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 05:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:climax_exhaustion": 2,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-09 06:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 77,
+            "reject:no_trigger": 77
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 07:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 79,
+            "reject:no_trigger": 79
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 08:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:low_confidence": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 81,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 09:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:low_confidence": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 75,
+            "reject:gp_timing_guard": 2,
+            "reject:no_trigger": 73
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-09 10:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 80,
+            "reject:climax_exhaustion": 1,
+            "reject:gp_timing_guard": 3,
+            "reject:no_trigger": 76
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 11:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "committee_agree": 2,
+            "confidence_ok": 2,
+            "evaluated": 3,
+            "reject:gate_blocked": 2,
+            "reject:low_confidence": 1,
+            "risk_ok": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 78,
+            "reject:climax_exhaustion": 9,
+            "reject:gp_timing_guard": 2,
+            "reject:no_trigger": 67
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 12:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "evaluated": 3,
+            "reject:committee_disagree": 3
+          },
+          "GOLDEN_POT": {
+            "evaluated": 80,
+            "reject:no_trigger": 80
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          }
+        },
+        "2026-12-09 13:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "committee_agree": 1,
+            "confidence_ok": 1,
+            "evaluated": 3,
+            "reject:committee_disagree": 2,
+            "reject:gate_blocked": 1,
+            "risk_ok": 1
+          },
+          "GOLDEN_POT": {
+            "evaluated": 83,
+            "reject:climax_exhaustion": 2,
+            "reject:no_trigger": 81
+          },
+          "SCALP": {
+            "evaluated": 24,
+            "reject:no_trigger": 24
+          },
+          "SWING_4H": {
+            "evaluated": 3,
+            "reject:no_trigger": 3
+          }
+        },
+        "2026-12-09 14:00": {
+          "DAY_TRADE": {
+            "candidate": 3,
+            "committee_agree": 2,
+            "confidence_ok": 2,
+            "evaluated": 3,
+            "reject:committee_disagree": 1,
+            "reject:gate_blocked": 2,
+            "risk_ok": 2
+          },
+          "GOLDEN_POT": {
+            "evaluated": 13,
+            "reject:no_trigger": 13
+          },
+          "SCALP": {
+            "evaluated": 6,
+            "reject:no_trigger": 6
+          }
+        }
+      }
+    },
+    "flow_gate_log_daily_summary": {
+      "2026-12-06": {
+        "DIRECTIONAL|SELL|BLOCKED|OK|no_flow_confluence": 11,
+        "DIRECTIONAL|SELL|BLOCKED|OK|flow_buy_confirmed": 1,
+        "DIRECTIONAL|SELL|PASSED|OK|flow_sell_confirmed": 5
+      },
+      "2026-12-07": {
+        "DIRECTIONAL|SELL|BLOCKED|OK|no_flow_confluence": 9,
+        "DIRECTIONAL|SELL|BLOCKED|OK|flow_buy_confirmed": 3,
+        "DIRECTIONAL|SELL|PASSED|OK|flow_sell_confirmed": 1
+      },
+      "2026-12-09": {
+        "DIRECTIONAL|SELL|BLOCKED|OK|no_flow_confluence": 5
+      }
+    },
+    "flow_gate_log_dec7_to_dec9_events": [
+      {
+        "id": 1024,
+        "ts_ms": 1796612411810,
+        "ts_brt": "2026-12-07 00:00:11",
+        "hour_brt": "2026-12-07 00:00",
+        "symbol": "BTCUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": 0.0893,
+        "book_imb_10": -0.2899,
+        "spread_bps": 0.0212,
+        "confidence": 0.7069,
+        "consensus_score": -0.4742
+      },
+      {
+        "id": 1025,
+        "ts_ms": 1796616007878,
+        "ts_brt": "2026-12-07 01:00:07",
+        "hour_brt": "2026-12-07 01:00",
+        "symbol": "BTCUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "BUY",
+        "tape_reason": "flow_buy_confirmed",
+        "taker_imb_5m": 0.1787,
+        "book_imb_10": 0.441,
+        "spread_bps": 0.0212,
+        "confidence": 0.7034,
+        "consensus_score": -0.4718
+      },
+      {
+        "id": 1026,
+        "ts_ms": 1796616008092,
+        "ts_brt": "2026-12-07 01:00:08",
+        "hour_brt": "2026-12-07 01:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": 0.0361,
+        "book_imb_10": 0.1769,
+        "spread_bps": 0.0681,
+        "confidence": 0.7234,
+        "consensus_score": -0.7234
+      },
+      {
+        "id": 1027,
+        "ts_ms": 1796619610780,
+        "ts_brt": "2026-12-07 02:00:10",
+        "hour_brt": "2026-12-07 02:00",
+        "symbol": "BTCUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": -0.0032,
+        "book_imb_10": -0.3384,
+        "spread_bps": 0.0211,
+        "confidence": 0.716,
+        "consensus_score": -0.4803
+      },
+      {
+        "id": 1028,
+        "ts_ms": 1796623289084,
+        "ts_brt": "2026-12-07 03:01:29",
+        "hour_brt": "2026-12-07 03:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "BUY",
+        "tape_reason": "flow_buy_confirmed",
+        "taker_imb_5m": 0.2577,
+        "book_imb_10": -0.1048,
+        "spread_bps": 0.0673,
+        "confidence": 0.7512,
+        "consensus_score": -0.7512
+      },
+      {
+        "id": 1029,
+        "ts_ms": 1796626812670,
+        "ts_brt": "2026-12-07 04:00:12",
+        "hour_brt": "2026-12-07 04:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": 0.1219,
+        "book_imb_10": 0.153,
+        "spread_bps": 0.0672,
+        "confidence": 0.756,
+        "consensus_score": -0.756
+      },
+      {
+        "id": 1030,
+        "ts_ms": 1796630405975,
+        "ts_brt": "2026-12-07 05:00:05",
+        "hour_brt": "2026-12-07 05:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "BUY",
+        "tape_reason": "flow_buy_confirmed",
+        "taker_imb_5m": 0.2699,
+        "book_imb_10": 0.1755,
+        "spread_bps": 0.0672,
+        "confidence": 0.7522,
+        "consensus_score": -0.7522
+      },
+      {
+        "id": 1031,
+        "ts_ms": 1796634016880,
+        "ts_brt": "2026-12-07 06:00:16",
+        "hour_brt": "2026-12-07 06:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": -0.0687,
+        "book_imb_10": 0.0008,
+        "spread_bps": 0.0665,
+        "confidence": 0.7656,
+        "consensus_score": -0.5136
+      },
+      {
+        "id": 1032,
+        "ts_ms": 1796637616256,
+        "ts_brt": "2026-12-07 07:00:16",
+        "hour_brt": "2026-12-07 07:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": -0.1778,
+        "book_imb_10": 0.1443,
+        "spread_bps": 0.0666,
+        "confidence": 0.7694,
+        "consensus_score": -0.7694
+      },
+      {
+        "id": 1033,
+        "ts_ms": 1796640672430,
+        "ts_brt": "2026-12-07 07:51:12",
+        "hour_brt": "2026-12-07 07:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": 0.1196,
+        "book_imb_10": 0.1219,
+        "spread_bps": 0.0673,
+        "confidence": 0.7694,
+        "consensus_score": -0.7694
+      },
+      {
+        "id": 1034,
+        "ts_ms": 1796643140525,
+        "ts_brt": "2026-12-07 08:32:20",
+        "hour_brt": "2026-12-07 08:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": 0.2091,
+        "book_imb_10": -0.3239,
+        "spread_bps": 0.0673,
+        "confidence": 0.7266,
+        "consensus_score": -0.7266
+      },
+      {
+        "id": 1035,
+        "ts_ms": 1796691642757,
+        "ts_brt": "2026-12-07 22:00:42",
+        "hour_brt": "2026-12-07 22:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": 0.1284,
+        "book_imb_10": -0.4666,
+        "spread_bps": 0.0696,
+        "confidence": 0.714,
+        "consensus_score": -0.714
+      },
+      {
+        "id": 1036,
+        "ts_ms": 1796695215927,
+        "ts_brt": "2026-12-07 23:00:15",
+        "hour_brt": "2026-12-07 23:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "PASSED",
+        "tape_status": "OK",
+        "tape_vote": "SELL",
+        "tape_reason": "flow_sell_confirmed",
+        "taker_imb_5m": -0.3544,
+        "book_imb_10": -0.1024,
+        "spread_bps": 0.07,
+        "confidence": 0.7218,
+        "consensus_score": -0.4842
+      },
+      {
+        "id": 1037,
+        "ts_ms": 1796824816234,
+        "ts_brt": "2026-12-09 11:00:16",
+        "hour_brt": "2026-12-09 11:00",
+        "symbol": "BTCUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": -0.0838,
+        "book_imb_10": 0.1944,
+        "spread_bps": 0.0202,
+        "confidence": 0.7573,
+        "consensus_score": -0.7573
+      },
+      {
+        "id": 1038,
+        "ts_ms": 1796824816453,
+        "ts_brt": "2026-12-09 11:00:16",
+        "hour_brt": "2026-12-09 11:00",
+        "symbol": "SOLUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": -0.1619,
+        "book_imb_10": 0.2814,
+        "spread_bps": 0.1612,
+        "confidence": 0.7395,
+        "consensus_score": -0.7395
+      },
+      {
+        "id": 1039,
+        "ts_ms": 1796832014784,
+        "ts_brt": "2026-12-09 13:00:14",
+        "hour_brt": "2026-12-09 13:00",
+        "symbol": "SOLUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": -0.0914,
+        "book_imb_10": 0.0396,
+        "spread_bps": 0.1593,
+        "confidence": 0.747,
+        "consensus_score": -0.5011
+      },
+      {
+        "id": 1040,
+        "ts_ms": 1796835605340,
+        "ts_brt": "2026-12-09 14:00:05",
+        "hour_brt": "2026-12-09 14:00",
+        "symbol": "ETHUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": -0.1391,
+        "book_imb_10": 0.143,
+        "spread_bps": 0.0664,
+        "confidence": 0.7259,
+        "consensus_score": -0.7259
+      },
+      {
+        "id": 1041,
+        "ts_ms": 1796835605466,
+        "ts_brt": "2026-12-09 14:00:05",
+        "hour_brt": "2026-12-09 14:00",
+        "symbol": "SOLUSDT",
+        "strategy_type": "DIRECTIONAL",
+        "direction": "SELL",
+        "decision": "BLOCKED",
+        "tape_status": "OK",
+        "tape_vote": "HOLD",
+        "tape_reason": "no_flow_confluence",
+        "taker_imb_5m": 0.0227,
+        "book_imb_10": 0.1757,
+        "spread_bps": 0.1613,
+        "confidence": 0.7217,
+        "consensus_score": -0.7217
+      }
+    ],
+    "circuit_breaker_and_cooldown_forensics": {
+      "circuit_breaker_state_current": {
+        "id": 1,
+        "state": "CLEAR",
+        "is_trading_allowed": 1,
+        "reason": "Condições operacionais normais. Sem travas ativas.",
+        "cooldown_until": 1796713285267,
+        "is_rollback_active": 0,
+        "updated_at": 1796721316224,
+        "day_start_equity": 0.0,
+        "day_str": "",
+        "daily_drawdown_pct": 0.0,
+        "loss_streak_baseline": 0,
+        "cooldown_until_brt": "2026-12-08 04:01:25",
+        "updated_at_brt": "2026-12-08 06:15:16"
+      },
+      "circuit_breaker_events_dec6_to_dec9": [
+        {
+          "id": 92,
+          "timestamp": 1796573597688,
+          "event_type": "CONSECUTIVE_LOSS_COOLDOWN",
+          "state": "COOLDOWN",
+          "reason": "COOLDOWN ACIONADO: 4 perdas consecutivas detectadas. Bloqueio temporário de 120min para evitar overfitting a regime desfavorável.",
+          "drawdown_pct": 6.109844250570178,
+          "consecutive_losses": 4,
+          "cooldown_until": 1796580797688,
+          "ts_brt": "2026-12-06 13:13:17",
+          "ts_utc": "2026-12-06 16:13:17",
+          "cooldown_until_brt": "2026-12-06 15:13:17",
+          "cooldown_until_utc": "2026-12-06 18:13:17",
+          "actions": [
+            "PAUSE_TRADING_2H",
+            "PREVENT_REVENGE_TRADING"
+          ]
+        },
+        {
+          "id": 93,
+          "timestamp": 1796706085267,
+          "event_type": "CONSECUTIVE_LOSS_COOLDOWN",
+          "state": "COOLDOWN",
+          "reason": "COOLDOWN ACIONADO: 6 perdas consecutivas detectadas. Bloqueio temporário de 120min para evitar overfitting a regime desfavorável.",
+          "drawdown_pct": 5.7085089834207405,
+          "consecutive_losses": 6,
+          "cooldown_until": 1796713285267,
+          "ts_brt": "2026-12-08 02:01:25",
+          "ts_utc": "2026-12-08 05:01:25",
+          "cooldown_until_brt": "2026-12-08 04:01:25",
+          "cooldown_until_utc": "2026-12-08 07:01:25",
+          "actions": [
+            "PAUSE_TRADING_2H",
+            "PREVENT_REVENGE_TRADING"
+          ]
+        }
+      ],
+      "circuit_breaker_daily_dec5_to_dec9": [
+        {
+          "day_str": "2026-12-05",
+          "day_start_equity": 11314.336544340764,
+          "high_water_equity": 11383.484073888516,
+          "daily_drawdown_pct": 0.0,
+          "updated_at": 1796480196845,
+          "updated_brt": "2026-12-05 11:16:36"
+        },
+        {
+          "day_str": "2026-12-06",
+          "day_start_equity": 11229.848760138093,
+          "high_water_equity": 11229.848760138093,
+          "daily_drawdown_pct": 4.136047867711674,
+          "updated_at": 1796580807745,
+          "updated_brt": "2026-12-06 15:13:27"
+        },
+        {
+          "day_str": "2026-12-08",
+          "day_start_equity": 10844.55881348197,
+          "high_water_equity": 10844.55881348197,
+          "daily_drawdown_pct": 0.10231478607919851,
+          "updated_at": 1796721316224,
+          "updated_brt": "2026-12-08 06:15:16"
+        }
+      ],
+      "dec8_breaker_exact_timeline": {
+        "trigger_reason": "CONSECUTIVE_LOSS_COOLDOWN (6 consecutive closed-position losses: 7e93d171, 18a2f805, 006e01ca, 0c17552e, cf2b0544, e928251f; drawdown_pct=5.7085%; 120min pause). Note: 3609ccdc had partial TPs on Dec 7 but was still OPEN so did not break closed-position loss streak until 06:15:16 BRT.",
+        "trigger_event_id": 93,
+        "trigger_timestamp_ms": 1796706085267,
+        "trigger_timestamp_brt": "2026-12-08 02:01:25",
+        "trigger_timestamp_utc": "2026-12-08 05:01:25",
+        "cooldown_until_ms": 1796713285267,
+        "auto_clear_timestamp_brt": "2026-12-08 04:01:25",
+        "auto_clear_timestamp_utc": "2026-12-08 07:01:25",
+        "auto_clear_mechanism": "Dynamic expiry in RollbackGuard.can_open_new_position() (rollback_guard.py:445-449) sets state='CLEAR', is_trading_allowed=1 without logging or resetting cooldown_until=0.",
+        "db_state_updated_at_ms": 1796721316224,
+        "db_state_updated_at_brt": "2026-12-08 06:15:16",
+        "db_state_updated_cause": "Closed position 3609ccdc (SOLUSDT SHORT TRAILING_STOP +$42.29) triggered RollbackGuard.evaluate_telemetry() at 06:15:16 BRT.",
+        "daemon_log_breaker_first_line": 95395,
+        "daemon_log_breaker_first_msg": "[2026-12-08 02:01:30,790] [INFO] [paper_daemon] [BREAKER] GOLDEN_POT bloqueado (RollbackGuard P0).",
+        "daemon_log_breaker_last_line": 95926,
+        "daemon_log_breaker_last_msg": "[2026-12-08 03:51:39,016] [INFO] [paper_daemon] [BREAKER] SWING_4H bloqueado (RollbackGuard P0).",
+        "daemon_log_breaker_count_dec8": 92,
+        "dec8_funnel_reject_breaker_by_hour_brt": {
+          "2026-12-08 02:00": {
+            "DAY_TRADE": {
+              "candidate": 1,
+              "evaluated": 1,
+              "reject:breaker": 3,
+              "reject:committee_disagree": 1,
+              "reject:margin": 2
+            },
+            "GOLDEN_POT": {
+              "evaluated": 6,
+              "reject:breaker": 12,
+              "reject:no_trigger": 6
+            },
+            "SCALP": {
+              "evaluated": 6,
+              "reject:breaker": 24,
+              "reject:no_trigger": 6
+            },
+            "SWING_4H": {
+              "reject:breaker": 3
+            }
+          },
+          "2026-12-08 03:00": {
+            "DAY_TRADE": {
+              "reject:breaker": 9
+            },
+            "GOLDEN_POT": {
+              "reject:breaker": 14
+            },
+            "SCALP": {
+              "reject:breaker": 36
+            },
+            "SWING_4H": {
+              "reject:breaker": 6
+            }
+          },
+          "2026-12-08 04:00": {
+            "DAY_TRADE": {
+              "candidate": 2,
+              "evaluated": 2,
+              "reject:breaker": 3,
+              "reject:committee_disagree": 1,
+              "reject:cooldown": 1,
+              "reject:margin": 1
+            },
+            "GOLDEN_POT": {
+              "evaluated": 80,
+              "reject:breaker": 1,
+              "reject:no_trigger": 80
+            },
+            "SCALP": {
+              "evaluated": 24,
+              "reject:breaker": 6,
+              "reject:no_trigger": 24
+            },
+            "SWING_4H": {
+              "reject:stale_bar": 3
+            }
+          }
+        },
+        "dec8_reject_cooldown_explanation": "DAY_TRADE reject:cooldown (3 total: 1 each at 04:00, 06:00, 07:00 BRT) came from per-symbol _swing_in_cooldown() after ETHUSDT e928251f 2-stop streak (2h cooldown after 02:01:24 SL) and SOLUSDT 3609ccdc close (1h cooldown after 06:15:16 trailing stop), NOT RollbackGuard."
+      }
+    },
+    "committee_and_calibration_diagnostics": {
+      "dec6_to_dec9_cf_votes": {
+        "votes": {
+          "RiskSentinelAgent": {
+            "HOLD": 190,
+            "VETO": 1
+          },
+          "TechnicalAgent": {
+            "SELL": 112,
+            "HOLD": 78
+          },
+          "OrderFlowAgent": {
+            "HOLD": 124,
+            "SELL": 49,
+            "BUY": 17
+          },
+          "SentimentAgent": {
+            "HOLD": 81,
+            "SELL": 109
+          },
+          "MacroAgent": {
+            "SELL": 190
+          },
+          "OnChainAgent": {
+            "SELL": 190
+          }
+        },
+        "calibrated_dampened_counts": {
+          "TechnicalAgent": 107,
+          "OnChainAgent": 77
+        }
+      },
+      "dec7_to_dec9_cf_votes": {
+        "votes": {
+          "RiskSentinelAgent": {
+            "HOLD": 143,
+            "VETO": 1
+          },
+          "TechnicalAgent": {
+            "SELL": 89,
+            "HOLD": 54
+          },
+          "OrderFlowAgent": {
+            "HOLD": 99,
+            "BUY": 15,
+            "SELL": 29
+          },
+          "SentimentAgent": {
+            "HOLD": 34,
+            "SELL": 109
+          },
+          "MacroAgent": {
+            "SELL": 143
+          },
+          "OnChainAgent": {
+            "SELL": 143
+          }
+        },
+        "calibrated_dampened_counts": {
+          "TechnicalAgent": 107,
+          "OnChainAgent": 77
+        }
+      },
+      "agent_regime_calibration": [
+        {
+          "regime": "BULL_TREND",
+          "agent_name": "RiskSentinelAgent",
+          "ece": 0.0,
+          "brier_score": 0.0,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BULL_TREND",
+          "agent_name": "TechnicalAgent",
+          "ece": 0.0,
+          "brier_score": 0.0666,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BULL_TREND",
+          "agent_name": "OrderFlowAgent",
+          "ece": 0.0,
+          "brier_score": 0.0567,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BULL_TREND",
+          "agent_name": "SentimentAgent",
+          "ece": 0.0,
+          "brier_score": 0.0,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BULL_TREND",
+          "agent_name": "MacroAgent",
+          "ece": 0.0,
+          "brier_score": 0.0729,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BULL_TREND",
+          "agent_name": "OnChainAgent",
+          "ece": 0.0,
+          "brier_score": 0.3284,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BEAR_TREND",
+          "agent_name": "RiskSentinelAgent",
+          "ece": 0.0,
+          "brier_score": 0.0,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BEAR_TREND",
+          "agent_name": "TechnicalAgent",
+          "ece": 0.3006,
+          "brier_score": 0.3192,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BEAR_TREND",
+          "agent_name": "OrderFlowAgent",
+          "ece": 0.0407,
+          "brier_score": 0.2245,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BEAR_TREND",
+          "agent_name": "SentimentAgent",
+          "ece": 0.0,
+          "brier_score": 0.2987,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BEAR_TREND",
+          "agent_name": "MacroAgent",
+          "ece": 0.0,
+          "brier_score": 0.2262,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "BEAR_TREND",
+          "agent_name": "OnChainAgent",
+          "ece": 0.2156,
+          "brier_score": 0.3019,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "SIDEWAYS_RANGE",
+          "agent_name": "RiskSentinelAgent",
+          "ece": 0.0,
+          "brier_score": 0.0,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "SIDEWAYS_RANGE",
+          "agent_name": "TechnicalAgent",
+          "ece": 0.4726,
+          "brier_score": 0.4054,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "SIDEWAYS_RANGE",
+          "agent_name": "OrderFlowAgent",
+          "ece": 0.0,
+          "brier_score": 0.4887,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "SIDEWAYS_RANGE",
+          "agent_name": "SentimentAgent",
+          "ece": 0.0,
+          "brier_score": 0.0,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "SIDEWAYS_RANGE",
+          "agent_name": "MacroAgent",
+          "ece": 0.0,
+          "brier_score": 0.5329,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "SIDEWAYS_RANGE",
+          "agent_name": "OnChainAgent",
+          "ece": 0.58,
+          "brier_score": 0.4964,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "HIGH_VOLATILITY_PANIC",
+          "agent_name": "RiskSentinelAgent",
+          "ece": 0.0,
+          "brier_score": 0.0,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "HIGH_VOLATILITY_PANIC",
+          "agent_name": "TechnicalAgent",
+          "ece": 0.0,
+          "brier_score": 0.1714,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "HIGH_VOLATILITY_PANIC",
+          "agent_name": "OrderFlowAgent",
+          "ece": 0.0,
+          "brier_score": 0.4725,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "HIGH_VOLATILITY_PANIC",
+          "agent_name": "SentimentAgent",
+          "ece": 0.0,
+          "brier_score": 0.2034,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "HIGH_VOLATILITY_PANIC",
+          "agent_name": "MacroAgent",
+          "ece": 0.0,
+          "brier_score": 0.1879,
+          "updated_at": 1796721316239
+        },
+        {
+          "regime": "HIGH_VOLATILITY_PANIC",
+          "agent_name": "OnChainAgent",
+          "ece": 0.0,
+          "brier_score": 0.1884,
+          "updated_at": 1796721316239
+        }
+      ],
+      "structural_sub_rule_calibration": [
+        {
+          "sub_rule": "normal_no_sr",
+          "total_samples": 30,
+          "wins": 17,
+          "posterior_wr": 0.5526315789473685,
+          "cumulative_pnl": 752.1019417846654,
+          "multiplier": 1.1053,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "open_air",
+          "total_samples": 19,
+          "wins": 8,
+          "posterior_wr": 0.46296296296296297,
+          "cumulative_pnl": 681.4401113883177,
+          "multiplier": 0.9259,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "poi_confluence",
+          "total_samples": 30,
+          "wins": 11,
+          "posterior_wr": 0.39473684210526316,
+          "cumulative_pnl": -544.9061162544112,
+          "multiplier": 0.0,
+          "is_muted": 1,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "sweep_trigger",
+          "total_samples": 13,
+          "wins": 3,
+          "posterior_wr": 0.3333333333333333,
+          "cumulative_pnl": -433.04016123175205,
+          "multiplier": 0.0,
+          "is_muted": 1,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "buy_flow_unconfirmed",
+          "total_samples": 4,
+          "wins": 0,
+          "posterior_wr": 0.391304347826087,
+          "cumulative_pnl": 0.0,
+          "multiplier": 1.0,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "vwap_breakout_incoherent",
+          "total_samples": 6,
+          "wins": 2,
+          "posterior_wr": 0.41379310344827586,
+          "cumulative_pnl": 0.0,
+          "multiplier": 0.8276,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "directional_near_sr",
+          "total_samples": 1,
+          "wins": 0,
+          "posterior_wr": 0.5,
+          "cumulative_pnl": 0.0,
+          "multiplier": 1.0,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "sym_5m_flow_unavailable",
+          "total_samples": 2,
+          "wins": 2,
+          "posterior_wr": 0.55,
+          "cumulative_pnl": 0.0,
+          "multiplier": 1.0,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "sell_flow_unconfirmed",
+          "total_samples": 0,
+          "wins": 0,
+          "posterior_wr": 0.5294117647058824,
+          "cumulative_pnl": 0.0,
+          "multiplier": 1.0,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        },
+        {
+          "sub_rule": "vwap_reversion_incoherent",
+          "total_samples": 3,
+          "wins": 2,
+          "posterior_wr": 0.5454545454545454,
+          "cumulative_pnl": 0.0,
+          "multiplier": 1.0,
+          "is_muted": 0,
+          "updated_at": 1796721316250
+        }
+      ],
+      "veto_dec7_note": "DAY_TRADE reject:veto=9 on Dec 7 (03:00..10:00 BRT; 2 at 07:00 due to 07:51:06 restart) occurred on BTCUSDT without counterfactual_ledger insertion because Phase-1 RiskSentinelAgent vetoed before committee consensus (_infer_candidate_side returned None). Dec 8 12:00 reject:veto=1 was ETHUSDT SELL SUPPORT_PROXIMITY (0.11% above support; CF r_4h=-1.2106).",
+      "daemon_log_stats": {
+        "nul_bytes": 276,
+        "total_lines": 104475,
+        "restarts_dec6_to_dec9": [
+          {
+            "line": 85975,
+            "ts_brt": "2026-12-06 13:00:21",
+            "msg": "[2026-12-06 13:00:21,046] [INFO] [smart_trade] PaperTradingEngine inicializado com capital de $10,000.00 USD em modo SIMULAÇÃO."
+          },
+          {
+            "line": 90809,
+            "ts_brt": "2026-12-07 07:51:06",
+            "msg": "[2026-12-07 07:51:06,932] [INFO] [smart_trade] PaperTradingEngine inicializado com capital de $10,000.00 USD em modo SIMULAÇÃO."
+          },
+          {
+            "line": 92493,
+            "ts_brt": "2026-12-07 14:33:15",
+            "msg": "[2026-12-07 14:33:15,862] [INFO] [smart_trade] PaperTradingEngine inicializado com capital de $10,000.00 USD em modo SIMULAÇÃO."
+          },
+          {
+            "line": 92575,
+            "ts_brt": "2026-12-07 14:50:26",
+            "msg": "[2026-12-07 14:50:26,297] [INFO] [smart_trade] PaperTradingEngine inicializado com capital de $10,000.00 USD em modo SIMULAÇÃO."
+          },
+          {
+            "line": 94375,
+            "ts_brt": "2026-12-07 22:00:38",
+            "msg": "[2026-12-07 22:00:38,866] [INFO] [smart_trade] PaperTradingEngine inicializado com capital de $10,000.00 USD em modo SIMULAÇÃO."
+          },
+          {
+            "line": 95947,
+            "ts_brt": "2026-12-08 03:57:06",
+            "msg": "[2026-12-08 03:57:06,348] [INFO] [smart_trade] PaperTradingEngine inicializado com capital de $10,000.00 USD em modo SIMULAÇÃO."
+          },
+          {
+            "line": 95961,
+            "ts_brt": "2026-12-08 03:58:26",
+            "msg": "[2026-12-08 03:58:26,057] [INFO] [smart_trade] PaperTradingEngine inicializado com capital de $10,000.00 USD em modo SIMULAÇÃO."
+          }
+        ]
+      }
+    }
+  },
+  "counterfactual_outcome_audit": {
+    "methodology_note": "R-multiples computed by counterfactual_ledger.py as sgn * (px - ref_px) / denom where denom = max(|ref_px - sl_hyp|, ref_px*0.002). Positive R = hypothetical winner (filtered winner); R <= 0 = hypothetical loser (saved capital). Dec 9 includes 17 PARTIAL and 3 PENDING rows lacking r_4h.",
+    "dec6_to_dec9": {
+      "overall": {
+        "count": 222,
+        "status_counts": {
+          "SCORED": 202,
+          "PARTIAL": 17,
+          "PENDING": 3
+        },
+        "r_15m_avg": -0.0561,
+        "r_15m_n": 218,
+        "r_1h_avg": -0.1075,
+        "r_1h_n": 212,
+        "r_2h_avg": -0.1924,
+        "r_2h_n": 203,
+        "r_4h_avg": -0.3763,
+        "r_4h_n": 195,
+        "r_4h_sum": -73.38,
+        "r_4h_saved_capital_count": 123,
+        "r_4h_filtered_winner_count": 72,
+        "latest_r_avg": -0.3879,
+        "latest_r_n": 219,
+        "latest_saved_capital_count": 137,
+        "latest_filtered_winner_count": 82,
+        "mfe_r_avg": 0.7596,
+        "mae_r_avg": -1.2549,
+        "hit_tp1_first_rate": 0.2183,
+        "hit_tp1_first_hits": 31,
+        "hit_tp1_first_n": 142
+      },
+      "by_reject_stage": {
+        "committee_disagree": {
+          "count": 90,
+          "status_counts": {
+            "SCORED": 81,
+            "PARTIAL": 8,
+            "PENDING": 1
+          },
+          "r_15m_avg": -0.0637,
+          "r_15m_n": 89,
+          "r_1h_avg": -0.1028,
+          "r_1h_n": 87,
+          "r_2h_avg": -0.2199,
+          "r_2h_n": 84,
+          "r_4h_avg": -0.4562,
+          "r_4h_n": 81,
+          "r_4h_sum": -36.9551,
+          "r_4h_saved_capital_count": 54,
+          "r_4h_filtered_winner_count": 27,
+          "latest_r_avg": -0.4795,
+          "latest_r_n": 89,
+          "latest_saved_capital_count": 59,
+          "latest_filtered_winner_count": 30,
+          "mfe_r_avg": 0.5873,
+          "mae_r_avg": -1.174,
+          "hit_tp1_first_rate": 0.1739,
+          "hit_tp1_first_hits": 8,
+          "hit_tp1_first_n": 46
+        },
+        "gate_blocked": {
+          "count": 28,
+          "status_counts": {
+            "SCORED": 23,
+            "PARTIAL": 3,
+            "PENDING": 2
+          },
+          "r_15m_avg": 0.0078,
+          "r_15m_n": 26,
+          "r_1h_avg": -0.0271,
+          "r_1h_n": 25,
+          "r_2h_avg": -0.0942,
+          "r_2h_n": 25,
+          "r_4h_avg": -0.0694,
+          "r_4h_n": 23,
+          "r_4h_sum": -1.5956,
+          "r_4h_saved_capital_count": 14,
+          "r_4h_filtered_winner_count": 9,
+          "latest_r_avg": -0.1412,
+          "latest_r_n": 26,
+          "latest_saved_capital_count": 16,
+          "latest_filtered_winner_count": 10,
+          "mfe_r_avg": 0.7088,
+          "mae_r_avg": -0.8668,
+          "hit_tp1_first_rate": 0.2,
+          "hit_tp1_first_hits": 3,
+          "hit_tp1_first_n": 15
+        },
+        "gp_timing_guard": {
+          "count": 24,
+          "status_counts": {
+            "SCORED": 19,
+            "PARTIAL": 5
+          },
+          "r_15m_avg": 0.0226,
+          "r_15m_n": 23,
+          "r_1h_avg": -0.2299,
+          "r_1h_n": 21,
+          "r_2h_avg": 0.2634,
+          "r_2h_n": 15,
+          "r_4h_avg": 0.2449,
+          "r_4h_n": 13,
+          "r_4h_sum": 3.1843,
+          "r_4h_saved_capital_count": 6,
+          "r_4h_filtered_winner_count": 7,
+          "latest_r_avg": 0.1291,
+          "latest_r_n": 24,
+          "latest_saved_capital_count": 11,
+          "latest_filtered_winner_count": 13,
+          "mfe_r_avg": 1.638,
+          "mae_r_avg": -1.7686,
+          "hit_tp1_first_rate": 0.3333,
+          "hit_tp1_first_hits": 8,
+          "hit_tp1_first_n": 24
+        },
+        "low_confidence": {
+          "count": 79,
+          "status_counts": {
+            "SCORED": 78,
+            "PARTIAL": 1
+          },
+          "r_15m_avg": -0.0915,
+          "r_15m_n": 79,
+          "r_1h_avg": -0.1108,
+          "r_1h_n": 78,
+          "r_2h_avg": -0.2904,
+          "r_2h_n": 78,
+          "r_4h_avg": -0.478,
+          "r_4h_n": 77,
+          "r_4h_sum": -36.803,
+          "r_4h_saved_capital_count": 48,
+          "r_4h_filtered_winner_count": 29,
+          "latest_r_avg": -0.5125,
+          "latest_r_n": 79,
+          "latest_saved_capital_count": 50,
+          "latest_filtered_winner_count": 29,
+          "mfe_r_avg": 0.7061,
+          "mae_r_avg": -1.3135,
+          "hit_tp1_first_rate": 0.2143,
+          "hit_tp1_first_hits": 12,
+          "hit_tp1_first_n": 56
+        },
+        "veto": {
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.067,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.2927,
+          "r_1h_n": 1,
+          "r_2h_avg": 0.4717,
+          "r_2h_n": 1,
+          "r_4h_avg": -1.2106,
+          "r_4h_n": 1,
+          "r_4h_sum": -1.2106,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.2106,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.5651,
+          "mae_r_avg": -1.5897,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        }
+      },
+      "by_side": {
+        "BUY": {
+          "count": 16,
+          "status_counts": {
+            "SCORED": 12,
+            "PARTIAL": 4
+          },
+          "r_15m_avg": 0.0468,
+          "r_15m_n": 16,
+          "r_1h_avg": -0.4461,
+          "r_1h_n": 14,
+          "r_2h_avg": -0.4327,
+          "r_2h_n": 8,
+          "r_4h_avg": -0.3761,
+          "r_4h_n": 8,
+          "r_4h_sum": -3.0088,
+          "r_4h_saved_capital_count": 4,
+          "r_4h_filtered_winner_count": 4,
+          "latest_r_avg": -0.2155,
+          "latest_r_n": 16,
+          "latest_saved_capital_count": 8,
+          "latest_filtered_winner_count": 8,
+          "mfe_r_avg": 1.6087,
+          "mae_r_avg": -1.9738,
+          "hit_tp1_first_rate": 0.3125,
+          "hit_tp1_first_hits": 5,
+          "hit_tp1_first_n": 16
+        },
+        "SELL": {
+          "count": 206,
+          "status_counts": {
+            "SCORED": 190,
+            "PARTIAL": 13,
+            "PENDING": 3
+          },
+          "r_15m_avg": -0.0643,
+          "r_15m_n": 202,
+          "r_1h_avg": -0.0836,
+          "r_1h_n": 198,
+          "r_2h_avg": -0.1825,
+          "r_2h_n": 195,
+          "r_4h_avg": -0.3763,
+          "r_4h_n": 187,
+          "r_4h_sum": -70.3712,
+          "r_4h_saved_capital_count": 119,
+          "r_4h_filtered_winner_count": 68,
+          "latest_r_avg": -0.4014,
+          "latest_r_n": 203,
+          "latest_saved_capital_count": 129,
+          "latest_filtered_winner_count": 74,
+          "mfe_r_avg": 0.6927,
+          "mae_r_avg": -1.1982,
+          "hit_tp1_first_rate": 0.2063,
+          "hit_tp1_first_hits": 26,
+          "hit_tp1_first_n": 126
+        }
+      },
+      "by_strategy": {
+        "DIRECTIONAL": {
+          "count": 188,
+          "status_counts": {
+            "SCORED": 173,
+            "PARTIAL": 12,
+            "PENDING": 3
+          },
+          "r_15m_avg": -0.0672,
+          "r_15m_n": 185,
+          "r_1h_avg": -0.1101,
+          "r_1h_n": 182,
+          "r_2h_avg": -0.2206,
+          "r_2h_n": 179,
+          "r_4h_avg": -0.4063,
+          "r_4h_n": 173,
+          "r_4h_sum": -70.2901,
+          "r_4h_saved_capital_count": 110,
+          "r_4h_filtered_winner_count": 63,
+          "latest_r_avg": -0.4385,
+          "latest_r_n": 185,
+          "latest_saved_capital_count": 118,
+          "latest_filtered_winner_count": 67,
+          "mfe_r_avg": 0.6471,
+          "mae_r_avg": -1.1852,
+          "hit_tp1_first_rate": 0.1927,
+          "hit_tp1_first_hits": 21,
+          "hit_tp1_first_n": 109
+        },
+        "GOLDEN_POT": {
+          "count": 25,
+          "status_counts": {
+            "SCORED": 20,
+            "PARTIAL": 5
+          },
+          "r_15m_avg": -0.0053,
+          "r_15m_n": 24,
+          "r_1h_avg": -0.2299,
+          "r_1h_n": 21,
+          "r_2h_avg": 0.2634,
+          "r_2h_n": 15,
+          "r_4h_avg": 0.2449,
+          "r_4h_n": 13,
+          "r_4h_sum": 3.1843,
+          "r_4h_saved_capital_count": 6,
+          "r_4h_filtered_winner_count": 7,
+          "latest_r_avg": 0.0981,
+          "latest_r_n": 25,
+          "latest_saved_capital_count": 12,
+          "latest_filtered_winner_count": 13,
+          "mfe_r_avg": 1.5725,
+          "mae_r_avg": -1.7451,
+          "hit_tp1_first_rate": 0.32,
+          "hit_tp1_first_hits": 8,
+          "hit_tp1_first_n": 25
+        },
+        "SCALP": {
+          "count": 9,
+          "status_counts": {
+            "SCORED": 9
+          },
+          "r_15m_avg": 0.0344,
+          "r_15m_n": 9,
+          "r_1h_avg": 0.2306,
+          "r_1h_n": 9,
+          "r_2h_avg": -0.3916,
+          "r_2h_n": 9,
+          "r_4h_avg": -0.6971,
+          "r_4h_n": 9,
+          "r_4h_sum": -6.2742,
+          "r_4h_saved_capital_count": 7,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": -0.6971,
+          "latest_r_n": 9,
+          "latest_saved_capital_count": 7,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.8142,
+          "mae_r_avg": -1.3262,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 8
+        }
+      },
+      "grouped_by_strategy_side_regime_stage_subrule": [
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "normal_no_sr",
+          "count": 53,
+          "status_counts": {
+            "SCORED": 53
+          },
+          "r_15m_avg": -0.0424,
+          "r_15m_n": 53,
+          "r_1h_avg": -0.1358,
+          "r_1h_n": 53,
+          "r_2h_avg": -0.1918,
+          "r_2h_n": 53,
+          "r_4h_avg": -0.4407,
+          "r_4h_n": 53,
+          "r_4h_sum": -23.357,
+          "r_4h_saved_capital_count": 35,
+          "r_4h_filtered_winner_count": 18,
+          "latest_r_avg": -0.4407,
+          "latest_r_n": 53,
+          "latest_saved_capital_count": 35,
+          "latest_filtered_winner_count": 18,
+          "mfe_r_avg": 0.589,
+          "mae_r_avg": -1.2204,
+          "hit_tp1_first_rate": 0.2,
+          "hit_tp1_first_hits": 5,
+          "hit_tp1_first_n": 25
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "poi_confluence",
+          "count": 19,
+          "status_counts": {
+            "SCORED": 19
+          },
+          "r_15m_avg": -0.0755,
+          "r_15m_n": 19,
+          "r_1h_avg": -0.0085,
+          "r_1h_n": 19,
+          "r_2h_avg": 0.0185,
+          "r_2h_n": 19,
+          "r_4h_avg": -0.2243,
+          "r_4h_n": 19,
+          "r_4h_sum": -4.261,
+          "r_4h_saved_capital_count": 10,
+          "r_4h_filtered_winner_count": 9,
+          "latest_r_avg": -0.2243,
+          "latest_r_n": 19,
+          "latest_saved_capital_count": 10,
+          "latest_filtered_winner_count": 9,
+          "mfe_r_avg": 0.7759,
+          "mae_r_avg": -1.0095,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 3,
+          "hit_tp1_first_n": 12
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "normal_no_sr",
+          "count": 18,
+          "status_counts": {
+            "SCORED": 13,
+            "PARTIAL": 4,
+            "PENDING": 1
+          },
+          "r_15m_avg": -0.0946,
+          "r_15m_n": 17,
+          "r_1h_avg": 0.0546,
+          "r_1h_n": 15,
+          "r_2h_avg": -0.0653,
+          "r_2h_n": 13,
+          "r_4h_avg": -0.6677,
+          "r_4h_n": 13,
+          "r_4h_sum": -8.6807,
+          "r_4h_saved_capital_count": 10,
+          "r_4h_filtered_winner_count": 3,
+          "latest_r_avg": -0.5207,
+          "latest_r_n": 17,
+          "latest_saved_capital_count": 12,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 0.6738,
+          "mae_r_avg": -1.014,
+          "hit_tp1_first_rate": 0.2,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 10
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "open_air",
+          "count": 14,
+          "status_counts": {
+            "SCORED": 13,
+            "PARTIAL": 1
+          },
+          "r_15m_avg": -0.0999,
+          "r_15m_n": 14,
+          "r_1h_avg": -0.1802,
+          "r_1h_n": 14,
+          "r_2h_avg": -0.4505,
+          "r_2h_n": 14,
+          "r_4h_avg": -0.5582,
+          "r_4h_n": 13,
+          "r_4h_sum": -7.2563,
+          "r_4h_saved_capital_count": 8,
+          "r_4h_filtered_winner_count": 5,
+          "latest_r_avg": -0.7353,
+          "latest_r_n": 14,
+          "latest_saved_capital_count": 9,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 0.544,
+          "mae_r_avg": -1.3852,
+          "hit_tp1_first_rate": 0.125,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 8
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "normal_no_sr",
+          "count": 12,
+          "status_counts": {
+            "SCORED": 12
+          },
+          "r_15m_avg": -0.1434,
+          "r_15m_n": 12,
+          "r_1h_avg": -0.1128,
+          "r_1h_n": 12,
+          "r_2h_avg": -0.0703,
+          "r_2h_n": 12,
+          "r_4h_avg": -0.2667,
+          "r_4h_n": 12,
+          "r_4h_sum": -3.2002,
+          "r_4h_saved_capital_count": 7,
+          "r_4h_filtered_winner_count": 5,
+          "latest_r_avg": -0.2667,
+          "latest_r_n": 12,
+          "latest_saved_capital_count": 7,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 0.5463,
+          "mae_r_avg": -0.9359,
+          "hit_tp1_first_rate": 0.1667,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 6
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "normal_no_sr",
+          "count": 12,
+          "status_counts": {
+            "SCORED": 12
+          },
+          "r_15m_avg": -0.121,
+          "r_15m_n": 12,
+          "r_1h_avg": -0.3155,
+          "r_1h_n": 12,
+          "r_2h_avg": -0.6532,
+          "r_2h_n": 12,
+          "r_4h_avg": -1.0504,
+          "r_4h_n": 12,
+          "r_4h_sum": -12.6054,
+          "r_4h_saved_capital_count": 10,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": -1.0504,
+          "latest_r_n": 12,
+          "latest_saved_capital_count": 10,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.5669,
+          "mae_r_avg": -1.7943,
+          "hit_tp1_first_rate": 0.1818,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 11
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "normal_no_sr",
+          "count": 12,
+          "status_counts": {
+            "SCORED": 12
+          },
+          "r_15m_avg": -0.1383,
+          "r_15m_n": 12,
+          "r_1h_avg": -0.0845,
+          "r_1h_n": 12,
+          "r_2h_avg": -0.0286,
+          "r_2h_n": 12,
+          "r_4h_avg": -0.403,
+          "r_4h_n": 12,
+          "r_4h_sum": -4.8356,
+          "r_4h_saved_capital_count": 7,
+          "r_4h_filtered_winner_count": 5,
+          "latest_r_avg": -0.403,
+          "latest_r_n": 12,
+          "latest_saved_capital_count": 7,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 0.8379,
+          "mae_r_avg": -1.3288,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 8
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "poi_confluence",
+          "count": 10,
+          "status_counts": {
+            "SCORED": 8,
+            "PARTIAL": 2
+          },
+          "r_15m_avg": 0.1404,
+          "r_15m_n": 10,
+          "r_1h_avg": -0.0811,
+          "r_1h_n": 9,
+          "r_2h_avg": -0.1233,
+          "r_2h_n": 9,
+          "r_4h_avg": -0.2852,
+          "r_4h_n": 8,
+          "r_4h_sum": -2.2817,
+          "r_4h_saved_capital_count": 5,
+          "r_4h_filtered_winner_count": 3,
+          "latest_r_avg": -0.2775,
+          "latest_r_n": 10,
+          "latest_saved_capital_count": 6,
+          "latest_filtered_winner_count": 4,
+          "mfe_r_avg": 0.66,
+          "mae_r_avg": -0.7409,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 5
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "BULL_TREND",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "buy_flow_unconfirmed",
+          "count": 8,
+          "status_counts": {
+            "SCORED": 6,
+            "PARTIAL": 2
+          },
+          "r_15m_avg": -0.0076,
+          "r_15m_n": 8,
+          "r_1h_avg": -0.176,
+          "r_1h_n": 7,
+          "r_2h_avg": -0.5545,
+          "r_2h_n": 3,
+          "r_4h_avg": 1.2093,
+          "r_4h_n": 5,
+          "r_4h_sum": 6.0464,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 4,
+          "latest_r_avg": 0.9315,
+          "latest_r_n": 8,
+          "latest_saved_capital_count": 2,
+          "latest_filtered_winner_count": 6,
+          "mfe_r_avg": 1.9813,
+          "mae_r_avg": -1.6736,
+          "hit_tp1_first_rate": 0.5,
+          "hit_tp1_first_hits": 4,
+          "hit_tp1_first_n": 8
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "poi_confluence",
+          "count": 5,
+          "status_counts": {
+            "SCORED": 3,
+            "PARTIAL": 2
+          },
+          "r_15m_avg": -0.0339,
+          "r_15m_n": 5,
+          "r_1h_avg": -0.225,
+          "r_1h_n": 5,
+          "r_2h_avg": -0.5721,
+          "r_2h_n": 4,
+          "r_4h_avg": -0.5724,
+          "r_4h_n": 3,
+          "r_4h_sum": -1.7172,
+          "r_4h_saved_capital_count": 2,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -0.5866,
+          "latest_r_n": 5,
+          "latest_saved_capital_count": 3,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.509,
+          "mae_r_avg": -1.0716,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 3
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "open_air",
+          "count": 5,
+          "status_counts": {
+            "SCORED": 2,
+            "PARTIAL": 1,
+            "PENDING": 2
+          },
+          "r_15m_avg": -0.0215,
+          "r_15m_n": 3,
+          "r_1h_avg": -0.1984,
+          "r_1h_n": 3,
+          "r_2h_avg": 0.15,
+          "r_2h_n": 3,
+          "r_4h_avg": 2.0134,
+          "r_4h_n": 2,
+          "r_4h_sum": 4.0268,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": 0.8147,
+          "latest_r_n": 3,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 1.5364,
+          "mae_r_avg": -0.938,
+          "hit_tp1_first_rate": 0.6667,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 3
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "poi_confluence",
+          "count": 5,
+          "status_counts": {
+            "SCORED": 5
+          },
+          "r_15m_avg": -0.1311,
+          "r_15m_n": 5,
+          "r_1h_avg": -0.4056,
+          "r_1h_n": 5,
+          "r_2h_avg": -0.6489,
+          "r_2h_n": 5,
+          "r_4h_avg": -0.8591,
+          "r_4h_n": 5,
+          "r_4h_sum": -4.2953,
+          "r_4h_saved_capital_count": 3,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": -0.8591,
+          "latest_r_n": 5,
+          "latest_saved_capital_count": 3,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.5257,
+          "mae_r_avg": -1.5189,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 3
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "",
+          "count": 5,
+          "status_counts": {
+            "SCORED": 5
+          },
+          "r_15m_avg": 0.0223,
+          "r_15m_n": 5,
+          "r_1h_avg": 0.1801,
+          "r_1h_n": 5,
+          "r_2h_avg": -0.3643,
+          "r_2h_n": 5,
+          "r_4h_avg": -0.4338,
+          "r_4h_n": 5,
+          "r_4h_sum": -2.1688,
+          "r_4h_saved_capital_count": 4,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -0.4338,
+          "latest_r_n": 5,
+          "latest_saved_capital_count": 4,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.8444,
+          "mae_r_avg": -1.0001,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 4
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "open_air",
+          "count": 4,
+          "status_counts": {
+            "SCORED": 4
+          },
+          "r_15m_avg": -0.0953,
+          "r_15m_n": 4,
+          "r_1h_avg": -0.0943,
+          "r_1h_n": 4,
+          "r_2h_avg": -0.4349,
+          "r_2h_n": 4,
+          "r_4h_avg": -0.4912,
+          "r_4h_n": 4,
+          "r_4h_sum": -1.9647,
+          "r_4h_saved_capital_count": 3,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -0.4912,
+          "latest_r_n": 4,
+          "latest_saved_capital_count": 3,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.2198,
+          "mae_r_avg": -1.0888,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 4,
+          "status_counts": {
+            "SCORED": 4
+          },
+          "r_15m_avg": 0.0894,
+          "r_15m_n": 4,
+          "r_1h_avg": -0.6954,
+          "r_1h_n": 4,
+          "r_2h_avg": -1.1028,
+          "r_2h_n": 3,
+          "r_4h_avg": -3.0184,
+          "r_4h_n": 3,
+          "r_4h_sum": -9.0552,
+          "r_4h_saved_capital_count": 3,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -2.6927,
+          "latest_r_n": 4,
+          "latest_saved_capital_count": 4,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 1.0751,
+          "mae_r_avg": -3.0815,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 4
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 4,
+          "status_counts": {
+            "SCORED": 3,
+            "PARTIAL": 1
+          },
+          "r_15m_avg": 0.1678,
+          "r_15m_n": 4,
+          "r_1h_avg": -0.113,
+          "r_1h_n": 4,
+          "r_2h_avg": 0.3845,
+          "r_2h_n": 4,
+          "r_4h_avg": 0.3487,
+          "r_4h_n": 3,
+          "r_4h_sum": 1.046,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": 0.345,
+          "latest_r_n": 4,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 3,
+          "mfe_r_avg": 0.9797,
+          "mae_r_avg": -0.85,
+          "hit_tp1_first_rate": 0.5,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 4
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "poi_confluence",
+          "count": 3,
+          "status_counts": {
+            "SCORED": 3
+          },
+          "r_15m_avg": 0.0526,
+          "r_15m_n": 3,
+          "r_1h_avg": -0.015,
+          "r_1h_n": 3,
+          "r_2h_avg": 0.0794,
+          "r_2h_n": 3,
+          "r_4h_avg": 0.3225,
+          "r_4h_n": 3,
+          "r_4h_sum": 0.9676,
+          "r_4h_saved_capital_count": 2,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 0.3225,
+          "latest_r_n": 3,
+          "latest_saved_capital_count": 2,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.0431,
+          "mae_r_avg": -1.0634,
+          "hit_tp1_first_rate": 0.3333,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 3
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "poi_confluence",
+          "count": 3,
+          "status_counts": {
+            "SCORED": 3
+          },
+          "r_15m_avg": -0.0445,
+          "r_15m_n": 3,
+          "r_1h_avg": 0.4377,
+          "r_1h_n": 3,
+          "r_2h_avg": 0.261,
+          "r_2h_n": 3,
+          "r_4h_avg": -0.455,
+          "r_4h_n": 3,
+          "r_4h_sum": -1.3649,
+          "r_4h_saved_capital_count": 3,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.455,
+          "latest_r_n": 3,
+          "latest_saved_capital_count": 3,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.7124,
+          "mae_r_avg": -0.6821,
+          "hit_tp1_first_rate": null,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 0
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "open_air",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.1522,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.4698,
+          "r_1h_n": 2,
+          "r_2h_avg": -0.8051,
+          "r_2h_n": 2,
+          "r_4h_avg": -0.5441,
+          "r_4h_n": 2,
+          "r_4h_sum": -1.0882,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -0.5441,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.2111,
+          "mae_r_avg": -1.2338,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "directional_near_sr",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.1144,
+          "r_15m_n": 2,
+          "r_1h_avg": 0.035,
+          "r_1h_n": 2,
+          "r_2h_avg": 0.4106,
+          "r_2h_n": 2,
+          "r_4h_avg": 0.373,
+          "r_4h_n": 2,
+          "r_4h_sum": 0.7459,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 0.373,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.0968,
+          "mae_r_avg": -0.7482,
+          "hit_tp1_first_rate": 0.5,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "normal_no_sr",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.1932,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.3167,
+          "r_1h_n": 2,
+          "r_2h_avg": -0.6147,
+          "r_2h_n": 2,
+          "r_4h_avg": 0.3671,
+          "r_4h_n": 2,
+          "r_4h_sum": 0.7342,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": 0.3671,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.5948,
+          "mae_r_avg": -1.2575,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "open_air",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.0742,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.1102,
+          "r_1h_n": 2,
+          "r_2h_avg": -0.1865,
+          "r_2h_n": 2,
+          "r_4h_avg": 1.4227,
+          "r_4h_n": 2,
+          "r_4h_sum": 2.8454,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": 1.4227,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 1.528,
+          "mae_r_avg": -0.6741,
+          "hit_tp1_first_rate": 1.0,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "BULL_TREND",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 2,
+          "status_counts": {
+            "PARTIAL": 2
+          },
+          "r_15m_avg": 0.8422,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.7054,
+          "r_1h_n": 2,
+          "r_2h_avg": 0.755,
+          "r_2h_n": 2,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": 0.755,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 1.9929,
+          "mae_r_avg": -1.7662,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "buy_flow_unconfirmed",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.616,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.8214,
+          "r_1h_n": 1,
+          "r_2h_avg": null,
+          "r_2h_n": 0,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.8201,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 2,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.8011,
+          "mae_r_avg": -1.1669,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.3085,
+          "r_15m_n": 2,
+          "r_1h_avg": -1.0256,
+          "r_1h_n": 2,
+          "r_2h_avg": 0.0098,
+          "r_2h_n": 2,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": 0.0098,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.2001,
+          "mae_r_avg": -2.5199,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.0112,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.061,
+          "r_1h_n": 2,
+          "r_2h_avg": -0.4388,
+          "r_2h_n": 2,
+          "r_4h_avg": -1.6775,
+          "r_4h_n": 2,
+          "r_4h_sum": -3.3549,
+          "r_4h_saved_capital_count": 2,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.6775,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 2,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.5636,
+          "mae_r_avg": -2.5038,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "normal_no_sr",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.0922,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.2306,
+          "r_1h_n": 1,
+          "r_2h_avg": 0.2471,
+          "r_2h_n": 1,
+          "r_4h_avg": -0.554,
+          "r_4h_n": 1,
+          "r_4h_sum": -0.554,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.554,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.504,
+          "mae_r_avg": -0.5835,
+          "hit_tp1_first_rate": null,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 0
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "poi_confluence",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": 0.0868,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.0453,
+          "r_1h_n": 1,
+          "r_2h_avg": -0.5775,
+          "r_2h_n": 1,
+          "r_4h_avg": -0.9372,
+          "r_4h_n": 1,
+          "r_4h_sum": -0.9372,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.9372,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.3163,
+          "mae_r_avg": -1.3178,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "veto",
+          "sub_rule": "normal_no_sr",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.067,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.2927,
+          "r_1h_n": 1,
+          "r_2h_avg": 0.4717,
+          "r_2h_n": 1,
+          "r_4h_avg": -1.2106,
+          "r_4h_n": 1,
+          "r_4h_sum": -1.2106,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.2106,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.5651,
+          "mae_r_avg": -1.5897,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "open_air",
+          "count": 1,
+          "status_counts": {
+            "PARTIAL": 1
+          },
+          "r_15m_avg": 0.119,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.0488,
+          "r_1h_n": 1,
+          "r_2h_avg": -1.4718,
+          "r_2h_n": 1,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.4718,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.377,
+          "mae_r_avg": -2.0622,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "open_air",
+          "count": 1,
+          "status_counts": {
+            "PARTIAL": 1
+          },
+          "r_15m_avg": -0.0388,
+          "r_15m_n": 1,
+          "r_1h_avg": -0.1383,
+          "r_1h_n": 1,
+          "r_2h_avg": -2.8575,
+          "r_2h_n": 1,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -2.8575,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.1245,
+          "mae_r_avg": -3.9119,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": null,
+          "r_15m_n": 0,
+          "r_1h_avg": null,
+          "r_1h_n": 0,
+          "r_2h_avg": null,
+          "r_2h_n": 0,
+          "r_4h_avg": -1.2761,
+          "r_4h_n": 1,
+          "r_4h_sum": -1.2761,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.2761,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.4332,
+          "mae_r_avg": -1.6859,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "normal_no_sr",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.6455,
+          "r_15m_n": 1,
+          "r_1h_avg": null,
+          "r_1h_n": 0,
+          "r_2h_avg": null,
+          "r_2h_n": 0,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.6455,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.0,
+          "mae_r_avg": -1.1819,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "btc_cvd_15m_bullish",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.2842,
+          "r_15m_n": 1,
+          "r_1h_avg": 3.9221,
+          "r_1h_n": 1,
+          "r_2h_avg": 5.8548,
+          "r_2h_n": 1,
+          "r_4h_avg": 6.4232,
+          "r_4h_n": 1,
+          "r_4h_sum": 6.4232,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 6.4232,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 6.8211,
+          "mae_r_avg": -0.7389,
+          "hit_tp1_first_rate": 1.0,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "normal_no_sr",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": 0.3142,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.7771,
+          "r_1h_n": 1,
+          "r_2h_avg": -0.6118,
+          "r_2h_n": 1,
+          "r_4h_avg": 0.2811,
+          "r_4h_n": 1,
+          "r_4h_sum": 0.2811,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 0.2811,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.3393,
+          "mae_r_avg": -0.7771,
+          "hit_tp1_first_rate": 1.0,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "UNKNOWN",
+          "reject_stage": "low_confidence",
+          "sub_rule": "",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.0938,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.52,
+          "r_1h_n": 1,
+          "r_2h_avg": -0.2131,
+          "r_2h_n": 1,
+          "r_4h_avg": -1.0315,
+          "r_4h_n": 1,
+          "r_4h_sum": -1.0315,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.0315,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.6394,
+          "mae_r_avg": -1.1509,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        }
+      ]
+    },
+    "dec7_to_dec9": {
+      "overall": {
+        "count": 168,
+        "status_counts": {
+          "SCORED": 148,
+          "PARTIAL": 17,
+          "PENDING": 3
+        },
+        "r_15m_avg": -0.0792,
+        "r_15m_n": 165,
+        "r_1h_avg": -0.0948,
+        "r_1h_n": 160,
+        "r_2h_avg": -0.1727,
+        "r_2h_n": 152,
+        "r_4h_avg": -0.3367,
+        "r_4h_n": 142,
+        "r_4h_sum": -47.8091,
+        "r_4h_saved_capital_count": 84,
+        "r_4h_filtered_winner_count": 58,
+        "latest_r_avg": -0.3559,
+        "latest_r_n": 165,
+        "latest_saved_capital_count": 97,
+        "latest_filtered_winner_count": 68,
+        "mfe_r_avg": 0.8297,
+        "mae_r_avg": -1.2987,
+        "hit_tp1_first_rate": 0.2389,
+        "hit_tp1_first_hits": 27,
+        "hit_tp1_first_n": 113
+      },
+      "by_reject_stage": {
+        "committee_disagree": {
+          "count": 64,
+          "status_counts": {
+            "SCORED": 55,
+            "PARTIAL": 8,
+            "PENDING": 1
+          },
+          "r_15m_avg": -0.062,
+          "r_15m_n": 63,
+          "r_1h_avg": -0.0327,
+          "r_1h_n": 61,
+          "r_2h_avg": -0.1597,
+          "r_2h_n": 58,
+          "r_4h_avg": -0.2781,
+          "r_4h_n": 55,
+          "r_4h_sum": -15.2935,
+          "r_4h_saved_capital_count": 30,
+          "r_4h_filtered_winner_count": 25,
+          "latest_r_avg": -0.3335,
+          "latest_r_n": 63,
+          "latest_saved_capital_count": 35,
+          "latest_filtered_winner_count": 28,
+          "mfe_r_avg": 0.7007,
+          "mae_r_avg": -1.1363,
+          "hit_tp1_first_rate": 0.2581,
+          "hit_tp1_first_hits": 8,
+          "hit_tp1_first_n": 31
+        },
+        "gate_blocked": {
+          "count": 16,
+          "status_counts": {
+            "SCORED": 11,
+            "PARTIAL": 3,
+            "PENDING": 2
+          },
+          "r_15m_avg": -0.0062,
+          "r_15m_n": 14,
+          "r_1h_avg": -0.2379,
+          "r_1h_n": 13,
+          "r_2h_avg": -0.2404,
+          "r_2h_n": 13,
+          "r_4h_avg": 0.0921,
+          "r_4h_n": 11,
+          "r_4h_sum": 1.0135,
+          "r_4h_saved_capital_count": 6,
+          "r_4h_filtered_winner_count": 5,
+          "latest_r_avg": -0.0759,
+          "latest_r_n": 14,
+          "latest_saved_capital_count": 8,
+          "latest_filtered_winner_count": 6,
+          "mfe_r_avg": 0.7527,
+          "mae_r_avg": -1.0298,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 3,
+          "hit_tp1_first_n": 12
+        },
+        "gp_timing_guard": {
+          "count": 18,
+          "status_counts": {
+            "SCORED": 13,
+            "PARTIAL": 5
+          },
+          "r_15m_avg": -0.1472,
+          "r_15m_n": 18,
+          "r_1h_avg": -0.2008,
+          "r_1h_n": 16,
+          "r_2h_avg": 0.4171,
+          "r_2h_n": 11,
+          "r_4h_avg": 0.1533,
+          "r_4h_n": 7,
+          "r_4h_sum": 1.0734,
+          "r_4h_saved_capital_count": 4,
+          "r_4h_filtered_winner_count": 3,
+          "latest_r_avg": 0.0548,
+          "latest_r_n": 18,
+          "latest_saved_capital_count": 9,
+          "latest_filtered_winner_count": 9,
+          "mfe_r_avg": 1.6719,
+          "mae_r_avg": -1.8406,
+          "hit_tp1_first_rate": 0.2222,
+          "hit_tp1_first_hits": 4,
+          "hit_tp1_first_n": 18
+        },
+        "low_confidence": {
+          "count": 69,
+          "status_counts": {
+            "SCORED": 68,
+            "PARTIAL": 1
+          },
+          "r_15m_avg": -0.0923,
+          "r_15m_n": 69,
+          "r_1h_avg": -0.1038,
+          "r_1h_n": 69,
+          "r_2h_avg": -0.2742,
+          "r_2h_n": 69,
+          "r_4h_avg": -0.4911,
+          "r_4h_n": 68,
+          "r_4h_sum": -33.392,
+          "r_4h_saved_capital_count": 43,
+          "r_4h_filtered_winner_count": 25,
+          "latest_r_avg": -0.528,
+          "latest_r_n": 69,
+          "latest_saved_capital_count": 44,
+          "latest_filtered_winner_count": 25,
+          "mfe_r_avg": 0.7472,
+          "mae_r_avg": -1.3561,
+          "hit_tp1_first_rate": 0.2353,
+          "hit_tp1_first_hits": 12,
+          "hit_tp1_first_n": 51
+        },
+        "veto": {
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.067,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.2927,
+          "r_1h_n": 1,
+          "r_2h_avg": 0.4717,
+          "r_2h_n": 1,
+          "r_4h_avg": -1.2106,
+          "r_4h_n": 1,
+          "r_4h_sum": -1.2106,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.2106,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.5651,
+          "mae_r_avg": -1.5897,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        }
+      },
+      "by_side": {
+        "BUY": {
+          "count": 12,
+          "status_counts": {
+            "SCORED": 8,
+            "PARTIAL": 4
+          },
+          "r_15m_avg": -0.1189,
+          "r_15m_n": 12,
+          "r_1h_avg": -0.3608,
+          "r_1h_n": 10,
+          "r_2h_avg": -0.3597,
+          "r_2h_n": 5,
+          "r_4h_avg": -1.535,
+          "r_4h_n": 4,
+          "r_4h_sum": -6.1398,
+          "r_4h_saved_capital_count": 3,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -0.5483,
+          "latest_r_n": 12,
+          "latest_saved_capital_count": 7,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 1.5172,
+          "mae_r_avg": -2.0055,
+          "hit_tp1_first_rate": 0.1667,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 12
+        },
+        "SELL": {
+          "count": 156,
+          "status_counts": {
+            "SCORED": 140,
+            "PARTIAL": 13,
+            "PENDING": 3
+          },
+          "r_15m_avg": -0.0761,
+          "r_15m_n": 153,
+          "r_1h_avg": -0.0771,
+          "r_1h_n": 150,
+          "r_2h_avg": -0.1663,
+          "r_2h_n": 147,
+          "r_4h_avg": -0.302,
+          "r_4h_n": 138,
+          "r_4h_sum": -41.6693,
+          "r_4h_saved_capital_count": 81,
+          "r_4h_filtered_winner_count": 57,
+          "latest_r_avg": -0.3408,
+          "latest_r_n": 153,
+          "latest_saved_capital_count": 90,
+          "latest_filtered_winner_count": 63,
+          "mfe_r_avg": 0.7757,
+          "mae_r_avg": -1.2433,
+          "hit_tp1_first_rate": 0.2475,
+          "hit_tp1_first_hits": 25,
+          "hit_tp1_first_n": 101
+        }
+      },
+      "by_strategy": {
+        "DIRECTIONAL": {
+          "count": 142,
+          "status_counts": {
+            "SCORED": 127,
+            "PARTIAL": 12,
+            "PENDING": 3
+          },
+          "r_15m_avg": -0.0747,
+          "r_15m_n": 139,
+          "r_1h_avg": -0.1048,
+          "r_1h_n": 136,
+          "r_2h_avg": -0.2117,
+          "r_2h_n": 133,
+          "r_4h_avg": -0.3438,
+          "r_4h_n": 127,
+          "r_4h_sum": -43.6565,
+          "r_4h_saved_capital_count": 74,
+          "r_4h_filtered_winner_count": 53,
+          "latest_r_avg": -0.392,
+          "latest_r_n": 139,
+          "latest_saved_capital_count": 82,
+          "latest_filtered_winner_count": 57,
+          "mfe_r_avg": 0.7207,
+          "mae_r_avg": -1.231,
+          "hit_tp1_first_rate": 0.2386,
+          "hit_tp1_first_hits": 21,
+          "hit_tp1_first_n": 88
+        },
+        "GOLDEN_POT": {
+          "count": 18,
+          "status_counts": {
+            "SCORED": 13,
+            "PARTIAL": 5
+          },
+          "r_15m_avg": -0.1472,
+          "r_15m_n": 18,
+          "r_1h_avg": -0.2008,
+          "r_1h_n": 16,
+          "r_2h_avg": 0.4171,
+          "r_2h_n": 11,
+          "r_4h_avg": 0.1533,
+          "r_4h_n": 7,
+          "r_4h_sum": 1.0734,
+          "r_4h_saved_capital_count": 4,
+          "r_4h_filtered_winner_count": 3,
+          "latest_r_avg": 0.0548,
+          "latest_r_n": 18,
+          "latest_saved_capital_count": 9,
+          "latest_filtered_winner_count": 9,
+          "mfe_r_avg": 1.6719,
+          "mae_r_avg": -1.8406,
+          "hit_tp1_first_rate": 0.2222,
+          "hit_tp1_first_hits": 4,
+          "hit_tp1_first_n": 18
+        },
+        "SCALP": {
+          "count": 8,
+          "status_counts": {
+            "SCORED": 8
+          },
+          "r_15m_avg": -0.0047,
+          "r_15m_n": 8,
+          "r_1h_avg": 0.2859,
+          "r_1h_n": 8,
+          "r_2h_avg": -0.3356,
+          "r_2h_n": 8,
+          "r_4h_avg": -0.6532,
+          "r_4h_n": 8,
+          "r_4h_sum": -5.226,
+          "r_4h_saved_capital_count": 6,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": -0.6532,
+          "latest_r_n": 8,
+          "latest_saved_capital_count": 6,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.8277,
+          "mae_r_avg": -1.2564,
+          "hit_tp1_first_rate": 0.2857,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 7
+        }
+      },
+      "grouped_by_strategy_side_regime_stage_subrule": [
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "normal_no_sr",
+          "count": 35,
+          "status_counts": {
+            "SCORED": 35
+          },
+          "r_15m_avg": -0.0519,
+          "r_15m_n": 35,
+          "r_1h_avg": -0.0831,
+          "r_1h_n": 35,
+          "r_2h_avg": -0.1607,
+          "r_2h_n": 35,
+          "r_4h_avg": -0.3382,
+          "r_4h_n": 35,
+          "r_4h_sum": -11.8375,
+          "r_4h_saved_capital_count": 18,
+          "r_4h_filtered_winner_count": 17,
+          "latest_r_avg": -0.3382,
+          "latest_r_n": 35,
+          "latest_saved_capital_count": 18,
+          "latest_filtered_winner_count": 17,
+          "mfe_r_avg": 0.7639,
+          "mae_r_avg": -1.2655,
+          "hit_tp1_first_rate": 0.2941,
+          "hit_tp1_first_hits": 5,
+          "hit_tp1_first_n": 17
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "poi_confluence",
+          "count": 18,
+          "status_counts": {
+            "SCORED": 18
+          },
+          "r_15m_avg": -0.078,
+          "r_15m_n": 18,
+          "r_1h_avg": -0.0045,
+          "r_1h_n": 18,
+          "r_2h_avg": 0.0901,
+          "r_2h_n": 18,
+          "r_4h_avg": -0.1824,
+          "r_4h_n": 18,
+          "r_4h_sum": -3.2839,
+          "r_4h_saved_capital_count": 9,
+          "r_4h_filtered_winner_count": 9,
+          "latest_r_avg": -0.1824,
+          "latest_r_n": 18,
+          "latest_saved_capital_count": 9,
+          "latest_filtered_winner_count": 9,
+          "mfe_r_avg": 0.8174,
+          "mae_r_avg": -0.965,
+          "hit_tp1_first_rate": 0.2727,
+          "hit_tp1_first_hits": 3,
+          "hit_tp1_first_n": 11
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "normal_no_sr",
+          "count": 12,
+          "status_counts": {
+            "SCORED": 12
+          },
+          "r_15m_avg": -0.1434,
+          "r_15m_n": 12,
+          "r_1h_avg": -0.1128,
+          "r_1h_n": 12,
+          "r_2h_avg": -0.0703,
+          "r_2h_n": 12,
+          "r_4h_avg": -0.2667,
+          "r_4h_n": 12,
+          "r_4h_sum": -3.2002,
+          "r_4h_saved_capital_count": 7,
+          "r_4h_filtered_winner_count": 5,
+          "latest_r_avg": -0.2667,
+          "latest_r_n": 12,
+          "latest_saved_capital_count": 7,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 0.5463,
+          "mae_r_avg": -0.9359,
+          "hit_tp1_first_rate": 0.1667,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 6
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "normal_no_sr",
+          "count": 12,
+          "status_counts": {
+            "SCORED": 12
+          },
+          "r_15m_avg": -0.121,
+          "r_15m_n": 12,
+          "r_1h_avg": -0.3155,
+          "r_1h_n": 12,
+          "r_2h_avg": -0.6532,
+          "r_2h_n": 12,
+          "r_4h_avg": -1.0504,
+          "r_4h_n": 12,
+          "r_4h_sum": -12.6054,
+          "r_4h_saved_capital_count": 10,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": -1.0504,
+          "latest_r_n": 12,
+          "latest_saved_capital_count": 10,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.5669,
+          "mae_r_avg": -1.7943,
+          "hit_tp1_first_rate": 0.1818,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 11
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "normal_no_sr",
+          "count": 12,
+          "status_counts": {
+            "SCORED": 7,
+            "PARTIAL": 4,
+            "PENDING": 1
+          },
+          "r_15m_avg": -0.0747,
+          "r_15m_n": 11,
+          "r_1h_avg": 0.2744,
+          "r_1h_n": 9,
+          "r_2h_avg": 0.4711,
+          "r_2h_n": 7,
+          "r_4h_avg": 0.0749,
+          "r_4h_n": 7,
+          "r_4h_sum": 0.524,
+          "r_4h_saved_capital_count": 4,
+          "r_4h_filtered_winner_count": 3,
+          "latest_r_avg": 0.032,
+          "latest_r_n": 11,
+          "latest_saved_capital_count": 6,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 0.8017,
+          "mae_r_avg": -0.6321,
+          "hit_tp1_first_rate": 0.5,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 4
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "normal_no_sr",
+          "count": 12,
+          "status_counts": {
+            "SCORED": 12
+          },
+          "r_15m_avg": -0.1383,
+          "r_15m_n": 12,
+          "r_1h_avg": -0.0845,
+          "r_1h_n": 12,
+          "r_2h_avg": -0.0286,
+          "r_2h_n": 12,
+          "r_4h_avg": -0.403,
+          "r_4h_n": 12,
+          "r_4h_sum": -4.8356,
+          "r_4h_saved_capital_count": 7,
+          "r_4h_filtered_winner_count": 5,
+          "latest_r_avg": -0.403,
+          "latest_r_n": 12,
+          "latest_saved_capital_count": 7,
+          "latest_filtered_winner_count": 5,
+          "mfe_r_avg": 0.8379,
+          "mae_r_avg": -1.3288,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 8
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "open_air",
+          "count": 11,
+          "status_counts": {
+            "SCORED": 10,
+            "PARTIAL": 1
+          },
+          "r_15m_avg": -0.1209,
+          "r_15m_n": 11,
+          "r_1h_avg": -0.2142,
+          "r_1h_n": 11,
+          "r_2h_avg": -0.5485,
+          "r_2h_n": 11,
+          "r_4h_avg": -0.6605,
+          "r_4h_n": 10,
+          "r_4h_sum": -6.6052,
+          "r_4h_saved_capital_count": 7,
+          "r_4h_filtered_winner_count": 3,
+          "latest_r_avg": -0.8766,
+          "latest_r_n": 11,
+          "latest_saved_capital_count": 8,
+          "latest_filtered_winner_count": 3,
+          "mfe_r_avg": 0.5737,
+          "mae_r_avg": -1.5685,
+          "hit_tp1_first_rate": 0.1429,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 7
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "poi_confluence",
+          "count": 6,
+          "status_counts": {
+            "SCORED": 4,
+            "PARTIAL": 2
+          },
+          "r_15m_avg": 0.1143,
+          "r_15m_n": 6,
+          "r_1h_avg": -0.4329,
+          "r_1h_n": 5,
+          "r_2h_avg": -0.6829,
+          "r_2h_n": 5,
+          "r_4h_avg": -0.9848,
+          "r_4h_n": 4,
+          "r_4h_sum": -3.9393,
+          "r_4h_saved_capital_count": 4,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.7388,
+          "latest_r_n": 6,
+          "latest_saved_capital_count": 5,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.3402,
+          "mae_r_avg": -1.1681,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 5
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "open_air",
+          "count": 5,
+          "status_counts": {
+            "SCORED": 2,
+            "PARTIAL": 1,
+            "PENDING": 2
+          },
+          "r_15m_avg": -0.0215,
+          "r_15m_n": 3,
+          "r_1h_avg": -0.1984,
+          "r_1h_n": 3,
+          "r_2h_avg": 0.15,
+          "r_2h_n": 3,
+          "r_4h_avg": 2.0134,
+          "r_4h_n": 2,
+          "r_4h_sum": 4.0268,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": 0.8147,
+          "latest_r_n": 3,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 1.5364,
+          "mae_r_avg": -0.938,
+          "hit_tp1_first_rate": 0.6667,
+          "hit_tp1_first_hits": 2,
+          "hit_tp1_first_n": 3
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "low_confidence",
+          "sub_rule": "",
+          "count": 5,
+          "status_counts": {
+            "SCORED": 5
+          },
+          "r_15m_avg": 0.0223,
+          "r_15m_n": 5,
+          "r_1h_avg": 0.1801,
+          "r_1h_n": 5,
+          "r_2h_avg": -0.3643,
+          "r_2h_n": 5,
+          "r_4h_avg": -0.4338,
+          "r_4h_n": 5,
+          "r_4h_sum": -2.1688,
+          "r_4h_saved_capital_count": 4,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -0.4338,
+          "latest_r_n": 5,
+          "latest_saved_capital_count": 4,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.8444,
+          "mae_r_avg": -1.0001,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 4
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "BULL_TREND",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "buy_flow_unconfirmed",
+          "count": 4,
+          "status_counts": {
+            "SCORED": 2,
+            "PARTIAL": 2
+          },
+          "r_15m_avg": -0.5591,
+          "r_15m_n": 4,
+          "r_1h_avg": 0.4686,
+          "r_1h_n": 3,
+          "r_2h_avg": null,
+          "r_2h_n": 0,
+          "r_4h_avg": 2.9154,
+          "r_4h_n": 1,
+          "r_4h_sum": 2.9154,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 1.0803,
+          "latest_r_n": 4,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 3,
+          "mfe_r_avg": 2.0796,
+          "mae_r_avg": -1.4684,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 4
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 4,
+          "status_counts": {
+            "SCORED": 4
+          },
+          "r_15m_avg": 0.0894,
+          "r_15m_n": 4,
+          "r_1h_avg": -0.6954,
+          "r_1h_n": 4,
+          "r_2h_avg": -1.1028,
+          "r_2h_n": 3,
+          "r_4h_avg": -3.0184,
+          "r_4h_n": 3,
+          "r_4h_sum": -9.0552,
+          "r_4h_saved_capital_count": 3,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -2.6927,
+          "latest_r_n": 4,
+          "latest_saved_capital_count": 4,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 1.0751,
+          "mae_r_avg": -3.0815,
+          "hit_tp1_first_rate": 0.25,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 4
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "poi_confluence",
+          "count": 3,
+          "status_counts": {
+            "SCORED": 3
+          },
+          "r_15m_avg": 0.0526,
+          "r_15m_n": 3,
+          "r_1h_avg": -0.015,
+          "r_1h_n": 3,
+          "r_2h_avg": 0.0794,
+          "r_2h_n": 3,
+          "r_4h_avg": 0.3225,
+          "r_4h_n": 3,
+          "r_4h_sum": 0.9676,
+          "r_4h_saved_capital_count": 2,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 0.3225,
+          "latest_r_n": 3,
+          "latest_saved_capital_count": 2,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.0431,
+          "mae_r_avg": -1.0634,
+          "hit_tp1_first_rate": 0.3333,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 3
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "poi_confluence",
+          "count": 3,
+          "status_counts": {
+            "SCORED": 1,
+            "PARTIAL": 2
+          },
+          "r_15m_avg": 0.1238,
+          "r_15m_n": 3,
+          "r_1h_avg": -0.0386,
+          "r_1h_n": 3,
+          "r_2h_avg": -0.8805,
+          "r_2h_n": 2,
+          "r_4h_avg": -0.7797,
+          "r_4h_n": 1,
+          "r_4h_sum": -0.7797,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.6652,
+          "latest_r_n": 3,
+          "latest_saved_capital_count": 2,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.51,
+          "mae_r_avg": -1.0452,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 3,
+          "status_counts": {
+            "SCORED": 2,
+            "PARTIAL": 1
+          },
+          "r_15m_avg": -0.1072,
+          "r_15m_n": 3,
+          "r_1h_avg": -0.4919,
+          "r_1h_n": 3,
+          "r_2h_avg": 0.1707,
+          "r_2h_n": 3,
+          "r_4h_avg": 0.395,
+          "r_4h_n": 2,
+          "r_4h_sum": 0.79,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 0.3747,
+          "latest_r_n": 3,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.8887,
+          "mae_r_avg": -1.0955,
+          "hit_tp1_first_rate": 0.3333,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 3
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "open_air",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.1522,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.4698,
+          "r_1h_n": 2,
+          "r_2h_avg": -0.8051,
+          "r_2h_n": 2,
+          "r_4h_avg": -0.5441,
+          "r_4h_n": 2,
+          "r_4h_sum": -1.0882,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -0.5441,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.2111,
+          "mae_r_avg": -1.2338,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "directional_near_sr",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.1144,
+          "r_15m_n": 2,
+          "r_1h_avg": 0.035,
+          "r_1h_n": 2,
+          "r_2h_avg": 0.4106,
+          "r_2h_n": 2,
+          "r_4h_avg": 0.373,
+          "r_4h_n": 2,
+          "r_4h_sum": 0.7459,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 0.373,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.0968,
+          "mae_r_avg": -0.7482,
+          "hit_tp1_first_rate": 0.5,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "normal_no_sr",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.1932,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.3167,
+          "r_1h_n": 2,
+          "r_2h_avg": -0.6147,
+          "r_2h_n": 2,
+          "r_4h_avg": 0.3671,
+          "r_4h_n": 2,
+          "r_4h_sum": 0.7342,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 2,
+          "latest_r_avg": 0.3671,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 0.5948,
+          "mae_r_avg": -1.2575,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "poi_confluence",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.1037,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.8239,
+          "r_1h_n": 2,
+          "r_2h_avg": -1.3257,
+          "r_2h_n": 2,
+          "r_4h_avg": -1.6477,
+          "r_4h_n": 2,
+          "r_4h_sum": -3.2955,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": -1.6477,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 0.4605,
+          "mae_r_avg": -2.6426,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "BULL_TREND",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 2,
+          "status_counts": {
+            "PARTIAL": 2
+          },
+          "r_15m_avg": 0.8422,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.7054,
+          "r_1h_n": 2,
+          "r_2h_avg": 0.755,
+          "r_2h_n": 2,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": 0.755,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 2,
+          "mfe_r_avg": 1.9929,
+          "mae_r_avg": -1.7662,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "BUY",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "buy_flow_unconfirmed",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.616,
+          "r_15m_n": 2,
+          "r_1h_avg": -0.8214,
+          "r_1h_n": 1,
+          "r_2h_avg": null,
+          "r_2h_n": 0,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.8201,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 2,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.8011,
+          "mae_r_avg": -1.1669,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "vwap_breakout_incoherent",
+          "count": 2,
+          "status_counts": {
+            "SCORED": 2
+          },
+          "r_15m_avg": -0.3085,
+          "r_15m_n": 2,
+          "r_1h_avg": -1.0256,
+          "r_1h_n": 2,
+          "r_2h_avg": 0.0098,
+          "r_2h_n": 2,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": 0.0098,
+          "latest_r_n": 2,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.2001,
+          "mae_r_avg": -2.5199,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 2
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "gate_blocked",
+          "sub_rule": "normal_no_sr",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.0922,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.2306,
+          "r_1h_n": 1,
+          "r_2h_avg": 0.2471,
+          "r_2h_n": 1,
+          "r_4h_avg": -0.554,
+          "r_4h_n": 1,
+          "r_4h_sum": -0.554,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -0.554,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.504,
+          "mae_r_avg": -0.5835,
+          "hit_tp1_first_rate": null,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 0
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "veto",
+          "sub_rule": "normal_no_sr",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.067,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.2927,
+          "r_1h_n": 1,
+          "r_2h_avg": 0.4717,
+          "r_2h_n": 1,
+          "r_4h_avg": -1.2106,
+          "r_4h_n": 1,
+          "r_4h_sum": -1.2106,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.2106,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.5651,
+          "mae_r_avg": -1.5897,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "open_air",
+          "count": 1,
+          "status_counts": {
+            "PARTIAL": 1
+          },
+          "r_15m_avg": 0.119,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.0488,
+          "r_1h_n": 1,
+          "r_2h_avg": -1.4718,
+          "r_2h_n": 1,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.4718,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.377,
+          "mae_r_avg": -2.0622,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "open_air",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.1293,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.4164,
+          "r_1h_n": 1,
+          "r_2h_avg": 0.3833,
+          "r_2h_n": 1,
+          "r_4h_avg": 2.5802,
+          "r_4h_n": 1,
+          "r_4h_sum": 2.5802,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 2.5802,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 2.5802,
+          "mae_r_avg": -0.4726,
+          "hit_tp1_first_rate": 1.0,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "DIRECTIONAL",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "committee_disagree",
+          "sub_rule": "open_air",
+          "count": 1,
+          "status_counts": {
+            "PARTIAL": 1
+          },
+          "r_15m_avg": -0.0388,
+          "r_15m_n": 1,
+          "r_1h_avg": -0.1383,
+          "r_1h_n": 1,
+          "r_2h_avg": -2.8575,
+          "r_2h_n": 1,
+          "r_4h_avg": null,
+          "r_4h_n": 0,
+          "r_4h_sum": null,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -2.8575,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.1245,
+          "mae_r_avg": -3.9119,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "GOLDEN_POT",
+          "side": "SELL",
+          "regime": "SIDEWAYS_RANGE",
+          "reject_stage": "gp_timing_guard",
+          "sub_rule": "btc_cvd_15m_bullish",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.2842,
+          "r_15m_n": 1,
+          "r_1h_avg": 3.9221,
+          "r_1h_n": 1,
+          "r_2h_avg": 5.8548,
+          "r_2h_n": 1,
+          "r_4h_avg": 6.4232,
+          "r_4h_n": 1,
+          "r_4h_sum": 6.4232,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 6.4232,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 6.8211,
+          "mae_r_avg": -0.7389,
+          "hit_tp1_first_rate": 1.0,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "BEAR_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "normal_no_sr",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": 0.3142,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.7771,
+          "r_1h_n": 1,
+          "r_2h_avg": -0.6118,
+          "r_2h_n": 1,
+          "r_4h_avg": 0.2811,
+          "r_4h_n": 1,
+          "r_4h_sum": 0.2811,
+          "r_4h_saved_capital_count": 0,
+          "r_4h_filtered_winner_count": 1,
+          "latest_r_avg": 0.2811,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 0,
+          "latest_filtered_winner_count": 1,
+          "mfe_r_avg": 1.3393,
+          "mae_r_avg": -0.7771,
+          "hit_tp1_first_rate": 1.0,
+          "hit_tp1_first_hits": 1,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "BULL_TREND",
+          "reject_stage": "low_confidence",
+          "sub_rule": "",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.3696,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.0892,
+          "r_1h_n": 1,
+          "r_2h_avg": -0.0382,
+          "r_2h_n": 1,
+          "r_4h_avg": -2.3067,
+          "r_4h_n": 1,
+          "r_4h_sum": -2.3067,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -2.3067,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.4206,
+          "mae_r_avg": -3.1224,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        },
+        {
+          "strategy": "SCALP",
+          "side": "SELL",
+          "regime": "UNKNOWN",
+          "reject_stage": "low_confidence",
+          "sub_rule": "",
+          "count": 1,
+          "status_counts": {
+            "SCORED": 1
+          },
+          "r_15m_avg": -0.0938,
+          "r_15m_n": 1,
+          "r_1h_avg": 0.52,
+          "r_1h_n": 1,
+          "r_2h_avg": -0.2131,
+          "r_2h_n": 1,
+          "r_4h_avg": -1.0315,
+          "r_4h_n": 1,
+          "r_4h_sum": -1.0315,
+          "r_4h_saved_capital_count": 1,
+          "r_4h_filtered_winner_count": 0,
+          "latest_r_avg": -1.0315,
+          "latest_r_n": 1,
+          "latest_saved_capital_count": 1,
+          "latest_filtered_winner_count": 0,
+          "mfe_r_avg": 0.6394,
+          "mae_r_avg": -1.1509,
+          "hit_tp1_first_rate": 0.0,
+          "hit_tp1_first_hits": 0,
+          "hit_tp1_first_n": 1
+        }
+      ]
+    }
+  }
+}

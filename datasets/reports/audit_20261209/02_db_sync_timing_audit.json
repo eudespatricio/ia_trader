@@ -1,0 +1,291 @@
+{
+  "audit_meta": {
+    "auditor": "db-sync-timing",
+    "mode": "read_only",
+    "timestamp_utc": "2026-12-09T17:08:00Z",
+    "git_head": "c1a5231",
+    "live_pids_untouched": [683, 684, 686, 1449]
+  },
+  "executive_summary": {
+    "p0_findings": [],
+    "p1_findings": [
+      {
+        "id": "P1-MEM-684",
+        "title": "PID 684 RSS bloat (~1,139 MiB / 1,166,136 kB) from in-process ML retraining + glibc per-thread malloc arenas",
+        "evidence": "PID 684 started 2026-12-08T06:58:20Z; at 18:01:26Z (15:01 BRT) _run_daily_ml_retrain_background ran 4 multi-threaded LightGBM/RF cycles (n_jobs=8..12) inside asyncio.to_thread because champion .joblib files lack feature_pipeline/schema_version (SKIPPED_V2_GUARD bypassed). /proc/684/smaps shows [heap]=89,808 kB vs 36x 64MB glibc arenas (arena_like=687,712 kB + other_anon=303,700 kB = 991,412 kB) across 59 threads (46 python + 13 asyncio_*); MALLOC_ARENA_MAX/OMP_NUM_THREADS unset and no malloc_trim(0)."
+      },
+      {
+        "id": "P1-REGIME-HYST-1",
+        "title": "Fast 15m regime hysteresis exited in 7.0m on Dec 8 (19:20:02Z -> 19:27:01Z) due to 1m tick_agg flush race + wall-clock/candle-ts mismatch",
+        "evidence": "At 19:20:02Z BTC 60m CVD=+16.59M triggered FAST_BULL_BREAKOUT. At 19:27:01Z (1s after minute close), MicrostructureReader.get_cvd_window excluded 18:27Z (+$1.21M) while 19:26Z (+$2.89M) was not yet flushed by collector (FILLS_EVERY=6s), causing transient cvd_usd=-$5.49M <= -$5.0M escape valve in should_hold_fast_regime. Additionally, _update_btc_regime omits now_ts_ms when calling classify_from_df, so entered_ts_ms uses 15m candle open timestamp instead of wall clock."
+      },
+      {
+        "id": "P1-DB-RETENTION",
+        "title": "No automated retention/pruning/VACUUM on microstructure.db (1,055.7 MiB) or candles (1.78M rows); supervisor skips microstructure.db WAL checkpoint",
+        "evidence": "microstructure.db is 1,097,306,112 B + 9,669,672 B WAL (6.19M binance_series rows over 85d, 2.14M book_features rows over 55d) with zero DELETE/pruning in microstructure_collector.py and no wal_checkpoint in system_supervisor.py (which only checkpoints market_cache.db). market_cache.db candles has 109,874 stale bitget rows (last updated 2026-10-19) and 32,744 sparse-symbol rows (<500 samples in 5m/15m); purge_sparse_symbols is manual/dry-run only."
+      },
+      {
+        "id": "P1-LOG-BLOAT",
+        "title": "logs/flask.log at 50.23 MB (47.90 MiB) with no runtime log rotation and unthrottled /api/live-tick polling logs",
+        "evidence": "system_supervisor.py ServiceManager.start() only rotates >50 MiB at process startup; live processes (uptime 34h) grow logs unbounded. flask_interface.py logs every Werkzeug access (~47% GET /api/live-tick in 1/100 sample of 539,695 lines) to stdout->logs/flask.log without RotatingFileHandler."
+      }
+    ],
+    "p2_findings": [
+      {
+        "id": "P2-CANDLE-STALE-RESTART",
+        "title": "Dec 7-8 reject:stale_bar / reject:stale_candle (43 total) caused by in-memory dedup reset on daemon restarts/cooldown expiry, not ongoing sync failure",
+        "evidence": "All 43 stale rejects occurred in 4 restart/cooldown-expiry hours: 12-07 10Z (SCALP=6, SWING_4H=3 after 10:51Z restart), 12-07 17Z (GP=10, SCALP=12, SWING_4H=6 after 17:33Z & 17:50Z restarts), 12-08 01Z (SWING_4H=3 after 01:00Z restart), 12-08 07Z (SWING_4H=3 after 07:01Z cooldown expiry post-06:58Z restart). Zero stale rejects in past 33h (12-08 08Z..12-09 17Z)."
+      },
+      {
+        "id": "P2-NONSCALP-CANDLE-LAG",
+        "title": "Non-SCALP majors XRPUSDT/AAVEUSDT 15m and 4h candles stale >6 days; non-active 5m GP symbols lag",
+        "evidence": "XRPUSDT & AAVEUSDT 15m last bar 12-03 02:00Z (571,671s close_age) and 4h last bar 12-03 04:00Z (550,971s) because sync_due_candles_once only syncs core/SCALP symbols and TRAINING_MAJORS_REFRESH_INTERVAL_S=14400 refreshes 1h only. DOGEUSDT/XRPUSDT 5m have 206/227 72h gaps as GP-only rotation symbols."
+      },
+      {
+        "id": "P2-LOG-NUL-BYTES",
+        "title": "Historical NUL-byte runs in paper_daemon.log (276 B) and collector.log (528 B across 3 runs) from pre-Nov-23 unclean shutdowns",
+        "evidence": "Every NUL run sits immediately before a process startup line (2026-10-21, 2026-11-07, 2026-11-22 23:43) followed by supervisor O_APPEND ('ab') opens. Zero new NUL bytes in Dec 2026."
+      },
+      {
+        "id": "P2-FLASK-CONCURRENT-LOG",
+        "title": "run_paper_simulation.py opens RotatingFileHandler only when PAPER_DAEMON_LOG_FILE is set; currently unset so only supervisor stdout->ab writes paper_daemon.log",
+        "evidence": "No duplicate handler active on PID 684; /proc/684/fd has 2x paper_daemon.log (stdout + stderr)."
+      }
+    ]
+  },
+  "1_db_health_and_retention": {
+    "market_cache_db": {
+      "path": "datasets/market_cache.db",
+      "size_bytes": 354988032,
+      "size_mib": 338.54,
+      "wal_bytes": 0,
+      "shm_bytes": 32768,
+      "journal_mode": "wal",
+      "page_size": 4096,
+      "page_count": 86667,
+      "quick_check": "ok",
+      "quick_check_seconds": 0.77,
+      "top_tables_by_rows": {
+        "candles": 1776071,
+        "funding_rates": 55478,
+        "market_regime": 37915,
+        "paper_portfolio": 16925,
+        "signal_funnel": 16048,
+        "macro_daily_history": 10495,
+        "performance_snapshots": 8326,
+        "golden_pots": 2890,
+        "flow_gate_log": 1041,
+        "oms_state_transitions": 715,
+        "paper_trades": 563,
+        "counterfactual_ledger": 538,
+        "paper_positions": 184,
+        "oms_orders": 143,
+        "agent_learning_memory": 140
+      },
+      "retention_and_maintenance": {
+        "wal_checkpoint_policy": "system_supervisor.py calls data/db_maintenance.py:wal_checkpoint every 300s when WAL > 16 MiB (TRUNCATE->PASSIVE, 500ms busy_timeout).",
+        "golden_pots_pruning": "agents/golden_pot_agent.py:477 deletes rows > 24h old on each scan.",
+        "candles_pruning": "data/db_maintenance.py has find_sparse_symbols & purge_sparse_symbols (dry_run=True), NOT scheduled anywhere. Sparse (<500 bars): 24 symbols in 15m (5,556 rows) and 67 symbols in 5m (27,188 rows). Dead bitget candles: 109,874 rows (last updated 2026-10-19).",
+        "unpruned_append_tables": "market_regime (37,915 rows from 2026-11-20), paper_portfolio (16,925 rows from 2026-10-16), performance_snapshots (8,326 rows from 2026-10-23), signal_funnel (16,048 rows from 2026-10-15) have no TTL pruning or scheduled VACUUM."
+      }
+    },
+    "microstructure_db": {
+      "path": "datasets/microstructure.db",
+      "size_bytes": 1097306112,
+      "size_mib": 1046.47,
+      "wal_bytes": 9669672,
+      "wal_mib": 9.22,
+      "shm_bytes": 32768,
+      "journal_mode": "wal",
+      "page_size": 4096,
+      "page_count": 267938,
+      "quick_check": "ok",
+      "quick_check_seconds": 30.74,
+      "tables_by_rows": {
+        "binance_series": 6187094,
+        "book_features": 2141670,
+        "tick_agg": 585671,
+        "derivs": 551237,
+        "liquidations": 234683,
+        "active_symbols": 16
+      },
+      "retention_and_maintenance": {
+        "wal_checkpoint_policy": "MISSING: system_supervisor.py only checkpoints market_cache.db; microstructure.db WAL is 9.22 MiB.",
+        "pruning_vacuum": "NONE in scripts/microstructure_collector.py or data/db_maintenance.py. binance_series spans 85.2d, book_features/tick_agg/derivs span 55.2d, liquidations spans 19.1d."
+      }
+    },
+    "log_scan": {
+      "logs/collector.log": {"bytes": 9290712, "lines": 46050, "nul_bytes": 528, "nul_runs": 3, "max_nul_run": 237, "database_is_locked": 0, "operational_error": 0, "error_lines": 0},
+      "logs/flask.log": {"bytes": 50228743, "lines": 539695, "nul_bytes": 0, "nul_runs": 0, "max_nul_run": 0, "database_is_locked": 0, "operational_error": 0, "error_lines": 4, "note": "All 4 ERROR tracebacks are from 2026-11-21 and 2026-11-24 on /api/status; ~47% of sampled lines are GET /api/live-tick."},
+      "logs/paper_daemon.log": {"bytes": 26103365, "lines": 104452, "nul_bytes": 276, "nul_runs": 1, "max_nul_run": 276, "database_is_locked": 0, "operational_error": 0, "error_lines": 0},
+      "logs/supervisor_stdout.log": {"bytes": 1486, "lines": 13, "nul_bytes": 0, "nul_runs": 0, "max_nul_run": 0, "database_is_locked": 0, "operational_error": 0, "error_lines": 0}
+    }
+  },
+  "2_candle_sync_and_gp_clock": {
+    "majors_sync_snapshot_utc": "2026-12-09T17:02:51Z",
+    "duplicates_72h_all_majors": 0,
+    "per_timeframe_binance": {
+      "1h": {
+        "fresh_171s_close_age": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT"],
+        "lagging": {"XRPUSDT": "10971.4s (last 13:00Z, 4h refresh interval)", "AAVEUSDT": "10971.4s (last 13:00Z, 4h refresh interval)"},
+        "72h_gaps": 0
+      },
+      "15m": {
+        "fresh_171s_close_age": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT"],
+        "stale_non_scalp": {"XRPUSDT": "571671.4s (last 12-03 02:00Z)", "AAVEUSDT": "571671.4s (last 12-03 02:00Z)"},
+        "72h_gaps": 0
+      },
+      "4h": {
+        "fresh_3771s_close_age_current_bar_open": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT"],
+        "stale_non_scalp": {"XRPUSDT": "550971.4s (last 12-03 04:00Z)", "AAVEUSDT": "550971.4s (last 12-03 04:00Z)"},
+        "72h_gaps": 0
+      },
+      "5m": {
+        "fresh_171s_close_age": ["BTCUSDT", "SOLUSDT", "STRKUSDT", "CKBUSDT", "EDENUSDT", "APEUSDT"],
+        "lagging_or_non_gp": {
+          "ETHUSDT": "2571.4s",
+          "DOGEUSDT": "4671.4s (72h_gaps=206)",
+          "XRPUSDT": "4671.4s (72h_gaps=227)",
+          "NEARUSDT": "11571.4s",
+          "LINKUSDT": "35571.4s",
+          "AAVEUSDT": "91071.4s"
+        }
+      }
+    },
+    "stale_bar_candle_rejects_dec7_9": {
+      "total": 43,
+      "by_hour_utc": [
+        {"hour": "2026-12-07T10:00Z", "SWING_4H": 3, "SCALP": 6, "cause": "paper_daemon restart at 10:51:06Z (07:51:06 BRT, 107s gap); in-memory _scalp_evaluated_bars/_swing_4h_evaluated_bars cleared while >180s past 10:45Z 15m close and >900s past 08:00Z 4h close."},
+        {"hour": "2026-12-07T17:00Z", "GOLDEN_POT": 10, "SCALP": 12, "SWING_4H": 6, "cause": "Two daemon restarts at 17:33:15Z (14:33 BRT) and 17:50:26Z (14:50 BRT auto-heal) cleared dedup sets at +3m15s/+5m26s past 15m/5m close."},
+        {"hour": "2026-12-08T01:00Z", "SWING_4H": 3, "cause": "Supervisor full restart at 01:00:38Z (22:00:38 BRT); last 4h bar closed 00:00Z (>900s)."},
+        {"hour": "2026-12-08T07:00Z", "SWING_4H": 3, "cause": "Supervisor restart at 06:58:26Z + RollbackGuard cooldown expired at 07:01:25Z; 00:00-04:00Z 4h bar >900s stale."}
+      ],
+      "since_2026_12_08T08_00Z": 0,
+      "note": "paper_daemon.log showed 0 lines with 'stale' because stale_bar/stale_candle messages use logger.debug while daemon log level is INFO."
+    },
+    "golden_pot_5m_clock_alignment": {
+      "status": "HEALTHY",
+      "golden_pots_distinct_scans_24h": 331,
+      "minute_mod_5_distribution": {"0": 331},
+      "dec9_log_scans_count": 170,
+      "observed_scan_offset_seconds": "06s..22s past every :00/:05/:10..:55 boundary (aligned with GP_CLOCK_SYNC_DELAY_MS=5000)."
+    }
+  },
+  "3_microstructure_collector": {
+    "status": "HEALTHY",
+    "active_symbols_count": 16,
+    "active_symbols_max_updated_age_s": 20.6,
+    "active_symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "LINKUSDT", "NEARUSDT", "DOGEUSDT", "CKBUSDT", "NMRUSDT", "FARTCOINUSDT", "EDENUSDT", "STRKUSDT", "HYPEUSDT", "INJUSDT", "IOTXUSDT", "LTCUSDT", "PIEVERSEUSDT"],
+    "latest_table_lags_s": {
+      "book_features": {"min_active_lag_s": 6.1, "btc_lag_s": 20.0, "cadence_s": 15.0},
+      "tick_agg": {"lag_to_open_ts_s": 98.2, "close_age_s": 38.2, "ws_live": true},
+      "derivs": {"min_active_lag_s": 55.0, "btc_lag_s": 66.8, "cadence_s": 60.0},
+      "binance_series": {"lag_to_open_ts_s": 758.2, "cadence_s": 600.0},
+      "liquidations": {"lag_s": 17.0}
+    },
+    "tick_agg_saturation": {
+      "last_24h": {"total_rows": 23604, "saturated": 88, "pct": 0.37, "top": ["TRUSTUSDT:8", "ZETAUSDT:7", "ETHUSDT:6", "EDENUSDT:6", "ALGOUSDT:6", "BTCUSDT:5"]},
+      "dec7_9": {"total_rows": 63468, "saturated": 107, "pct": 0.17}
+    },
+    "derivs_index_price_integrity": {
+      "ix_null_dec7_9": 0,
+      "ix_zero_dec7_9": 0,
+      "ix_null_all_time": 0,
+      "freeze_runs_ge_5_last_24h": 0
+    },
+    "collector_log_errors": {
+      "dec7_9_warnings": 110,
+      "dec7_9_cause": "Transient Binance WS 1011 keepalive/handshake timeouts on Dec 8-9 (auto-reconnected; zero ERROR/CRITICAL lines). Historical top warnings (AGTUSDT/GTCUSDT) predate Dec 7."
+    }
+  },
+  "4_live_http_and_supervisor": {
+    "http_probes": {
+      "api_regime": {"status": 200, "latency_ms": 15.6, "warm_latency_ms": 17.6, "regime": "BULL_TREND", "bias": "BULLISH", "confidence": 0.7, "rsi_14": 91.68, "last_price": 50659.9},
+      "api_status": {"status": 200, "cold_latency_ms": 868.3, "warm_latency_ms": 5.1, "payload_bytes": 64764, "agent_mode": "LIVE_EVALUATION_PAPER_TRADING"}
+    },
+    "supervisor_state": {
+      "supervisor_online": true,
+      "overall_status": "HEALTHY",
+      "services_healthy": "4/4",
+      "services": {
+        "flask_dashboard": {"pid": 683, "uptime_s": 122583.6, "restarts": 0, "rss_kb": 335544, "threads": 33},
+        "paper_trading_daemon": {"pid": 684, "uptime_s": 122583.5, "restarts": 0, "rss_kb": 1166136, "threads": 59},
+        "microstructure_collector": {"pid": 686, "uptime_s": 122583.5, "restarts": 0, "rss_kb": 345080, "threads": 19},
+        "cloudflare_tunnel": {"pid": 1449, "uptime_s": 122542.9, "restarts": 1, "rss_kb": 40200, "threads": 13}
+      }
+    }
+  },
+  "5_regime_classifier_hysteresis_audit": {
+    "dec7_9_rows": 758,
+    "dec7_9_transitions": 25,
+    "short_fast_regime_holds_under_15m": [
+      {
+        "window_utc": "2026-12-07 14:02:02 -> 14:13:11 (11:02 -> 11:13 BRT)",
+        "duration_min": 11.2,
+        "transition": "BEAR_TREND (FAST_BEAR_BREAKDOWN) -> SIDEWAYS_RANGE",
+        "classification": "EXPECTED_BY_DESIGN",
+        "root_cause": "BTC 60m CVD entered at -$15.20M (14:02Z), held at 14:07Z (-$12.44M) and 14:12Z (-$1.98M), then surged to +$18.91M at 14:13Z, legitimately tripping should_hold_fast_regime's asymmetric flow-reversal escape hatch (cvd_usd < 5_000_000.0)."
+      },
+      {
+        "window_utc": "2026-12-07 14:30:25 -> 14:43:16 (11:30 -> 11:43 BRT)",
+        "duration_min": 12.8,
+        "transition": "BEAR_TREND (FAST_BEAR_BREAKDOWN) -> SIDEWAYS_RANGE",
+        "classification": "EXPECTED_BY_DESIGN",
+        "root_cause": "BTC 60m CVD entered at -$20.45M (14:30Z) and flipped to +$18.02M at 14:43Z (> +$5M escape hatch)."
+      },
+      {
+        "window_utc": "2026-12-08 19:20:02 -> 19:27:01 (16:20 -> 16:27 BRT)",
+        "duration_min": 7.0,
+        "transition": "BULL_TREND (FAST_BULL_BREAKOUT) -> SIDEWAYS_RANGE",
+        "classification": "HYSTERESIS_BUG_RACE_CONDITION",
+        "root_cause": "At 19:20:02Z cvd_60m_usd=+$16.59M triggered BULL_TREND (ADX15m 28.6, ret1h +0.02%). At 19:27:01Z (1s after minute close), tick_agg query (minute_ms > now-3600s AND minute_ms <= now-60s) evicted 18:27Z (+$1,212,134) immediately while 19:26Z (+$2,887,858) was not yet flushed by collector (FILLS_EVERY=6s), causing cvd_usd to dip transiently from -$4,277,001 to -$5,489,135 (<= -$5,000,000 escape hatch), resetting _fast_regime_active=None; once 19:26Z flushed seconds later, true cvd_usd was -$2,601,276 (> -$5M)."
+      }
+    ],
+    "secondary_design_bug": {
+      "location": "scripts/run_paper_simulation.py:920-925 & agents/regime_classifier.py:314-320",
+      "description": "_update_btc_regime calls classify_from_df without now_ts_ms=now_ts, so fast_eval_ts_ms falls back to _extract_latest_ts_ms(df_15m) (15m candle open timestamp, frozen for 15m). Entering near end of a 15m bar sets elapsed_ms=0 initially and jumps to 900,000ms (15m hold expired) as soon as the next 15m candle arrives, bypassing wall-clock min_hold_ms."
+    }
+  },
+  "6_memory_leak_pid684_and_log_bloat": {
+    "pid_684_rss_breakdown": {
+      "vm_rss_kb": 1166136,
+      "rss_anon_kb": 1086480,
+      "rss_file_kb": 79656,
+      "heap_kb": 89808,
+      "glibc_64mb_arenas_and_anon_kb": 991412,
+      "glibc_arena_regions_count": 36,
+      "anon_huge_pages_kb": 448512,
+      "threads_total": 59,
+      "thread_breakdown": {"python": 46, "asyncio_workers": 13},
+      "fd_count": 36,
+      "yfinance_open_fds": "6x tkr-tz.db + 6x tkr-tz.db-wal + 1x cookies.db (+wal/shm)"
+    },
+    "root_causes_pid_684_rss": [
+      {
+        "rank": 1,
+        "cause": "In-process 24h ML retraining in asyncio.to_thread with unguarded OpenMP/RF parallelism and glibc arena retention",
+        "evidence": "Dec 6 snapshot (~212 MB) was taken before the daily 15:01 BRT retrain (daemon had started 13:00 BRT). PID 684 started 2026-12-08 03:58:20 BRT and executed _run_daily_ml_retrain_background -> _run_sync_retrains at 15:01:26-15:06:23 BRT (simulation_settings.last_ml_retrain_check_s updated 2026-12-08 18:01:26Z). Because all 4 champion .joblib bundles have feature_pipeline=None and schema_version=None, SKIPPED_V2_GUARD did not trigger, running 4 full multi-symbol walk-forward trainings (LGBM n_jobs=8, RF n_jobs=12 via libgomp + libscipy_openblas64_) across 59 threads. Without MALLOC_ARENA_MAX, OMP_NUM_THREADS, or post-retrain malloc_trim(0)/subprocess isolation, 36 per-thread 64MB glibc arenas retain ~991 MB of fragmented anonymous RSS."
+      },
+      {
+        "rank": 2,
+        "cause": "High-frequency 15s sync_due_candles_once + sync_4h_from_1h DataFrame churn in asyncio.to_thread",
+        "evidence": "scripts/run_paper_simulation.py:3287-3344 allocates ~18+ 400-bar DataFrames + 6x 1000-bar 1h->4h resamples every 15s in worker threads, sustaining glibc arena fragmentation."
+      },
+      {
+        "rank": 3,
+        "cause": "Minor unpruned Python dicts/sets in PaperTradingDaemon (low impact vs arenas)",
+        "evidence": "_last_tick_bar_ts, _funding_refresh_done, _swing_entered_bars, _swing_4h_entered_bars, _h1_dist_cache, _recent_gp_symbols lack explicit pruning; PaperTradingEngine.trade_history (563) and closed_positions (184) grow monotonically with trades."
+      }
+    ],
+    "log_bloat_and_nul_bytes": {
+      "flask_log_50mb_cause": "system_supervisor.py only checks size > 50 MiB on process start (PID 683 up 34h); flask_interface.py uses Werkzeug stdout logging with no RotatingFileHandler and logs every 1-2s /api/live-tick poll (~47% of lines).",
+      "nul_bytes_cause": "Pre-Nov-23 unclean shutdowns left zero-filled tail blocks on disk; supervisor's O_APPEND ('ab') appends new process output after the NUL bytes (no new NUL bytes since 2026-11-22)."
+    }
+  },
+  "recommendations": [
+    "P1: Isolate _run_daily_ml_retrain_background into a subprocess (multiprocessing spawn or subprocess.run) so all training DataFrames, OpenMP/OpenBLAS pools, and glibc arenas are reclaimed by OS on exit; set MALLOC_ARENA_MAX=2 and OMP_NUM_THREADS=1 on daemon process.",
+    "P1: Fix fast-regime hysteresis race in MicrostructureReader.get_cvd_window / should_hold_fast_regime (snap window to latest closed minute_ms present in tick_agg rather than wall-clock now_ms - 60s, and pass now_ts_ms=now_ts in _update_btc_regime).",
+    "P1: Add microstructure.db WAL checkpointing to system_supervisor.py and scheduled retention pruning (e.g. 30-45d for book_features/derivs/tick_agg, cleanup of stale bitget/sparse candles) + periodic VACUUM in maintenance window.",
+    "P1: Add RotatingFileHandler (or copytruncate/logging filter) in flask_interface.py and suppress /api/live-tick Werkzeug access spam."
+  ]
+}

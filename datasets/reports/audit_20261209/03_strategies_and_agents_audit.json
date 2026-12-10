@@ -1,0 +1,410 @@
+{
+  "audit_metadata": {
+    "audit_id": "audit_20261209_03_strategies_and_agents",
+    "auditor_role": "strat-calibration",
+    "generated_utc": "2026-12-09T17:10:00Z",
+    "generated_brt": "2026-12-09T14:10:00-03:00",
+    "git_head": "c1a5231b52dec21cd229038b475f3f15262c5c91",
+    "agy_cli_version": "1.5.27",
+    "read_only_enforced": true
+  },
+  "findings_ranked": [
+    {
+      "severity": "P0",
+      "id": "DIR-01",
+      "area": "DIRECTIONAL_1H & TechnicalAgent",
+      "title": "100% SELL bias (0 BUY signals across 188 CF rows Dec 6-9) caused by dead 1h ML probabilities + lagging 1h SMA200 fallback + locked SELL D-1 contextual agents",
+      "impact": "Zero BUY participation during +9.26%+ BTC rally to $50,659.90 (4h close $50,552.00); Dec 9 DAY_TRADE generated 45 SELL candidates (0 BUY) and 5 SELL committee agreements blocked by tape gate (avg CF r_1h=-1.26R).",
+      "evidence": {
+        "cf_directional_sides_dec6_9": {"SELL": 188, "BUY": 0},
+        "ml_1h_max_proba_buy": 0.4475,
+        "ml_1h_max_proba_sell": 0.4507,
+        "ml_1h_threshold": 0.55,
+        "technical_agent_votes_dec7_9": {"BUY": 0, "SELL": 88, "HOLD": 54},
+        "macro_agent_votes_dec7_9": {"BUY": 0, "SELL": 142, "HOLD": 0},
+        "onchain_agent_votes_dec7_9": {"BUY": 0, "SELL": 142, "HOLD": 0},
+        "sentiment_agent_votes_dec7_9": {"BUY": 0, "SELL": 108, "HOLD": 34}
+      },
+      "files": [
+        "agents/technical_agent.py#L455-L548",
+        "consensus_judge.py#L327-L346",
+        "agents/macro_agent.py#L50-L92",
+        "agents/onchain_agent.py#L50-L77",
+        "agents/sentiment_agent.py#L74-L92",
+        "scripts/run_paper_simulation.py#L1672-L1702"
+      ]
+    },
+    {
+      "severity": "P0",
+      "id": "SCALP-01",
+      "area": "SCALP_15M",
+      "title": "1h SMA200 counter-trend gate killed the only 2 Dec 9 BUY squeezes after passing ML15m, while _committee_gate runs 1h ML model on 15m data",
+      "impact": "SCALP had 0 candidates on Dec 9 (342 evaluated, 342 no_trigger) and 0 executions Dec 6-9; only 1 candidate on Dec 8 (DOGEUSDT SELL) failed committee confidence (0.61 < 0.70) due to BEAR_TREND dampening on TechnicalAgent.",
+      "evidence": {
+        "dec9_killed_buy_squeezes": [
+          {"symbol": "ETHUSDT", "ts_brt": "2026-12-09 09:30:00-03:00", "vol_z": 2.69, "natr_bps": 55.7, "ml15_buy": 0.4564, "h1_dist_sma200_pct": -4.6982},
+          {"symbol": "DOGEUSDT", "ts_brt": "2026-12-09 09:30:00-03:00", "vol_z": 2.10, "natr_bps": 51.9, "ml15_buy": 0.4547, "h1_dist_sma200_pct": -6.3972}
+        ],
+        "dec8_candidate_fail": {"symbol": "DOGEUSDT", "ts_brt": "2026-12-08 23:45:00-03:00", "ml15_proba_sell": 0.4633, "tech_raw_conf": 0.5971, "tech_dampened_conf": 0.4146, "committee_conf": 0.61, "min_conf": 0.70}
+      },
+      "files": [
+        "scripts/run_paper_simulation.py#L733-L781",
+        "scripts/run_paper_simulation.py#L1832-L1860",
+        "scripts/run_paper_simulation.py#L2515-L2611",
+        "agents/technical_agent.py#L297-L355"
+      ]
+    },
+    {
+      "severity": "P1",
+      "id": "CAL-01",
+      "area": "LearningTracker & Calibration",
+      "title": "Ridge calibration dormant across all 4 regimes (0/4 reach min_samples=12), 2 regimes expired past 72h TTL, and 1 regime approaching TTL",
+      "impact": "All agent_regime_weights remain equal to DEFAULT_BASE_WEIGHTS; SIDEWAYS_RANGE (n=4..5, acc=0.0..0.25) and HIGH_VOLATILITY_PANIC (n=1..4) expired at 72h TTL; BULL_TREND has n=0..2 (71.02h age); BEAR_TREND dampening (Tech n=9, acc=0.444, ECE=0.301) blocks valid consensus.",
+      "evidence": {
+        "max_samples_per_regime": {"BEAR_TREND": 9, "SIDEWAYS_RANGE": 5, "HIGH_VOLATILITY_PANIC": 4, "BULL_TREND": 2},
+        "ttl_age_hours_at_2026_12_09_14_01_brt": {"BEAR_TREND": 39.02, "BULL_TREND": 71.02, "SIDEWAYS_RANGE": 74.02, "HIGH_VOLATILITY_PANIC": 93.02},
+        "muted_sub_rules": ["poi_confluence", "sweep_trigger"]
+      },
+      "files": [
+        "learning_tracker.py#L91-L148",
+        "learning_tracker.py#L341-L676",
+        "consensus_judge.py#L102-L179"
+      ]
+    },
+    {
+      "severity": "P1",
+      "id": "GP-01",
+      "area": "GOLDEN_POT",
+      "title": "GOLDEN_POT climax_exhaustion (23 blocks Dec 7-9) not logged to counterfactual_ledger; scanner SCALP_REVERSION setup coerced to SWING_BREAKOUT VWAP guard",
+      "impact": "11 of 18 gp_timing_guard rejections Dec 7-9 were vwap_breakout_incoherent (4 BUY, 7 SELL), and 23 climax_exhaustion rejections (15 on Dec 9) are invisible to counterfactual scoring despite 14/23 hitting SL first.",
+      "evidence": {
+        "climax_blocks_dec7_9": {"2026-12-07": 4, "2026-12-08": 4, "2026-12-09": 15, "sl_first": 14, "tp1_first": 9},
+        "timing_guard_blocks_dec7_9": {"vwap_breakout_incoherent": 11, "buy_flow_unconfirmed": 6, "btc_cvd_15m_bullish": 1}
+      },
+      "files": [
+        "scripts/run_paper_simulation.py#L2193-L2272",
+        "agents/gp_timing_guard.py#L271-L291",
+        "agents/golden_pot_agent.py#L305-L396"
+      ]
+    },
+    {
+      "severity": "P1",
+      "id": "SWING4H-01",
+      "area": "SWING_4H",
+      "title": "SWING_4H starved by dual Donchian40 + 4h SMA200 distance gate (-17.99% below SMA200, -$9.3k below h40)",
+      "impact": "0 triggers Dec 7-9 (only 2 historical entries total on Dec 3); trend-following engine cannot participate in deep V-shaped reversals below 4h SMA200.",
+      "evidence": {
+        "btc_4h_dec9_09brt": {"close": 50552.00, "h40": 59843.60, "l40": 40797.10, "sma200": 61642.83, "dist_sma200_pct": -17.99}
+      },
+      "files": [
+        "data/swing_4h_strategy.py#L102-L145",
+        "scripts/run_paper_simulation.py#L2878-L3021"
+      ]
+    },
+    {
+      "severity": "P2",
+      "id": "ARB-01",
+      "area": "Antigravity CLI Arbiter (agy)",
+      "title": "Post-commit c1a5231 agy arbiter has 0 live invocations (untested live OAuth/latency in daemon)",
+      "impact": "DAY_TRADE calls deterministic path (never invokes LLM); SCALP/GOLDEN_POT produced only 1 post-c1a5231 candidate (unanimous SELL, has_discordance=False), and block_primary_opposition prevents Tech-vs-OrderFlow discordance from reaching judge_async LLM step.",
+      "evidence": {
+        "pre_s8_logs": {"timeout_1s": 47, "timeout_other": 10, "gemini_402": 16, "cfg_gemini": 22},
+        "post_s8_logs": {"cfg_agy": 5, "live_agy_calls": 0, "agy_timeouts": 0, "auth_errors": 0, "fallbacks": 0}
+      },
+      "files": [
+        "antigravity_cli_arbiter.py#L17-L133",
+        "chatgpt_assistant.py#L193-L209",
+        "consensus_judge.py#L372-L472",
+        "core.py#L354-L375",
+        "scripts/run_paper_simulation.py#L426-L465"
+      ]
+    }
+  ],
+  "1_directional_1h_sell_bias": {
+    "market_context_1h_dec6_9": {
+      "btc_1h_first_close_dec6_00brt": 44132.0,
+      "btc_1h_min_low": 43400.1,
+      "btc_1h_max_high": 50973.5,
+      "btc_1h_last_close_dec9_13brt": 50659.9,
+      "btc_1h_last_sma200_dec9_13brt": 50493.6,
+      "btc_1h_last_rsi14_dec9_13brt": 77.6,
+      "bars_close_above_sma200_dec6_9": {
+        "BTCUSDT": {"above": 2, "total": 86},
+        "ETHUSDT": {"above": 2, "total": 86},
+        "SOLUSDT": {"above": 0, "total": 86}
+      }
+    },
+    "counterfactual_ledger_directional_summary": {
+      "2026-12-06": {
+        "total_rows": 46,
+        "sides": {"BUY": 0, "SELL": 46},
+        "by_reject_stage": {"committee_disagree": 26, "gate_blocked": 12, "low_confidence": 8}
+      },
+      "2026-12-07": {
+        "total_rows": 39,
+        "sides": {"BUY": 0, "SELL": 39},
+        "by_reject_stage": {
+          "committee_disagree": {"n": 14, "avg_r15m": -0.0518, "avg_r1h": 0.2091, "avg_r4h": 0.221, "tp1_hits": 1},
+          "low_confidence": {"n": 14, "avg_r15m": -0.2148, "avg_r1h": -0.102, "avg_r4h": -0.0231, "tp1_hits": 0},
+          "gate_blocked": {"n": 11, "avg_r15m": -0.0467, "avg_r1h": -0.0522, "avg_r4h": 0.0921, "tp1_hits": 3}
+        }
+      },
+      "2026-12-08": {
+        "total_rows": 58,
+        "sides": {"BUY": 0, "SELL": 58},
+        "by_reject_stage": {
+          "low_confidence": {"n": 31, "avg_r15m": -0.0479, "avg_r1h": 0.0127, "avg_r4h": -0.0624, "tp1_hits": 10},
+          "committee_disagree": {"n": 26, "avg_r15m": -0.0566, "avg_r1h": 0.0885, "avg_r4h": 0.4631, "tp1_hits": 7},
+          "veto": {"n": 1, "avg_r15m": -0.067, "avg_r1h": 0.2927, "avg_r4h": -1.2106, "tp1_hits": 0}
+        }
+      },
+      "2026-12-09": {
+        "total_rows": 45,
+        "sides": {"BUY": 0, "SELL": 45},
+        "by_reject_stage": {
+          "committee_disagree": {"n": 24, "avg_r15m": -0.0744, "avg_r1h": -0.3441, "avg_r4h": -2.0286, "tp1_hits": 0},
+          "low_confidence": {"n": 16, "avg_r15m": -0.1147, "avg_r1h": -0.526, "avg_r4h": -1.7271, "tp1_hits": 0},
+          "gate_blocked": {"n": 5, "avg_r15m": 0.1425, "avg_r1h": -1.2595, "avg_r4h": null, "tp1_hits": 0}
+        }
+      },
+      "dec7_9_total": {"total_rows": 142, "sides": {"BUY": 0, "SELL": 142}}
+    },
+    "agent_votes_directional": {
+      "2026-12-06": {
+        "TechnicalAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 22, "avg_conf": 0.6733}, "HOLD": {"count": 24, "avg_conf": 0.55}},
+        "OrderFlowAgent": {"BUY": {"count": 2, "avg_conf": 0.7606}, "SELL": {"count": 19, "avg_conf": 0.7807}, "HOLD": {"count": 25, "avg_conf": 0.5}},
+        "SentimentAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 0, "avg_conf": null}, "HOLD": {"count": 46, "avg_conf": 0.55}},
+        "MacroAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 46, "avg_conf": 0.73}, "HOLD": {"count": 0, "avg_conf": null}},
+        "OnChainAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 46, "avg_conf": 0.78}, "HOLD": {"count": 0, "avg_conf": null}},
+        "RiskSentinelAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 0, "avg_conf": null}, "HOLD": {"count": 46, "avg_conf": 0.5}}
+      },
+      "2026-12-07": {
+        "TechnicalAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 26, "avg_conf": 0.6295}, "HOLD": {"count": 13, "avg_conf": 0.54}},
+        "OrderFlowAgent": {"BUY": {"count": 3, "avg_conf": 0.7552}, "SELL": {"count": 10, "avg_conf": 0.7508}, "HOLD": {"count": 26, "avg_conf": 0.5}},
+        "SentimentAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 5, "avg_conf": 0.6753}, "HOLD": {"count": 34, "avg_conf": 0.55}},
+        "MacroAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 39, "avg_conf": 0.73}, "HOLD": {"count": 0, "avg_conf": null}},
+        "OnChainAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 39, "avg_conf": 0.6621}, "HOLD": {"count": 0, "avg_conf": null}},
+        "RiskSentinelAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 0, "avg_conf": null}, "HOLD": {"count": 39, "avg_conf": 0.5}}
+      },
+      "2026-12-08": {
+        "TechnicalAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 34, "avg_conf": 0.5215}, "HOLD": {"count": 24, "avg_conf": 0.4772}},
+        "OrderFlowAgent": {"BUY": {"count": 4, "avg_conf": 0.7311}, "SELL": {"count": 9, "avg_conf": 0.7534}, "HOLD": {"count": 45, "avg_conf": 0.5}},
+        "SentimentAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 58, "avg_conf": 0.6662}, "HOLD": {"count": 0, "avg_conf": null}},
+        "MacroAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 58, "avg_conf": 0.73}, "HOLD": {"count": 0, "avg_conf": null}},
+        "OnChainAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 58, "avg_conf": 0.6531}, "HOLD": {"count": 0, "avg_conf": null}},
+        "RiskSentinelAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 0, "avg_conf": null}, "HOLD": {"count": 59, "avg_conf": 0.5085}}
+      },
+      "2026-12-09": {
+        "TechnicalAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 28, "avg_conf": 0.6094}, "HOLD": {"count": 17, "avg_conf": 0.5212}},
+        "OrderFlowAgent": {"BUY": {"count": 8, "avg_conf": 0.757}, "SELL": {"count": 9, "avg_conf": 0.7692}, "HOLD": {"count": 28, "avg_conf": 0.5}},
+        "SentimentAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 45, "avg_conf": 0.6167}, "HOLD": {"count": 0, "avg_conf": null}},
+        "MacroAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 45, "avg_conf": 0.73}, "HOLD": {"count": 0, "avg_conf": null}},
+        "OnChainAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 45, "avg_conf": 0.6522}, "HOLD": {"count": 0, "avg_conf": null}},
+        "RiskSentinelAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 0, "avg_conf": null}, "HOLD": {"count": 45, "avg_conf": 0.5}}
+      },
+      "2026-12-07_to_09": {
+        "TechnicalAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 88, "avg_conf": 0.5814}, "HOLD": {"count": 54, "avg_conf": 0.5062}},
+        "OrderFlowAgent": {"BUY": {"count": 15, "avg_conf": 0.7497}, "SELL": {"count": 28, "avg_conf": 0.7575}, "HOLD": {"count": 99, "avg_conf": 0.5}},
+        "SentimentAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 108, "avg_conf": 0.646}, "HOLD": {"count": 34, "avg_conf": 0.55}},
+        "MacroAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 142, "avg_conf": 0.73}, "HOLD": {"count": 0, "avg_conf": null}},
+        "OnChainAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 142, "avg_conf": 0.6553}, "HOLD": {"count": 0, "avg_conf": null}},
+        "RiskSentinelAgent": {"BUY": {"count": 0, "avg_conf": null}, "SELL": {"count": 0, "avg_conf": null}, "HOLD": {"count": 143, "avg_conf": 0.5035}}
+      }
+    },
+    "causal_explanation": {
+      "ml_1h_non_triggering": "lgbm_model_v1.joblib (OOS coverage 0.37% at 0.50) and rf_model_v1.joblib (0.23% at 0.50) use Platt scaling over 3 classes; across all 188 Dec 6-9 DIRECTIONAL rows max proba_buy=0.4475 and max proba_sell=0.4507, never reaching TechnicalAgent confidence_threshold=0.55 (0.65 counter-trend).",
+      "technical_agent_fallback_trap": "Because ML proba < 0.55, TechnicalAgent falls through to rule-based logic (agents/technical_agent.py#L502-L540) anchored on macro_bull = (close >= sma_200 on 1h). After the early-Dec drawdown, 1h SMA200 lagged above price in 184/188 CF rows (100% Dec 6-8, 41/45 Dec 9). In the 4 rows on Dec 9 where macro_bull flipped True (2 BTC, 2 ETH), RSI > 75.0 hit the overbought exhaustion guard (#L523) and returned HOLD instead of BUY.",
+      "consensus_judge_lock": "ConsensusJudge (require_technical_confirmation=True, block_primary_opposition=True) forbids BUY consensus unless TechnicalAgent votes BUY. All 15 OrderFlowAgent BUY votes in Dec 7-9 (17 Dec 6-9) occurred when TechnicalAgent voted SELL (11) or HOLD (6), returning HOLD (committee_disagree). _infer_candidate_side() defaulted all 188 CF records to SELL.",
+      "contextual_agents_sell_lock": "MacroAgent voted 100% SELL (conf=0.73, score=-1.5 from SP500 5d ret < -1% and DXY > SMA20). OnChainAgent voted 100% SELL (stbl_30d -3.7%..-4.5% and TVL_7d -12.5%..-18.0%). SentimentAgent in default mode='trend_momentum' flipped from 46/46 HOLD on Dec 6 (F&G=9, 7d=-1) to 108/142 SELL Dec 7-9 (100% SELL Dec 8-9 as F&G dropped to 5..7 and fng_7d_chg <= -5).",
+      "day_trade_execution_and_tape_gate": "Dec 7 executed 1 SELL (e928251f ETHUSDT at 23:00 BRT -> stopped out Dec 8 02:01 BRT for -$115.53); Dec 8 had 0 committee agreements; Dec 9 had 5 SELL committee agreements all blocked by TapeReadingAgent (tape_vote=HOLD, no_flow_confluence), avoiding -1.26R avg 1h loss."
+    },
+    "executed_directional_dec6_9": [
+      {"position_id": "18a2f805", "symbol": "BTCUSDT", "side": "SHORT", "entry_brt": "2026-12-06 06:00:00", "regime": "SIDEWAYS_RANGE", "realized_pnl": -116.40},
+      {"position_id": "006e01ca", "symbol": "SOLUSDT", "side": "SHORT", "entry_brt": "2026-12-06 09:00:00", "regime": "SIDEWAYS_RANGE", "realized_pnl": -115.72},
+      {"position_id": "0c17552e", "symbol": "ETHUSDT", "side": "SHORT", "entry_brt": "2026-12-06 12:00:00", "regime": "SIDEWAYS_RANGE", "realized_pnl": -114.19},
+      {"position_id": "cf2b0544", "symbol": "BTCUSDT", "side": "SHORT", "entry_brt": "2026-12-06 12:00:00", "regime": "SIDEWAYS_RANGE", "realized_pnl": -114.01},
+      {"position_id": "3609ccdc", "symbol": "SOLUSDT", "side": "SHORT", "entry_brt": "2026-12-06 15:00:00", "regime": "BULL_TREND", "realized_pnl": 186.27},
+      {"position_id": "e928251f", "symbol": "ETHUSDT", "side": "SHORT", "entry_brt": "2026-12-07 23:00:00", "regime": "BEAR_TREND", "realized_pnl": -115.53}
+    ]
+  },
+  "2_scalp_15m_starvation": {
+    "signal_funnel_dec6_9": {
+      "2026-12-06": {"evaluated": 528, "reject:no_trigger": 527, "reject:breaker": 54, "reject:stale_bar": 6, "reject:low_confidence": 1},
+      "2026-12-07": {"evaluated": 576, "reject:no_trigger": 572, "reject:stale_bar": 18, "reject:low_confidence": 4},
+      "2026-12-08": {"evaluated": 534, "reject:no_trigger": 530, "reject:breaker": 66, "candidate": 1, "reject:low_confidence": 4},
+      "2026-12-09": {"evaluated": 342, "reject:no_trigger": 342}
+    },
+    "models_15m_metadata": {
+      "lgbm_15m_v1.joblib": {
+        "model_class": "model_trainer.CalibratedMulticlassModel",
+        "calibration_method": "platt",
+        "classes": [0, 1, 2],
+        "platt_calibrators": {
+          "0_HOLD": {"coef": 1.09426018, "intercept": -0.31482364},
+          "1_BUY": {"coef": 0.73231644, "intercept": -0.09298183},
+          "2_SELL": {"coef": 0.69310245, "intercept": 0.02030711}
+        },
+        "features_count": 40,
+        "timeframe": "15m",
+        "horizon": 8,
+        "multiple_tp": 1.4,
+        "multiple_sl": 1.4,
+        "confidence_threshold": 0.45,
+        "created_at": "2026-12-02T18:46:54.162632+00:00",
+        "symbols_used": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+        "oos_metrics": {"samples": 44355, "global_accuracy": 0.4008, "roc_auc_ovr": 0.5797, "log_loss": 1.0718, "ece": 0.0067, "emitted_signals_count": 2856, "coverage_pct": 0.0644, "emitted_signals_accuracy": 0.4443}
+      },
+      "rf_15m_v1.joblib": {
+        "model_class": "model_trainer.CalibratedMulticlassModel",
+        "calibration_method": "platt",
+        "classes": [0, 1, 2],
+        "platt_calibrators": {
+          "0_HOLD": {"coef": 1.29135729, "intercept": -0.18404996},
+          "1_BUY": {"coef": 0.93340770, "intercept": 0.04538768},
+          "2_SELL": {"coef": 1.05295691, "intercept": 0.27028843}
+        },
+        "features_count": 40,
+        "timeframe": "15m",
+        "horizon": 8,
+        "multiple_tp": 1.4,
+        "multiple_sl": 1.4,
+        "confidence_threshold": 0.45,
+        "created_at": "2026-12-02T18:47:21.286889+00:00",
+        "symbols_used": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+        "oos_metrics": {"samples": 44355, "global_accuracy": 0.4006, "roc_auc_ovr": 0.5783, "log_loss": 1.0728, "ece": 0.0078, "emitted_signals_count": 2982, "coverage_pct": 0.0672, "emitted_signals_accuracy": 0.4470}
+      },
+      "retrain_logs_dec7_8": "Both Dec 7 15:05-15:06 BRT and Dec 8 15:06 BRT 15m retraining cycles retained champions because challengers regressed in joint gate (log_loss 1.0718->1.0756, roc_auc 0.5797->0.5711)."
+    },
+    "replay_dec7_9_squeeze_gates": {
+      "Dec_7": {"total_prior_sqz_2b": 118, "vz_ge_1_and_natr_ge_35bps": 21, "kc_break_buy": 1, "kc_break_sell": 4, "h1_aligned_buy": 0, "h1_aligned_sell": 4, "ml15_blocked": 4},
+      "Dec_8": {"total_prior_sqz_2b": 83, "vz_ge_1_and_natr_ge_35bps": 20, "kc_break_buy": 1, "kc_break_sell": 4, "h1_aligned_buy": 0, "h1_aligned_sell": 4, "ml15_blocked": 3, "candidates": 1},
+      "Dec_9": {"total_prior_sqz_2b": 6, "vz_ge_1_and_natr_ge_35bps": 2, "kc_break_buy": 2, "kc_break_sell": 0, "h1_aligned_buy": 0, "h1_aligned_sell": 0}
+    },
+    "why_zero_triggers_dec9": "Volatility expansion compressed BB-inside-KC 2-bar squeeze availability to just 6 of 336 symbol-bars (1.8%) across SCALP_SYMBOLS. Only 2 bars passed vol_z>=1.0, NATR>=35bps, and KC upper breakout (ETHUSDT & DOGEUSDT at 09:30 BRT), and both ALSO passed ML15m (>=0.45: 0.4564 and 0.4547), but both were discarded before candidate stage by the 1h SMA200 alignment filter (h1_dist_sma200=-4.70% and -6.40% < 0) in scalp_squeeze_keltner_trigger().",
+    "why_dec8_candidate_did_not_execute": "On Dec 8, 3 SELL squeezes (DOGEUSDT 12:00 44.2%, ETHUSDT 23:45 42.7%, SOLUSDT 23:45 41.8%) were rejected by ML15m < 45%. DOGEUSDT at 23:45 BRT passed ML15m (46.33% >= 45%) as the sole candidate, then failed _committee_gate (0.61 < SCALP_MIN_COMMITTEE_CONFIDENCE 0.70). TechnicalAgent (weight 1.0) evaluated the 1h default model on 15m features (proba_sell=0.4633 < 0.55), fell back to rule-based SELL (raw_conf=0.5971), and was dampened by BEAR_TREND calibration (acc=44.4%, ECE=0.3006) to 0.4146, pulling unanimous committee confidence to 0.61.",
+    "additional_defects": [
+      "Timeframe mismatch: _committee_gate passes 15m context to TradingCore/TechnicalAgent which runs 1h lgbm_model_v1/rf_model_v1 instead of 15m models.",
+      "Symbol coverage mismatch: 15m models trained exclusively on BTCUSDT/ETHUSDT/SOLUSDT are applied out-of-domain to LINKUSDT/NEARUSDT/DOGEUSDT."
+    ]
+  },
+  "3_swing_4h_starvation": {
+    "signal_funnel_dec6_9": {
+      "2026-12-06": {"evaluated": 18, "reject:no_trigger": 18, "reject:breaker": 3},
+      "2026-12-07": {"evaluated": 18, "reject:no_trigger": 18, "reject:stale_bar": 12},
+      "2026-12-08": {"evaluated": 18, "reject:no_trigger": 18, "reject:breaker": 9, "reject:stale_bar": 3},
+      "2026-12-09": {"evaluated": 12, "reject:no_trigger": 12}
+    },
+    "swing_4h_meta_telemetry": [
+      {"id": 1, "ts_brt": "2026-12-03 05:00:00-03:00", "symbol": "BTCUSDT", "side": "SELL", "position_id": "ad433d20", "mode": "active", "meta_prob": 0.4424, "applied_mult": 0.7302, "realized_pnl": 29.96},
+      {"id": 2, "ts_brt": "2026-12-03 05:00:00-03:00", "symbol": "ETHUSDT", "side": "SELL", "position_id": "2c49dea8", "mode": "active", "meta_prob": 0.4473, "applied_mult": 0.7183, "realized_pnl": -26.36}
+    ],
+    "bar_by_bar_replay_dec6_9": {
+      "BTCUSDT": {"closed_4h_bars": 299, "dec6_9_triggers_buy": 0, "dec6_9_triggers_sell": 0, "dec9_09brt_close": 50552.00, "h40": 59843.60, "l40": 40797.10, "sma200": 61642.83, "dist_sma200_pct": -17.99},
+      "ETHUSDT": {"closed_4h_bars": 299, "dec6_9_triggers_buy": 0, "dec6_9_triggers_sell": 0, "dec9_09brt_close": 1526.39, "h40": 1680.74, "l40": 1242.66, "sma200": 1759.91, "dist_sma200_pct": -13.27},
+      "SOLUSDT": {"closed_4h_bars": 299, "dec6_9_triggers_buy": 0, "dec6_9_triggers_sell": 0, "dec9_09brt_close": 62.79, "h40": 72.87, "l40": 51.74, "sma200": 72.81, "dist_sma200_pct": -13.76}
+    },
+    "why_zero_triggers_dec7_9": "evaluate_swing_4h_entry() requires BOTH close > h40 AND 0.0 <= dist_sma_200 <= 0.20 for BUY (and close < l40 AND -0.20 <= dist_sma_200 <= 0.0 for SELL). After the multi-day selloff prior to Dec 6, all 3 core symbols remain 13.3%-18.0% below their 4h SMA200 and 9.1%-15.5% below their 40-bar 4h Donchian high (h40), while rallying well above l40."
+  },
+  "4_golden_pot_blocks": {
+    "signal_funnel_dec6_9": {
+      "2026-12-06": {"evaluated": 1758, "reject:no_trigger": 1744, "reject:breaker": 25, "reject:stale_candle": 9, "reject:climax_exhaustion": 7, "reject:gp_timing_guard": 6, "candidate": 1, "reject:low_confidence": 1},
+      "2026-12-07": {"evaluated": 1886, "reject:no_trigger": 1879, "reject:stale_candle": 10, "reject:climax_exhaustion": 4, "reject:gp_timing_guard": 3, "candidate": 0},
+      "2026-12-08": {"evaluated": 1746, "reject:no_trigger": 1736, "reject:breaker": 27, "reject:gp_timing_guard": 6, "reject:climax_exhaustion": 4, "candidate": 0},
+      "2026-12-09": {"evaluated": 1104, "reject:no_trigger": 1080, "reject:climax_exhaustion": 15, "reject:gp_timing_guard": 9, "candidate": 0}
+    },
+    "gp_timing_guard_dec7_9": {
+      "total": 18,
+      "by_day_and_sub_rule": [
+        {"day": "2026-12-07", "side": "BUY", "sub_rule": "vwap_breakout_incoherent", "count": 2, "avg_r1h": -1.1099, "avg_r4h": -4.6923, "tp1_hits": 0},
+        {"day": "2026-12-07", "side": "SELL", "sub_rule": "vwap_breakout_incoherent", "count": 1, "avg_r1h": -0.9578, "avg_r4h": -0.7927, "tp1_hits": 0},
+        {"day": "2026-12-08", "side": "BUY", "sub_rule": "buy_flow_unconfirmed", "count": 3, "avg_r1h": -0.3848, "avg_r4h": null, "tp1_hits": 0},
+        {"day": "2026-12-08", "side": "BUY", "sub_rule": "vwap_breakout_incoherent", "count": 2, "avg_r1h": -0.2810, "avg_r4h": -2.1814, "tp1_hits": 1},
+        {"day": "2026-12-08", "side": "SELL", "sub_rule": "btc_cvd_15m_bullish", "count": 1, "avg_r1h": 3.9221, "avg_r4h": 6.4232, "tp1_hits": 1},
+        {"day": "2026-12-09", "side": "SELL", "sub_rule": "vwap_breakout_incoherent", "count": 4, "avg_r1h": -0.6423, "avg_r4h": 1.5827, "tp1_hits": 1},
+        {"day": "2026-12-09", "side": "BUY", "sub_rule": "buy_flow_unconfirmed", "count": 3, "avg_r1h": 0.6770, "avg_r4h": 2.9154, "tp1_hits": 1},
+        {"day": "2026-12-09", "side": "BUY", "sub_rule": "vwap_breakout_incoherent", "count": 2, "avg_r1h": -0.7054, "avg_r4h": null, "tp1_hits": 0}
+      ],
+      "calibration_evaluation": "vwap_breakout_incoherent (11/18 blocks) strongly saved capital (only 2/11 hit TP1 first, negative avg 1h R across every sub-group), though note scripts/run_paper_simulation.py#L2193 coerces SCALP_REVERSION scanner pots to setup_type='SWING_BREAKOUT' so oversold rebounds below VWAP fail BUY VWAP coherence. buy_flow_unconfirmed saved capital on Dec 8 (-0.38R avg) and blocked 2 losers + 1 winner (ZROUSDT +1.70R) on Dec 9. btc_cvd_15m_bullish blocked 1 big SHORT winner (FETUSDT +6.42R at 4h)."
+    },
+    "climax_exhaustion_dec7_9": {
+      "total": 23,
+      "by_day": {"2026-12-07": 4, "2026-12-08": 4, "2026-12-09": 15},
+      "by_direction": {"BUY": 21, "SELL": 2},
+      "by_trigger_rule": {"rsi_gt_75_buy": 15, "cum_move_gt_2atr_buy": 6, "rsi_lt_25_sell": 1, "cum_move_lt_neg2atr_sell": 1},
+      "forward_5m_candle_eval": {
+        "sl_first_count": 14,
+        "tp1_first_count": 9,
+        "sl_first_rate": 0.6087,
+        "notes": "4/4 SL-first on Dec 7, 2/2 SL-first on SELL climaxes, 4/6 SL-first on >2.0 ATR jumps; RSI>75 blocked Dec 8 AAVEUSDT (+4.63R) & INITUSDT (+4.58R) and Dec 9 ETHUSDT (+1.63R) & BTCUSDT 11:50 (+0.36R) while saving Dec 9 BTC/SOL 11:55 & WLFI/PIEVERSE SL hits. Blind spot: climax_exhaustion does not record to counterfactual_ledger."
+      }
+    }
+  },
+  "5_calibration_and_learning_tracker": {
+    "hyperparameters": {
+      "primary_floor": 0.50,
+      "contextual_min_weight": 0.10,
+      "max_calibrated_weight": 2.00,
+      "ridge_lambda": 0.50,
+      "min_samples_for_weights": 12,
+      "calibration_stale_ttl_hours": 72,
+      "sliding_window_limit": 30,
+      "pilot_start_utc": "2026-11-20 13:15:34"
+    },
+    "last_recalibration_brt": "2026-12-08 06:15:16-03:00",
+    "agent_regime_weights_snapshot": {
+      "BEAR_TREND": {"MacroAgent": {"w": 0.7, "acc": 0.6667, "n": 3, "brier": 0.2262, "ece": 0.0}, "OnChainAgent": {"w": 0.5, "acc": 0.5556, "n": 9, "brier": 0.3019, "ece": 0.2156}, "OrderFlowAgent": {"w": 0.8, "acc": 0.6667, "n": 6, "brier": 0.2245, "ece": 0.0407}, "RiskSentinelAgent": {"w": 1.5, "acc": 0.5, "n": 0, "brier": 0.0, "ece": 0.0}, "SentimentAgent": {"w": 0.6, "acc": 0.5, "n": 2, "brier": 0.2987, "ece": 0.0}, "TechnicalAgent": {"w": 1.0, "acc": 0.4444, "n": 9, "brier": 0.3192, "ece": 0.3006}},
+      "BULL_TREND": {"MacroAgent": {"w": 0.7, "acc": 1.0, "n": 1, "brier": 0.0729, "ece": 0.0}, "OnChainAgent": {"w": 0.5, "acc": 0.5, "n": 2, "brier": 0.3284, "ece": 0.0}, "OrderFlowAgent": {"w": 0.8, "acc": 1.0, "n": 2, "brier": 0.0567, "ece": 0.0}, "RiskSentinelAgent": {"w": 1.5, "acc": 0.5, "n": 0, "brier": 0.0, "ece": 0.0}, "SentimentAgent": {"w": 0.6, "acc": 0.5, "n": 0, "brier": 0.0, "ece": 0.0}, "TechnicalAgent": {"w": 1.0, "acc": 1.0, "n": 2, "brier": 0.1456, "ece": 0.0}},
+      "HIGH_VOLATILITY_PANIC": {"MacroAgent": {"w": 0.7, "acc": 0.75, "n": 4, "brier": 0.2133, "ece": 0.0}, "OnChainAgent": {"w": 0.5, "acc": 0.75, "n": 4, "brier": 0.2072, "ece": 0.0}, "OrderFlowAgent": {"w": 0.8, "acc": 0.0, "n": 1, "brier": 0.472, "ece": 0.0}, "RiskSentinelAgent": {"w": 1.5, "acc": 0.5, "n": 0, "brier": 0.0, "ece": 0.0}, "SentimentAgent": {"w": 0.6, "acc": 0.75, "n": 4, "brier": 0.2162, "ece": 0.0}, "TechnicalAgent": {"w": 1.0, "acc": 0.75, "n": 4, "brier": 0.2007, "ece": 0.0}},
+      "SIDEWAYS_RANGE": {"MacroAgent": {"w": 0.7, "acc": 0.0, "n": 4, "brier": 0.5329, "ece": 0.0}, "OnChainAgent": {"w": 0.5, "acc": 0.2, "n": 5, "brier": 0.491, "ece": 0.58}, "OrderFlowAgent": {"w": 0.8, "acc": 0.25, "n": 4, "brier": 0.4783, "ece": 0.0}, "RiskSentinelAgent": {"w": 1.5, "acc": 0.5, "n": 0, "brier": 0.0, "ece": 0.0}, "SentimentAgent": {"w": 0.6, "acc": 0.5, "n": 0, "brier": 0.0, "ece": 0.0}, "TechnicalAgent": {"w": 1.0, "acc": 0.2, "n": 5, "brier": 0.422, "ece": 0.465}}
+    },
+    "structural_sub_rule_calibration": {
+      "normal_no_sr": {"n": 30, "wins": 17, "post_wr": 0.5526, "cum_pnl": 752.10, "mult": 1.1053, "is_muted": 0},
+      "open_air": {"n": 19, "wins": 8, "post_wr": 0.4630, "cum_pnl": 681.44, "mult": 0.9259, "is_muted": 0},
+      "poi_confluence": {"n": 30, "wins": 11, "post_wr": 0.3947, "cum_pnl": -544.91, "mult": 0.0, "is_muted": 1},
+      "sweep_trigger": {"n": 13, "wins": 3, "post_wr": 0.3333, "cum_pnl": -433.04, "mult": 0.0, "is_muted": 1},
+      "vwap_breakout_incoherent": {"n": 6, "wins": 2, "post_wr": 0.4138, "cum_pnl": 0.0, "mult": 0.8276, "is_muted": 0},
+      "buy_flow_unconfirmed": {"n": 4, "wins": 0, "post_wr": 0.3913, "cum_pnl": 0.0, "mult": 1.0, "is_muted": 0}
+    },
+    "severe_gaps": [
+      "Ridge weight optimization never activated in any regime (0/4 regimes have any agent >= min_samples=12; all weights equal DEFAULT_BASE_WEIGHTS).",
+      "LIMIT 30 + 72h silence-gap clustering truncated pilot BULL_TREND from 8 trades down to 2 (SentimentAgent=0, MacroAgent=1, Tech/OF/OnChain=2) and SIDEWAYS_RANGE from 13 down to 5.",
+      "As of 2026-12-09 14:01 BRT, SIDEWAYS_RANGE (74.02h) and HIGH_VOLATILITY_PANIC (93.02h) exceeded the 72h TTL and revert to uncalibrated stale_expired defaults; BULL_TREND (71.02h) expires in <1h.",
+      "Abstaining agents (HOLD) are skipped in stats (SentimentAgent n=0 in BULL_TREND/SIDEWAYS_RANGE; RiskSentinelAgent n=0 in all regimes), leaving default accuracy=0.50.",
+      "recalibrate_agent_weights_hierarchical() exists in learning_tracker.py#L924 but update_trade_outcome() only invokes legacy recalibrate_agent_weights()."
+    ]
+  },
+  "6_antigravity_cli_arbiter": {
+    "configuration_post_c1a5231": {
+      "provider": "antigravity",
+      "binary": "/home/eudespatricio/.local/bin/agy",
+      "binary_version": "1.5.27",
+      "model_chain": ["gemini-4-hydrogen-low", "gemini-4-carbon-low", "gemini-4-neon-low"],
+      "primary_timeout_s": 15.0,
+      "fallback_timeout_s": 14.0,
+      "subprocess_proc_timeouts_s": [16.5, 15.5, 15.5],
+      "consensus_judge_llm_timeout_s": 51.0,
+      "env_sanitization": "Strips GEMINI_API_KEY, GOOGLE_API_KEY, DEEPSEEK_API_KEY before spawning agy."
+    },
+    "log_counts": {
+      "pre_s8_before_2026_12_07_14_33": {
+        "timeout_1s": 47,
+        "timeout_other_or_fallback": 10,
+        "gemini_api_402_payment_required": 16,
+        "cfg_gemini": 22
+      },
+      "post_s8_since_2026_12_07_14_33": {
+        "cfg_agy_startup_logs": 5,
+        "live_agy_calls": 0,
+        "agy_timeouts": 0,
+        "antigravity_auth_errors": 0,
+        "deterministic_fallbacks": 0
+      }
+    },
+    "root_cause_of_zero_live_calls": [
+      "DAY_TRADE calls TradingCore.evaluate_multi_strategy() -> evaluate_market_deterministic() (core.py#L369), never calling judge_async() or llm_assistant.",
+      "Only SCALP and GOLDEN_POT call _committee_gate() -> evaluate_market_async(use_llm=True).",
+      "In Dec 7-9 post-1822048/c1a5231, GOLDEN_POT had 0 candidates reaching _committee_gate, and SCALP had only 1 candidate (DOGEUSDT Dec 8 23:45) where all 5 voting agents agreed SELL (has_discordance=False).",
+      "ConsensusJudge.judge_async() requires BOTH base_decision.direction != 'HOLD' AND has_discordance (BUY & SELL >= 0.60), so primary conflict blocked by block_primary_opposition=True never reaches agy; live agy OAuth & latency remain untested in production."
+    ]
+  }
+}
