@@ -61,6 +61,15 @@ DEAD_ML_FEATURES: frozenset[str] = frozenset({
     "macro_fedfunds",
     "macro_sp500",
 })
+F0_TECH_NON_STATIONARY_EXTRA: frozenset[str] = frozenset({
+    "dist_sma_200",
+    "dist_sma_50",
+    "macro_vix",
+    "macro_dxy",
+    "macro_regime_risk_off",
+    "funding_rate",
+    "funding_zscore",
+})
 RAW_EVAL_METRIC_KEYS: Tuple[str, ...] = ("y_true", "y_pred", "y_proba", "test_indices")
 ANTI_COLLAPSE_MIN_F1_MACRO: float = 0.32
 ANTI_COLLAPSE_MAX_CLASS_SHARE: float = 0.75
@@ -482,12 +491,18 @@ class CalibratedMulticlassModel:
 
     VALID_METHODS = ("platt", "isotonic")
 
-    def __init__(self, base_estimator: Any, method: str = "platt"):
+    def __init__(
+        self,
+        base_estimator: Any,
+        method: str = "platt",
+        balance_directional_priors: bool = True,
+    ):
         method_norm = (method or "platt").lower()
         if method_norm not in self.VALID_METHODS:
             raise ValueError(f"Método de calibração inválido: {method!r}. Use 'platt' ou 'isotonic'.")
         self.base_estimator = base_estimator
         self.method = method_norm
+        self.balance_directional_priors = bool(balance_directional_priors)
         self.classes_: np.ndarray = np.asarray(getattr(base_estimator, "classes_", [0, 1, 2]))
         self.calibrators_: List[Optional[Any]] = []
 
@@ -511,6 +526,20 @@ class CalibratedMulticlassModel:
         n_samples = len(y_arr)
         self.calibrators_ = []
 
+        sw: Optional[np.ndarray] = None
+        if (
+            self.method == "platt"
+            and getattr(self, "balance_directional_priors", True)
+            and {int(c) for c in self.classes_.tolist()} == {0, 1, 2}
+        ):
+            n_buy = int(np.sum(y_arr == 1))
+            n_sell = int(np.sum(y_arr == 2))
+            if n_buy > 0 and n_sell > 0:
+                sw = np.ones(n_samples, dtype=np.float64)
+                mid = 0.5 * float(n_buy + n_sell)
+                sw[y_arr == 1] = mid / float(n_buy)
+                sw[y_arr == 2] = mid / float(n_sell)
+
         for col_idx, cls_val in enumerate(self.classes_):
             y_bin = (y_arr == cls_val).astype(int)
             p_col = raw_p[:, col_idx]
@@ -521,7 +550,7 @@ class CalibratedMulticlassModel:
 
             if self.method == "platt":
                 cal = LogisticRegression(C=1.0, max_iter=500)
-                cal.fit(self._to_logit(p_col), y_bin)
+                cal.fit(self._to_logit(p_col), y_bin, sample_weight=sw)
                 self.calibrators_.append(cal)
             else:
                 cal = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")
@@ -583,6 +612,7 @@ class ModelTrainer:
         n_jobs: int = 12,
         models_dir: Optional[str] = None,
         calibration_method: str = "none",
+        class_weight: Optional[Union[str, Dict[int, float]]] = "balanced",
     ):
         self.model_type = model_type.lower()
         self.horizon = horizon
@@ -592,6 +622,7 @@ class ModelTrainer:
         self.n_jobs = n_jobs
         self.models_dir = models_dir or self.DEFAULT_MODELS_DIR
         self.calibration_method = (calibration_method or "none").lower()
+        self.class_weight = class_weight
         if self.calibration_method not in ("none", "platt", "isotonic"):
             raise ValueError(
                 f"calibration_method inválido: {calibration_method!r}. Use 'none', 'platt' ou 'isotonic'."
@@ -655,7 +686,7 @@ class ModelTrainer:
                 subsample=0.7,
                 subsample_freq=1,
                 colsample_bytree=0.6,
-                class_weight="balanced",
+                class_weight=self.class_weight,
                 device=self.device,
                 n_jobs=eff_jobs if self.device == "cpu" else -1,
                 random_state=random_state,
@@ -668,7 +699,7 @@ class ModelTrainer:
                 min_samples_split=20,
                 min_samples_leaf=50,
                 max_features="sqrt",
-                class_weight="balanced",
+                class_weight=self.class_weight,
                 n_jobs=self.n_jobs,
                 random_state=random_state,
             )
@@ -679,7 +710,7 @@ class ModelTrainer:
                 min_samples_split=20,
                 min_samples_leaf=50,
                 max_features="sqrt",
-                class_weight="balanced",
+                class_weight=self.class_weight,
                 n_jobs=self.n_jobs,
                 random_state=random_state,
             )

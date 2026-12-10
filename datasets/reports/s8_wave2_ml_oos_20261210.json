@@ -1,0 +1,3194 @@
+{
+  "metadata": {
+    "generated_utc": "2026-12-10T12:48:15.463329+00:00",
+    "runtime_s": 338.12,
+    "read_only_db": true,
+    "prior_trials_n": 206,
+    "prior_s6_s7_sharpe_var": 4.0611,
+    "champion_dir": "/home/eudespatricio/ia_trader/models",
+    "candidate_dir": "/home/eudespatricio/ia_trader/models_s82_candidate",
+    "causal_1h_pre2025_manifest": {
+      "symbols_used": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "NEARUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AAVEUSDT"
+      ],
+      "n_samples": 304401,
+      "n_features": 33,
+      "cutoff_ts_ms": 1735689600000,
+      "max_entry_ts_ms": 1735628400000,
+      "max_label_end_ts_ms": 1735686000000,
+      "zero_lookahead_verified": true
+    },
+    "bundle_metadata": {
+      "champion_1h": {
+        "lgbm_model_v1.joblib": {
+          "n_features": 45,
+          "horizon": 5,
+          "multiple_tp": 1.2,
+          "multiple_sl": 1.2,
+          "calibration_method": "platt",
+          "calibration_schema": null,
+          "class_weight": null,
+          "created_at": "2026-11-29T13:21:17.723348+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT",
+            "XRPUSDT",
+            "NEARUSDT",
+            "DOGEUSDT",
+            "LINKUSDT",
+            "AAVEUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "lgbm",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 289144,
+            "global_accuracy": 0.39768419887668427,
+            "f1_macro": 0.38773659489860174,
+            "f1_weighted": 0.3902304018963774,
+            "brier_score": 0.21802161685319457,
+            "log_loss": 1.0796162156113198,
+            "roc_auc_ovr": 0.57704184969748,
+            "ece": 0.0058741489473845155,
+            "class_precisions": {
+              "class_0_precision": 0.43173717129598493,
+              "class_1_precision": 0.37107214120013626,
+              "class_2_precision": 0.3754801978829837
+            },
+            "emitted_signals_accuracy": 0.4527777777777778,
+            "emitted_signals_count": 1080,
+            "coverage_pct": 0.003735163102122126,
+            "confidence_threshold": 0.5,
+            "embargo_ms": 18000000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.40219012372956253,
+                "train_size": 148617,
+                "test_size": 72416
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.39154330534688464,
+                "train_size": 221065,
+                "test_size": 72416
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.39955258506407426,
+                "train_size": 293513,
+                "test_size": 72416
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.39744909313452764,
+                "train_size": 365961,
+                "test_size": 71896
+              }
+            ]
+          }
+        },
+        "rf_model_v1.joblib": {
+          "n_features": 45,
+          "horizon": 5,
+          "multiple_tp": 1.2,
+          "multiple_sl": 1.2,
+          "calibration_method": "platt",
+          "calibration_schema": null,
+          "class_weight": null,
+          "created_at": "2026-11-29T13:24:11.693046+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT",
+            "XRPUSDT",
+            "NEARUSDT",
+            "DOGEUSDT",
+            "LINKUSDT",
+            "AAVEUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "rf",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 289144,
+            "global_accuracy": 0.39740752012837893,
+            "f1_macro": 0.38832923406861736,
+            "f1_weighted": 0.3904354879578289,
+            "brier_score": 0.21842681239418335,
+            "log_loss": 1.0814444226640243,
+            "roc_auc_ovr": 0.5735519576175805,
+            "ece": 0.005001837264194849,
+            "class_precisions": {
+              "class_0_precision": 0.42380510221746587,
+              "class_1_precision": 0.3728674804473357,
+              "class_2_precision": 0.37951247637656554
+            },
+            "emitted_signals_accuracy": 0.4498525073746313,
+            "emitted_signals_count": 678,
+            "coverage_pct": 0.0023448523918877793,
+            "confidence_threshold": 0.5,
+            "embargo_ms": 18000000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.4026458241272647,
+                "train_size": 148617,
+                "test_size": 72416
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.3921094785682722,
+                "train_size": 221065,
+                "test_size": 72416
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.39843404772425983,
+                "train_size": 293513,
+                "test_size": 72416
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.39643373762100814,
+                "train_size": 365961,
+                "test_size": 71896
+              }
+            ]
+          }
+        }
+      },
+      "candidate_1h": {
+        "lgbm_model_v1.joblib": {
+          "n_features": 33,
+          "horizon": 16,
+          "multiple_tp": 1.5,
+          "multiple_sl": 1.5,
+          "calibration_method": "platt",
+          "calibration_schema": "dir_eq_platt_v1",
+          "class_weight": null,
+          "created_at": "2026-12-10T12:15:38.302047+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT",
+            "XRPUSDT",
+            "NEARUSDT",
+            "DOGEUSDT",
+            "LINKUSDT",
+            "AAVEUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "lgbm",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 290526,
+            "global_accuracy": 0.45774216421249736,
+            "f1_macro": 0.3252425903904218,
+            "f1_weighted": 0.4314532164341845,
+            "brier_score": 0.19657181757469464,
+            "log_loss": 0.9570143983666113,
+            "roc_auc_ovr": 0.554989234322219,
+            "ece": 0.009866312351864423,
+            "class_precisions": {
+              "class_0_precision": 0.3707482993197279,
+              "class_1_precision": 0.44392873979934,
+              "class_2_precision": 0.47282441326658503
+            },
+            "predicted_class_shares": {
+              "class_0_share": 0.001011957621693067,
+              "class_1_share": 0.5183804547613639,
+              "class_2_share": 0.48060758761694305
+            },
+            "emitted_signals_accuracy": 0.49025985892328494,
+            "emitted_signals_count": 27361,
+            "coverage_pct": 0.09417745743926534,
+            "confidence_threshold": 0.5,
+            "embargo_ms": 57600000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.4542350479127657,
+                "train_size": 149425,
+                "test_size": 72632
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.4630603590703822,
+                "train_size": 222177,
+                "test_size": 72632
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.45508866615265997,
+                "train_size": 294929,
+                "test_size": 72632
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.45858460691174446,
+                "train_size": 367681,
+                "test_size": 72630
+              }
+            ]
+          }
+        },
+        "rf_model_v1.joblib": {
+          "n_features": 33,
+          "horizon": 16,
+          "multiple_tp": 1.5,
+          "multiple_sl": 1.5,
+          "calibration_method": "platt",
+          "calibration_schema": "dir_eq_platt_v1",
+          "class_weight": null,
+          "created_at": "2026-12-10T12:18:33.569036+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT",
+            "XRPUSDT",
+            "NEARUSDT",
+            "DOGEUSDT",
+            "LINKUSDT",
+            "AAVEUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "rf",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 290526,
+            "global_accuracy": 0.4587988682596394,
+            "f1_macro": 0.32478752447959475,
+            "f1_weighted": 0.4317356049567363,
+            "brier_score": 0.19675645255657265,
+            "log_loss": 0.9585153528819136,
+            "roc_auc_ovr": 0.5501821839169508,
+            "ece": 0.009060011370306712,
+            "class_precisions": {
+              "class_0_precision": 0.3618421052631579,
+              "class_1_precision": 0.44480617081017465,
+              "class_2_precision": 0.47523223279238946
+            },
+            "predicted_class_shares": {
+              "class_0_share": 0.0005231889744807694,
+              "class_1_share": 0.5381583748098276,
+              "class_2_share": 0.4613184362156915
+            },
+            "emitted_signals_accuracy": 0.48528225806451614,
+            "emitted_signals_count": 29760,
+            "coverage_pct": 0.10243489395097169,
+            "confidence_threshold": 0.5,
+            "embargo_ms": 57600000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.45557054741711644,
+                "train_size": 149425,
+                "test_size": 72632
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.4663509197048133,
+                "train_size": 222177,
+                "test_size": 72632
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.4582966185703271,
+                "train_size": 294929,
+                "test_size": 72632
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.4549772821148286,
+                "train_size": 367681,
+                "test_size": 72630
+              }
+            ]
+          }
+        }
+      },
+      "champion_15m": {
+        "lgbm_15m_v1.joblib": {
+          "n_features": 40,
+          "horizon": 8,
+          "multiple_tp": 1.4,
+          "multiple_sl": 1.4,
+          "calibration_method": "platt",
+          "calibration_schema": null,
+          "class_weight": null,
+          "created_at": "2026-12-02T18:46:54.162632+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "lgbm",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 44355,
+            "global_accuracy": 0.40078908803967983,
+            "f1_macro": 0.38916258443727664,
+            "f1_weighted": 0.3939877738870566,
+            "brier_score": 0.21664348712975615,
+            "log_loss": 1.0717779081227012,
+            "roc_auc_ovr": 0.5796520347665491,
+            "ece": 0.006678428838463904,
+            "class_precisions": {
+              "class_0_precision": 0.42778840025493947,
+              "class_1_precision": 0.40224403927068725,
+              "class_2_precision": 0.38472222222222224
+            },
+            "predicted_class_shares": {
+              "class_0_share": 0.17686844775109908,
+              "class_1_share": 0.48224551910720326,
+              "class_2_share": 0.3408860331416977
+            },
+            "emitted_signals_accuracy": 0.44432773109243695,
+            "emitted_signals_count": 2856,
+            "coverage_pct": 0.06438958403787623,
+            "confidence_threshold": 0.45,
+            "embargo_ms": 7200000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.39167556029882605,
+                "train_size": 29907,
+                "test_size": 11244
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.39265385983635714,
+                "train_size": 41172,
+                "test_size": 11244
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.4078885437258778,
+                "train_size": 52437,
+                "test_size": 10623
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.41133048737104233,
+                "train_size": 63081,
+                "test_size": 11244
+              }
+            ]
+          }
+        },
+        "rf_15m_v1.joblib": {
+          "n_features": 40,
+          "horizon": 8,
+          "multiple_tp": 1.4,
+          "multiple_sl": 1.4,
+          "calibration_method": "platt",
+          "calibration_schema": null,
+          "class_weight": null,
+          "created_at": "2026-12-02T18:47:21.286889+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "rf",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 44355,
+            "global_accuracy": 0.4006087250591816,
+            "f1_macro": 0.3925933446303977,
+            "f1_weighted": 0.39651906844515,
+            "brier_score": 0.21689069500824068,
+            "log_loss": 1.0727839377102752,
+            "roc_auc_ovr": 0.5783214062015262,
+            "ece": 0.00782749314138256,
+            "class_precisions": {
+              "class_0_precision": 0.4062090074333188,
+              "class_1_precision": 0.4044636643801571,
+              "class_2_precision": 0.39207369606998477
+            },
+            "predicted_class_shares": {
+              "class_0_share": 0.206245068199752,
+              "class_1_share": 0.45356780520798107,
+              "class_2_share": 0.34018712659226696
+            },
+            "emitted_signals_accuracy": 0.44701542588866533,
+            "emitted_signals_count": 2982,
+            "coverage_pct": 0.0672303009807237,
+            "confidence_threshold": 0.45,
+            "embargo_ms": 7200000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.3959445037353255,
+                "train_size": 29907,
+                "test_size": 11244
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.3977232301672003,
+                "train_size": 41172,
+                "test_size": 11244
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.40882989739245035,
+                "train_size": 52437,
+                "test_size": 10623
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.40039131981501247,
+                "train_size": 63081,
+                "test_size": 11244
+              }
+            ]
+          }
+        }
+      },
+      "candidate_15m": {
+        "lgbm_15m_v1.joblib": {
+          "n_features": 33,
+          "horizon": 8,
+          "multiple_tp": 1.4,
+          "multiple_sl": 1.4,
+          "calibration_method": "platt",
+          "calibration_schema": "dir_eq_platt_v1",
+          "class_weight": "balanced",
+          "created_at": "2026-12-10T12:18:43.048894+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "lgbm",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 44355,
+            "global_accuracy": 0.3932814789764401,
+            "f1_macro": 0.38467313386300533,
+            "f1_weighted": 0.3897008063878157,
+            "brier_score": 0.21731979503051366,
+            "log_loss": 1.074801864212112,
+            "roc_auc_ovr": 0.5717141881999878,
+            "ece": 0.006319632625393693,
+            "class_precisions": {
+              "class_0_precision": 0.40104290116141267,
+              "class_1_precision": 0.3984647961884595,
+              "class_2_precision": 0.38368473600751746
+            },
+            "predicted_class_shares": {
+              "class_0_share": 0.19023785368053206,
+              "class_1_share": 0.42588208770149927,
+              "class_2_share": 0.38388005861796864
+            },
+            "emitted_signals_accuracy": 0.44517256443861947,
+            "emitted_signals_count": 2289,
+            "coverage_pct": 0.05160635779506256,
+            "confidence_threshold": 0.45,
+            "embargo_ms": 7200000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.3965670579864817,
+                "train_size": 29907,
+                "test_size": 11244
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.3790466026325151,
+                "train_size": 41172,
+                "test_size": 11244
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.39301515579403185,
+                "train_size": 52437,
+                "test_size": 10623
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.4044823906083244,
+                "train_size": 63081,
+                "test_size": 11244
+              }
+            ]
+          }
+        },
+        "rf_15m_v1.joblib": {
+          "n_features": 33,
+          "horizon": 8,
+          "multiple_tp": 1.4,
+          "multiple_sl": 1.4,
+          "calibration_method": "platt",
+          "calibration_schema": "dir_eq_platt_v1",
+          "class_weight": "balanced",
+          "created_at": "2026-12-10T12:19:05.602446+00:00",
+          "symbols_used": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "wf_metrics": {
+            "model_type": "rf",
+            "calibration_method": "platt",
+            "device": "cpu",
+            "samples_evaluated": 44355,
+            "global_accuracy": 0.3910720324653365,
+            "f1_macro": 0.38567597228689743,
+            "f1_weighted": 0.38923761127496237,
+            "brier_score": 0.21759033076086787,
+            "log_loss": 1.0759452572063017,
+            "roc_auc_ovr": 0.5712180031103187,
+            "ece": 0.011016201199757441,
+            "class_precisions": {
+              "class_0_precision": 0.3860952768729642,
+              "class_1_precision": 0.4006578947368421,
+              "class_2_precision": 0.3833404947517034
+            },
+            "predicted_class_shares": {
+              "class_0_share": 0.22148574005185437,
+              "class_1_share": 0.41122759553601623,
+              "class_2_share": 0.3672866644121294
+            },
+            "emitted_signals_accuracy": 0.4426919032597266,
+            "emitted_signals_count": 2853,
+            "coverage_pct": 0.06432194792018939,
+            "confidence_threshold": 0.45,
+            "embargo_ms": 7200000.0,
+            "fold_details": [
+              {
+                "fold": 1,
+                "accuracy": 0.39603344005691926,
+                "train_size": 29907,
+                "test_size": 11244
+              },
+              {
+                "fold": 2,
+                "accuracy": 0.37869085734614016,
+                "train_size": 41172,
+                "test_size": 11244
+              },
+              {
+                "fold": 3,
+                "accuracy": 0.398286736326838,
+                "train_size": 52437,
+                "test_size": 10623
+              },
+              {
+                "fold": 4,
+                "accuracy": 0.39167556029882605,
+                "train_size": 63081,
+                "test_size": 11244
+              }
+            ]
+          }
+        }
+      }
+    },
+    "schema_and_loader_compat": {
+      "bundles": {
+        "lgbm_model_v1.joblib": {
+          "exists": true,
+          "n_features": 33,
+          "expected_33": true,
+          "calibration_schema": "dir_eq_platt_v1",
+          "dead_disjoint": true
+        },
+        "rf_model_v1.joblib": {
+          "exists": true,
+          "n_features": 33,
+          "expected_33": true,
+          "calibration_schema": "dir_eq_platt_v1",
+          "dead_disjoint": true
+        },
+        "lgbm_15m_v1.joblib": {
+          "exists": true,
+          "n_features": 33,
+          "expected_33": true,
+          "calibration_schema": "dir_eq_platt_v1",
+          "dead_disjoint": true
+        },
+        "rf_15m_v1.joblib": {
+          "exists": true,
+          "n_features": 33,
+          "expected_33": true,
+          "calibration_schema": "dir_eq_platt_v1",
+          "dead_disjoint": true
+        }
+      },
+      "technical_agent_1h_ok": true,
+      "daemon_15m_loader_ok": true,
+      "all_passed": true
+    }
+  },
+  "track_1h_directional": {
+    "aligned_calendar": {
+      "is_start_ms": 1640995200000,
+      "oos_start_ms": 1735689600000,
+      "pilot_start_ms": 1795132800000,
+      "end_ms": 1796900400000
+    },
+    "proba_and_calibration": {
+      "OOS_2025_2026": {
+        "champion_1h_own_h5_spec": {
+          "n_bars": 51009,
+          "n_labeled": 50994,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.3142,
+            "p50": 0.3169,
+            "p95": 0.4154,
+            "max": 0.5163,
+            "raw_ge_thr": 0
+          },
+          "SELL_class2": {
+            "mean": 0.3322,
+            "p50": 0.3309,
+            "p95": 0.4241,
+            "max": 0.4984,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 0,
+          "emitted_sell": 0,
+          "active_count": 0,
+          "active_rate": 0.0,
+          "skew_ratio": 999.0,
+          "ece": 0.008288,
+          "log_loss": 1.06912,
+          "roc_auc_ovr": 0.596989,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3106,
+              "mean_sell": 0.3219
+            },
+            "ETHUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3107,
+              "mean_sell": 0.3294
+            },
+            "SOLUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3213,
+              "mean_sell": 0.3452
+            }
+          }
+        },
+        "champion_1h_on_h16_spec": {
+          "n_bars": 51009,
+          "n_labeled": 50961,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.3142,
+            "p50": 0.3169,
+            "p95": 0.4154,
+            "max": 0.5163,
+            "raw_ge_thr": 0
+          },
+          "SELL_class2": {
+            "mean": 0.3322,
+            "p50": 0.3309,
+            "p95": 0.4241,
+            "max": 0.4984,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 0,
+          "emitted_sell": 0,
+          "active_count": 0,
+          "active_rate": 0.0,
+          "skew_ratio": 999.0,
+          "ece": 0.097322,
+          "log_loss": 1.111893,
+          "roc_auc_ovr": 0.567257,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3106,
+              "mean_sell": 0.3219
+            },
+            "ETHUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3107,
+              "mean_sell": 0.3294
+            },
+            "SOLUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3213,
+              "mean_sell": 0.3452
+            }
+          }
+        },
+        "candidate_1h_causal_pre2025": {
+          "n_bars": 51009,
+          "n_labeled": 50961,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.4456,
+            "p50": 0.4449,
+            "p95": 0.5043,
+            "max": 0.6047,
+            "raw_ge_thr": 160
+          },
+          "SELL_class2": {
+            "mean": 0.4415,
+            "p50": 0.4422,
+            "p95": 0.504,
+            "max": 0.5872,
+            "raw_ge_thr": 97
+          },
+          "emitted_buy": 160,
+          "emitted_sell": 97,
+          "active_count": 257,
+          "active_rate": 0.005038,
+          "skew_ratio": 1.6495,
+          "ece": 0.013252,
+          "log_loss": 0.961249,
+          "roc_auc_ovr": 0.561292,
+          "emitted_signals_accuracy": 0.4825,
+          "buy_emitted_acc": 0.5062,
+          "sell_emitted_acc": 0.4433,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 17003,
+              "buy_sig": 69,
+              "sell_sig": 24,
+              "mean_buy": 0.4427,
+              "mean_sell": 0.428
+            },
+            "ETHUSDT": {
+              "n": 17003,
+              "buy_sig": 74,
+              "sell_sig": 52,
+              "mean_buy": 0.448,
+              "mean_sell": 0.4383
+            },
+            "SOLUSDT": {
+              "n": 17003,
+              "buy_sig": 17,
+              "sell_sig": 21,
+              "mean_buy": 0.4462,
+              "mean_sell": 0.4582
+            }
+          }
+        },
+        "candidate_1h_bundle_disk": {
+          "n_bars": 51009,
+          "n_labeled": 50961,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.4442,
+            "p50": 0.4476,
+            "p95": 0.4882,
+            "max": 0.5466,
+            "raw_ge_thr": 0
+          },
+          "SELL_class2": {
+            "mean": 0.4347,
+            "p50": 0.4372,
+            "p95": 0.4815,
+            "max": 0.5352,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 0,
+          "emitted_sell": 0,
+          "active_count": 0,
+          "active_rate": 0.0,
+          "skew_ratio": 999.0,
+          "ece": 0.011938,
+          "log_loss": 0.956128,
+          "roc_auc_ovr": 0.578948,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4392,
+              "mean_sell": 0.4197
+            },
+            "ETHUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4444,
+              "mean_sell": 0.4352
+            },
+            "SOLUSDT": {
+              "n": 17003,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4491,
+              "mean_sell": 0.4492
+            }
+          }
+        }
+      },
+      "Last_30d": {
+        "champion_1h": {
+          "n_bars": 2160,
+          "n_labeled": 2145,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.3024,
+            "p50": 0.3073,
+            "p95": 0.3873,
+            "max": 0.4873,
+            "raw_ge_thr": 0
+          },
+          "SELL_class2": {
+            "mean": 0.3331,
+            "p50": 0.3314,
+            "p95": 0.432,
+            "max": 0.4914,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 0,
+          "emitted_sell": 0,
+          "active_count": 0,
+          "active_rate": 0.0,
+          "skew_ratio": 999.0,
+          "ece": 0.017282,
+          "log_loss": 1.076457,
+          "roc_auc_ovr": 0.576424,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 720,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.2987,
+              "mean_sell": 0.3275
+            },
+            "ETHUSDT": {
+              "n": 720,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.2963,
+              "mean_sell": 0.3305
+            },
+            "SOLUSDT": {
+              "n": 720,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3122,
+              "mean_sell": 0.3412
+            }
+          }
+        },
+        "candidate_1h_causal_pre2025": {
+          "n_bars": 2160,
+          "n_labeled": 2112,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.4392,
+            "p50": 0.4409,
+            "p95": 0.4891,
+            "max": 0.5647,
+            "raw_ge_thr": 3
+          },
+          "SELL_class2": {
+            "mean": 0.4432,
+            "p50": 0.4428,
+            "p95": 0.5095,
+            "max": 0.5732,
+            "raw_ge_thr": 11
+          },
+          "emitted_buy": 3,
+          "emitted_sell": 11,
+          "active_count": 14,
+          "active_rate": 0.006481,
+          "skew_ratio": 3.6667,
+          "ece": 0.015327,
+          "log_loss": 0.920154,
+          "roc_auc_ovr": 0.559678,
+          "emitted_signals_accuracy": 0.6429,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.8182,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 720,
+              "buy_sig": 2,
+              "sell_sig": 4,
+              "mean_buy": 0.4323,
+              "mean_sell": 0.4345
+            },
+            "ETHUSDT": {
+              "n": 720,
+              "buy_sig": 1,
+              "sell_sig": 7,
+              "mean_buy": 0.4397,
+              "mean_sell": 0.4415
+            },
+            "SOLUSDT": {
+              "n": 720,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4457,
+              "mean_sell": 0.4535
+            }
+          }
+        },
+        "candidate_1h_bundle_disk": {
+          "n_bars": 2160,
+          "n_labeled": 2112,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.4382,
+            "p50": 0.4434,
+            "p95": 0.4769,
+            "max": 0.5086,
+            "raw_ge_thr": 0
+          },
+          "SELL_class2": {
+            "mean": 0.4344,
+            "p50": 0.4383,
+            "p95": 0.4841,
+            "max": 0.5235,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 0,
+          "emitted_sell": 0,
+          "active_count": 0,
+          "active_rate": 0.0,
+          "skew_ratio": 999.0,
+          "ece": 0.033913,
+          "log_loss": 0.923659,
+          "roc_auc_ovr": 0.5689,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 720,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4307,
+              "mean_sell": 0.4222
+            },
+            "ETHUSDT": {
+              "n": 720,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4376,
+              "mean_sell": 0.4354
+            },
+            "SOLUSDT": {
+              "n": 720,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4462,
+              "mean_sell": 0.4455
+            }
+          }
+        }
+      },
+      "Pilot_Recent": {
+        "champion_1h": {
+          "n_bars": 1473,
+          "n_labeled": 1458,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.3032,
+            "p50": 0.3073,
+            "p95": 0.3923,
+            "max": 0.4873,
+            "raw_ge_thr": 0
+          },
+          "SELL_class2": {
+            "mean": 0.3277,
+            "p50": 0.3283,
+            "p95": 0.4215,
+            "max": 0.4794,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 0,
+          "emitted_sell": 0,
+          "active_count": 0,
+          "active_rate": 0.0,
+          "skew_ratio": 999.0,
+          "ece": 0.033707,
+          "log_loss": 1.086967,
+          "roc_auc_ovr": 0.562274,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 491,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.2979,
+              "mean_sell": 0.3196
+            },
+            "ETHUSDT": {
+              "n": 491,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.2978,
+              "mean_sell": 0.3261
+            },
+            "SOLUSDT": {
+              "n": 491,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3138,
+              "mean_sell": 0.3373
+            }
+          }
+        },
+        "candidate_1h_causal_pre2025": {
+          "n_bars": 1473,
+          "n_labeled": 1425,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.4421,
+            "p50": 0.4443,
+            "p95": 0.4932,
+            "max": 0.5647,
+            "raw_ge_thr": 3
+          },
+          "SELL_class2": {
+            "mean": 0.4414,
+            "p50": 0.4401,
+            "p95": 0.5094,
+            "max": 0.5732,
+            "raw_ge_thr": 10
+          },
+          "emitted_buy": 3,
+          "emitted_sell": 10,
+          "active_count": 13,
+          "active_rate": 0.008826,
+          "skew_ratio": 3.3333,
+          "ece": 0.023009,
+          "log_loss": 0.92343,
+          "roc_auc_ovr": 0.504252,
+          "emitted_signals_accuracy": 0.6154,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.8,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 491,
+              "buy_sig": 2,
+              "sell_sig": 4,
+              "mean_buy": 0.4362,
+              "mean_sell": 0.4317
+            },
+            "ETHUSDT": {
+              "n": 491,
+              "buy_sig": 1,
+              "sell_sig": 6,
+              "mean_buy": 0.4416,
+              "mean_sell": 0.4415
+            },
+            "SOLUSDT": {
+              "n": 491,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4484,
+              "mean_sell": 0.4509
+            }
+          }
+        }
+      },
+      "Dec_6_10": {
+        "champion_1h": {
+          "n_bars": 321,
+          "n_labeled": 306,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.2979,
+            "p50": 0.2982,
+            "p95": 0.3701,
+            "max": 0.4475,
+            "raw_ge_thr": 0
+          },
+          "SELL_class2": {
+            "mean": 0.3123,
+            "p50": 0.3119,
+            "p95": 0.3814,
+            "max": 0.4507,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 0,
+          "emitted_sell": 0,
+          "active_count": 0,
+          "active_rate": 0.0,
+          "skew_ratio": 999.0,
+          "ece": 0.084832,
+          "log_loss": 1.101278,
+          "roc_auc_ovr": 0.536369,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 107,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.2899,
+              "mean_sell": 0.294
+            },
+            "ETHUSDT": {
+              "n": 107,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.296,
+              "mean_sell": 0.3138
+            },
+            "SOLUSDT": {
+              "n": 107,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.3078,
+              "mean_sell": 0.329
+            }
+          }
+        },
+        "candidate_1h_causal_pre2025": {
+          "n_bars": 321,
+          "n_labeled": 273,
+          "threshold": 0.55,
+          "BUY_class1": {
+            "mean": 0.4522,
+            "p50": 0.4512,
+            "p95": 0.5066,
+            "max": 0.5647,
+            "raw_ge_thr": 1
+          },
+          "SELL_class2": {
+            "mean": 0.4295,
+            "p50": 0.434,
+            "p95": 0.4725,
+            "max": 0.4954,
+            "raw_ge_thr": 0
+          },
+          "emitted_buy": 1,
+          "emitted_sell": 0,
+          "active_count": 1,
+          "active_rate": 0.003115,
+          "skew_ratio": 999.0,
+          "ece": 0.074787,
+          "log_loss": 0.958684,
+          "roc_auc_ovr": 0.436225,
+          "emitted_signals_accuracy": 0.0,
+          "buy_emitted_acc": 0.0,
+          "sell_emitted_acc": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 107,
+              "buy_sig": 1,
+              "sell_sig": 0,
+              "mean_buy": 0.4491,
+              "mean_sell": 0.4115
+            },
+            "ETHUSDT": {
+              "n": 107,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4538,
+              "mean_sell": 0.4294
+            },
+            "SOLUSDT": {
+              "n": 107,
+              "buy_sig": 0,
+              "sell_sig": 0,
+              "mean_buy": 0.4536,
+              "mean_sell": 0.4476
+            }
+          }
+        }
+      }
+    },
+    "portfolio_variants": {
+      "D0_CHAMP_1H": {
+        "IS": {
+          "n_trades": 5109,
+          "n_long": 2616,
+          "n_short": 2493,
+          "wr": 39.73,
+          "pf": 0.7991,
+          "long_pf": 0.7803,
+          "short_pf": 0.8194,
+          "long_sum_r": -406.4341,
+          "short_sum_r": -310.0013,
+          "sum_r": -716.4353,
+          "max_dd_pct": 99.96,
+          "sharpe": -3.4445,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 3185,
+          "n_long": 1567,
+          "n_short": 1618,
+          "wr": 40.72,
+          "pf": 0.8038,
+          "long_pf": 0.7591,
+          "short_pf": 0.8495,
+          "long_sum_r": -269.4713,
+          "short_sum_r": -164.9086,
+          "sum_r": -434.3798,
+          "max_dd_pct": 99.21,
+          "sharpe": -3.1782,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 119,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        },
+        "Pilot_Recent": {
+          "n_trades": 77,
+          "n_long": 8,
+          "n_short": 69,
+          "wr": 42.86,
+          "pf": 1.0178,
+          "long_pf": 0.4895,
+          "short_pf": 1.1043,
+          "long_sum_r": -3.5022,
+          "short_sum_r": 4.3687,
+          "sum_r": 0.8665,
+          "max_dd_pct": 14.1,
+          "sharpe": 0.3845,
+          "dsr": 0.134,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 119,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        }
+      },
+      "D0_CAND_1H_CAUSAL": {
+        "IS": {
+          "n_trades": 5174,
+          "n_long": 2650,
+          "n_short": 2524,
+          "wr": 39.99,
+          "pf": 0.8072,
+          "long_pf": 0.7933,
+          "short_pf": 0.8221,
+          "long_sum_r": -384.5007,
+          "short_sum_r": -308.5826,
+          "sum_r": -693.0833,
+          "max_dd_pct": 99.95,
+          "sharpe": -3.2958,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 3247,
+          "n_long": 1600,
+          "n_short": 1647,
+          "wr": 40.9,
+          "pf": 0.8105,
+          "long_pf": 0.7676,
+          "short_pf": 0.8542,
+          "long_sum_r": -264.0456,
+          "short_sum_r": -162.5193,
+          "sum_r": -426.5649,
+          "max_dd_pct": 99.19,
+          "sharpe": -3.0989,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 124,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        },
+        "Pilot_Recent": {
+          "n_trades": 77,
+          "n_long": 8,
+          "n_short": 69,
+          "wr": 44.16,
+          "pf": 1.0526,
+          "long_pf": 0.4895,
+          "short_pf": 1.1474,
+          "long_sum_r": -3.5022,
+          "short_sum_r": 6.0059,
+          "sum_r": 2.5037,
+          "max_dd_pct": 12.67,
+          "sharpe": 0.7642,
+          "dsr": 0.1538,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 124,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        }
+      },
+      "D0_CAND_1H_BUNDLE": {
+        "IS": {
+          "n_trades": 5186,
+          "n_long": 2673,
+          "n_short": 2513,
+          "wr": 39.78,
+          "pf": 0.8002,
+          "long_pf": 0.7833,
+          "short_pf": 0.8186,
+          "long_sum_r": -408.5485,
+          "short_sum_r": -314.0503,
+          "sum_r": -722.5988,
+          "max_dd_pct": 99.96,
+          "sharpe": -3.476,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 3249,
+          "n_long": 1608,
+          "n_short": 1641,
+          "wr": 40.84,
+          "pf": 0.8052,
+          "long_pf": 0.7596,
+          "short_pf": 0.8523,
+          "long_sum_r": -275.5784,
+          "short_sum_r": -163.6881,
+          "sum_r": -439.2665,
+          "max_dd_pct": 99.28,
+          "sharpe": -3.2019,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 125,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        },
+        "Pilot_Recent": {
+          "n_trades": 77,
+          "n_long": 8,
+          "n_short": 69,
+          "wr": 44.16,
+          "pf": 1.0526,
+          "long_pf": 0.4895,
+          "short_pf": 1.1474,
+          "long_sum_r": -3.5022,
+          "short_sum_r": 6.0073,
+          "sum_r": 2.5051,
+          "max_dd_pct": 12.67,
+          "sharpe": 0.7646,
+          "dsr": 0.1539,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 125,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        }
+      },
+      "PURE_ML1H_CAUSAL_055": {
+        "IS": {
+          "n_trades": 280,
+          "n_long": 204,
+          "n_short": 76,
+          "wr": 51.07,
+          "pf": 1.3758,
+          "long_pf": 1.2302,
+          "short_pf": 1.8522,
+          "long_sum_r": 27.9134,
+          "short_sum_r": 31.5645,
+          "sum_r": 59.4779,
+          "max_dd_pct": 20.02,
+          "sharpe": 1.3745,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 151,
+          "n_long": 99,
+          "n_short": 52,
+          "wr": 45.7,
+          "pf": 1.1516,
+          "long_pf": 1.204,
+          "short_pf": 1.0556,
+          "long_sum_r": 12.5917,
+          "short_sum_r": 1.874,
+          "sum_r": 14.4657,
+          "max_dd_pct": 9.84,
+          "sharpe": 0.5147,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 1,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 1,
+          "dec6_10_n_short": 0
+        },
+        "Pilot_Recent": {
+          "n_trades": 7,
+          "n_long": 3,
+          "n_short": 4,
+          "wr": 28.57,
+          "pf": 0.4695,
+          "long_pf": 0.0,
+          "short_pf": 1.1827,
+          "long_sum_r": -3.3663,
+          "short_sum_r": 0.4048,
+          "sum_r": -2.9614,
+          "max_dd_pct": 4.95,
+          "sharpe": -3.3271,
+          "dsr": 0.024,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 1,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 1,
+          "dec6_10_n_short": 0
+        }
+      }
+    },
+    "gate_causal_zero_lookahead": {
+      "verdict": "NO-GO",
+      "passed": false,
+      "checks": {
+        "1a_skew_le_2_5": true,
+        "1b_active_rate_1_to_45pct": false,
+        "2a_ece_le_0_12": true,
+        "2b_emitted_acc_ge_0_45_or_champ": true,
+        "3a_pf_within_0_02": true,
+        "3b_sumr_ge_champ_or_pf_gt_champ": true,
+        "3c_max_dd_within_3pct": true,
+        "4_schema_load_finite_ok": true
+      },
+      "failed_checks": [
+        "1b_active_rate_1_to_45pct"
+      ]
+    },
+    "gate_bundle_disk": {
+      "verdict": "NO-GO",
+      "passed": false,
+      "checks": {
+        "1a_skew_le_2_5": false,
+        "1b_active_rate_1_to_45pct": false,
+        "2a_ece_le_0_12": true,
+        "2b_emitted_acc_ge_0_45_or_champ": true,
+        "3a_pf_within_0_02": true,
+        "3b_sumr_ge_champ_or_pf_gt_champ": true,
+        "3c_max_dd_within_3pct": true,
+        "4_schema_load_finite_ok": true
+      },
+      "failed_checks": [
+        "1a_skew_le_2_5",
+        "1b_active_rate_1_to_45pct"
+      ]
+    },
+    "track_verdict": "NO-GO"
+  },
+  "track_15m_scalp": {
+    "aligned_calendars": {
+      "common_6sym_start_ms": 1791264600000,
+      "cut_30d_ms": 1794313800000,
+      "post_dec02_start_ms": 1796256000000,
+      "common_6sym_end_ms": 1796905800000,
+      "ood_41k_start_ms": 1759455900000,
+      "ood_41k_mid_ms": 1778180400000
+    },
+    "causal_fit_manifests": {
+      "pre30d": {
+        "symbols_used": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ],
+        "n_samples": 65703,
+        "n_features": 33,
+        "cutoff_ts_ms": 1794313800000,
+        "max_entry_ts_ms": 1794305700000,
+        "max_label_end_ts_ms": 1794312900000,
+        "zero_lookahead_verified": true
+      },
+      "dec02": {
+        "symbols_used": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "SOLUSDT"
+        ],
+        "n_samples": 72177,
+        "n_features": 33,
+        "cutoff_ts_ms": 1796256000000,
+        "max_entry_ts_ms": 1796247900000,
+        "max_label_end_ts_ms": 1796255100000,
+        "zero_lookahead_verified": true
+      }
+    },
+    "proba_and_calibration": {
+      "Aligned_6Sym_30d_OOS": {
+        "champion_15m": {
+          "n_bars": 17217,
+          "n_labeled": 17169,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3291,
+            "p50": 0.3332,
+            "p95": 0.4024,
+            "max": 0.5183,
+            "raw_ge_thr": 71
+          },
+          "SELL_class2": {
+            "mean": 0.384,
+            "p50": 0.381,
+            "p95": 0.4583,
+            "max": 0.5685,
+            "raw_ge_thr": 1272
+          },
+          "emitted_buy": 68,
+          "emitted_sell": 1270,
+          "active_count": 1338,
+          "active_rate": 0.077714,
+          "skew_ratio": 18.6765,
+          "ece": 0.008057,
+          "log_loss": 1.067547,
+          "roc_auc_ovr": 0.577109,
+          "emitted_signals_accuracy": 0.5187,
+          "buy_emitted_acc": 0.5,
+          "sell_emitted_acc": 0.5197,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 2880,
+              "buy_sig": 9,
+              "sell_sig": 254,
+              "mean_buy": 0.3203,
+              "mean_sell": 0.3744
+            },
+            "ETHUSDT": {
+              "n": 2880,
+              "buy_sig": 8,
+              "sell_sig": 190,
+              "mean_buy": 0.3273,
+              "mean_sell": 0.3747
+            },
+            "SOLUSDT": {
+              "n": 2880,
+              "buy_sig": 16,
+              "sell_sig": 225,
+              "mean_buy": 0.3353,
+              "mean_sell": 0.386
+            },
+            "DOGEUSDT": {
+              "n": 2859,
+              "buy_sig": 17,
+              "sell_sig": 235,
+              "mean_buy": 0.3379,
+              "mean_sell": 0.3927
+            },
+            "LINKUSDT": {
+              "n": 2859,
+              "buy_sig": 14,
+              "sell_sig": 196,
+              "mean_buy": 0.3372,
+              "mean_sell": 0.3892
+            },
+            "NEARUSDT": {
+              "n": 2859,
+              "buy_sig": 4,
+              "sell_sig": 170,
+              "mean_buy": 0.3165,
+              "mean_sell": 0.3869
+            }
+          }
+        },
+        "candidate_15m_causal_pre30d": {
+          "n_bars": 17217,
+          "n_labeled": 17169,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3333,
+            "p50": 0.3381,
+            "p95": 0.4125,
+            "max": 0.5374,
+            "raw_ge_thr": 144
+          },
+          "SELL_class2": {
+            "mean": 0.362,
+            "p50": 0.3614,
+            "p95": 0.4304,
+            "max": 0.5139,
+            "raw_ge_thr": 270
+          },
+          "emitted_buy": 144,
+          "emitted_sell": 267,
+          "active_count": 411,
+          "active_rate": 0.023872,
+          "skew_ratio": 1.8542,
+          "ece": 0.009648,
+          "log_loss": 1.073409,
+          "roc_auc_ovr": 0.572497,
+          "emitted_signals_accuracy": 0.5207,
+          "buy_emitted_acc": 0.4653,
+          "sell_emitted_acc": 0.5506,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 2880,
+              "buy_sig": 27,
+              "sell_sig": 56,
+              "mean_buy": 0.3251,
+              "mean_sell": 0.3445
+            },
+            "ETHUSDT": {
+              "n": 2880,
+              "buy_sig": 20,
+              "sell_sig": 33,
+              "mean_buy": 0.3302,
+              "mean_sell": 0.3492
+            },
+            "SOLUSDT": {
+              "n": 2880,
+              "buy_sig": 31,
+              "sell_sig": 35,
+              "mean_buy": 0.3391,
+              "mean_sell": 0.362
+            },
+            "DOGEUSDT": {
+              "n": 2859,
+              "buy_sig": 35,
+              "sell_sig": 48,
+              "mean_buy": 0.3425,
+              "mean_sell": 0.3708
+            },
+            "LINKUSDT": {
+              "n": 2859,
+              "buy_sig": 24,
+              "sell_sig": 43,
+              "mean_buy": 0.3429,
+              "mean_sell": 0.3679
+            },
+            "NEARUSDT": {
+              "n": 2859,
+              "buy_sig": 7,
+              "sell_sig": 52,
+              "mean_buy": 0.3199,
+              "mean_sell": 0.3775
+            }
+          }
+        },
+        "candidate_15m_bundle_disk": {
+          "n_bars": 17217,
+          "n_labeled": 17169,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3581,
+            "p50": 0.3612,
+            "p95": 0.4197,
+            "max": 0.5266,
+            "raw_ge_thr": 144
+          },
+          "SELL_class2": {
+            "mean": 0.369,
+            "p50": 0.3694,
+            "p95": 0.4325,
+            "max": 0.5155,
+            "raw_ge_thr": 281
+          },
+          "emitted_buy": 140,
+          "emitted_sell": 278,
+          "active_count": 418,
+          "active_rate": 0.024278,
+          "skew_ratio": 1.9857,
+          "ece": 0.012261,
+          "log_loss": 1.067751,
+          "roc_auc_ovr": 0.576976,
+          "emitted_signals_accuracy": 0.5311,
+          "buy_emitted_acc": 0.45,
+          "sell_emitted_acc": 0.5719,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 2880,
+              "buy_sig": 29,
+              "sell_sig": 72,
+              "mean_buy": 0.349,
+              "mean_sell": 0.3553
+            },
+            "ETHUSDT": {
+              "n": 2880,
+              "buy_sig": 17,
+              "sell_sig": 43,
+              "mean_buy": 0.3548,
+              "mean_sell": 0.3593
+            },
+            "SOLUSDT": {
+              "n": 2880,
+              "buy_sig": 30,
+              "sell_sig": 36,
+              "mean_buy": 0.363,
+              "mean_sell": 0.37
+            },
+            "DOGEUSDT": {
+              "n": 2859,
+              "buy_sig": 29,
+              "sell_sig": 59,
+              "mean_buy": 0.3657,
+              "mean_sell": 0.3773
+            },
+            "LINKUSDT": {
+              "n": 2859,
+              "buy_sig": 25,
+              "sell_sig": 40,
+              "mean_buy": 0.3659,
+              "mean_sell": 0.3752
+            },
+            "NEARUSDT": {
+              "n": 2859,
+              "buy_sig": 10,
+              "sell_sig": 28,
+              "mean_buy": 0.3503,
+              "mean_sell": 0.3771
+            }
+          }
+        }
+      },
+      "Strict_PostDec02_6Sym_OOS": {
+        "champion_15m": {
+          "n_bars": 4332,
+          "n_labeled": 4284,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3189,
+            "p50": 0.3216,
+            "p95": 0.4136,
+            "max": 0.5183,
+            "raw_ge_thr": 24
+          },
+          "SELL_class2": {
+            "mean": 0.3806,
+            "p50": 0.3775,
+            "p95": 0.4586,
+            "max": 0.551,
+            "raw_ge_thr": 297
+          },
+          "emitted_buy": 24,
+          "emitted_sell": 297,
+          "active_count": 321,
+          "active_rate": 0.0741,
+          "skew_ratio": 12.375,
+          "ece": 0.015414,
+          "log_loss": 1.075897,
+          "roc_auc_ovr": 0.55714,
+          "emitted_signals_accuracy": 0.5701,
+          "buy_emitted_acc": 0.625,
+          "sell_emitted_acc": 0.5657,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 722,
+              "buy_sig": 5,
+              "sell_sig": 54,
+              "mean_buy": 0.3107,
+              "mean_sell": 0.3687
+            },
+            "ETHUSDT": {
+              "n": 722,
+              "buy_sig": 4,
+              "sell_sig": 52,
+              "mean_buy": 0.3171,
+              "mean_sell": 0.3678
+            },
+            "SOLUSDT": {
+              "n": 722,
+              "buy_sig": 6,
+              "sell_sig": 54,
+              "mean_buy": 0.3265,
+              "mean_sell": 0.3793
+            },
+            "DOGEUSDT": {
+              "n": 722,
+              "buy_sig": 7,
+              "sell_sig": 51,
+              "mean_buy": 0.3283,
+              "mean_sell": 0.3901
+            },
+            "LINKUSDT": {
+              "n": 722,
+              "buy_sig": 2,
+              "sell_sig": 55,
+              "mean_buy": 0.3279,
+              "mean_sell": 0.3908
+            },
+            "NEARUSDT": {
+              "n": 722,
+              "buy_sig": 0,
+              "sell_sig": 31,
+              "mean_buy": 0.3028,
+              "mean_sell": 0.3871
+            }
+          }
+        },
+        "candidate_15m_causal_dec02": {
+          "n_bars": 4332,
+          "n_labeled": 4284,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3383,
+            "p50": 0.3431,
+            "p95": 0.4231,
+            "max": 0.5385,
+            "raw_ge_thr": 38
+          },
+          "SELL_class2": {
+            "mean": 0.3656,
+            "p50": 0.3658,
+            "p95": 0.4251,
+            "max": 0.5047,
+            "raw_ge_thr": 48
+          },
+          "emitted_buy": 37,
+          "emitted_sell": 48,
+          "active_count": 85,
+          "active_rate": 0.019621,
+          "skew_ratio": 1.2973,
+          "ece": 0.02055,
+          "log_loss": 1.069867,
+          "roc_auc_ovr": 0.569374,
+          "emitted_signals_accuracy": 0.6588,
+          "buy_emitted_acc": 0.6216,
+          "sell_emitted_acc": 0.6875,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 722,
+              "buy_sig": 7,
+              "sell_sig": 7,
+              "mean_buy": 0.3236,
+              "mean_sell": 0.3413
+            },
+            "ETHUSDT": {
+              "n": 722,
+              "buy_sig": 5,
+              "sell_sig": 11,
+              "mean_buy": 0.3319,
+              "mean_sell": 0.3518
+            },
+            "SOLUSDT": {
+              "n": 722,
+              "buy_sig": 10,
+              "sell_sig": 9,
+              "mean_buy": 0.3449,
+              "mean_sell": 0.3647
+            },
+            "DOGEUSDT": {
+              "n": 722,
+              "buy_sig": 10,
+              "sell_sig": 7,
+              "mean_buy": 0.348,
+              "mean_sell": 0.3758
+            },
+            "LINKUSDT": {
+              "n": 722,
+              "buy_sig": 5,
+              "sell_sig": 6,
+              "mean_buy": 0.3506,
+              "mean_sell": 0.3737
+            },
+            "NEARUSDT": {
+              "n": 722,
+              "buy_sig": 0,
+              "sell_sig": 8,
+              "mean_buy": 0.331,
+              "mean_sell": 0.3861
+            }
+          }
+        },
+        "candidate_15m_causal_pre30d": {
+          "n_bars": 4332,
+          "n_labeled": 4284,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3172,
+            "p50": 0.3243,
+            "p95": 0.4101,
+            "max": 0.5374,
+            "raw_ge_thr": 34
+          },
+          "SELL_class2": {
+            "mean": 0.3582,
+            "p50": 0.3575,
+            "p95": 0.4246,
+            "max": 0.4882,
+            "raw_ge_thr": 37
+          },
+          "emitted_buy": 34,
+          "emitted_sell": 37,
+          "active_count": 71,
+          "active_rate": 0.01639,
+          "skew_ratio": 1.0882,
+          "ece": 0.008548,
+          "log_loss": 1.082412,
+          "roc_auc_ovr": 0.565204,
+          "emitted_signals_accuracy": 0.6338,
+          "buy_emitted_acc": 0.5882,
+          "sell_emitted_acc": 0.6757,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 722,
+              "buy_sig": 7,
+              "sell_sig": 6,
+              "mean_buy": 0.3031,
+              "mean_sell": 0.3317
+            },
+            "ETHUSDT": {
+              "n": 722,
+              "buy_sig": 4,
+              "sell_sig": 5,
+              "mean_buy": 0.3111,
+              "mean_sell": 0.3434
+            },
+            "SOLUSDT": {
+              "n": 722,
+              "buy_sig": 8,
+              "sell_sig": 4,
+              "mean_buy": 0.3239,
+              "mean_sell": 0.3566
+            },
+            "DOGEUSDT": {
+              "n": 722,
+              "buy_sig": 10,
+              "sell_sig": 5,
+              "mean_buy": 0.3282,
+              "mean_sell": 0.369
+            },
+            "LINKUSDT": {
+              "n": 722,
+              "buy_sig": 5,
+              "sell_sig": 6,
+              "mean_buy": 0.3301,
+              "mean_sell": 0.3664
+            },
+            "NEARUSDT": {
+              "n": 722,
+              "buy_sig": 0,
+              "sell_sig": 11,
+              "mean_buy": 0.307,
+              "mean_sell": 0.3819
+            }
+          }
+        },
+        "candidate_15m_bundle_disk": {
+          "n_bars": 4332,
+          "n_labeled": 4284,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3473,
+            "p50": 0.3505,
+            "p95": 0.4197,
+            "max": 0.5266,
+            "raw_ge_thr": 31
+          },
+          "SELL_class2": {
+            "mean": 0.3631,
+            "p50": 0.3643,
+            "p95": 0.4177,
+            "max": 0.4868,
+            "raw_ge_thr": 35
+          },
+          "emitted_buy": 31,
+          "emitted_sell": 34,
+          "active_count": 65,
+          "active_rate": 0.015005,
+          "skew_ratio": 1.0968,
+          "ece": 0.023454,
+          "log_loss": 1.068659,
+          "roc_auc_ovr": 0.568525,
+          "emitted_signals_accuracy": 0.7231,
+          "buy_emitted_acc": 0.6129,
+          "sell_emitted_acc": 0.8235,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n": 722,
+              "buy_sig": 7,
+              "sell_sig": 8,
+              "mean_buy": 0.3356,
+              "mean_sell": 0.3409
+            },
+            "ETHUSDT": {
+              "n": 722,
+              "buy_sig": 4,
+              "sell_sig": 8,
+              "mean_buy": 0.3419,
+              "mean_sell": 0.3518
+            },
+            "SOLUSDT": {
+              "n": 722,
+              "buy_sig": 7,
+              "sell_sig": 2,
+              "mean_buy": 0.3532,
+              "mean_sell": 0.3634
+            },
+            "DOGEUSDT": {
+              "n": 722,
+              "buy_sig": 9,
+              "sell_sig": 7,
+              "mean_buy": 0.3551,
+              "mean_sell": 0.3729
+            },
+            "LINKUSDT": {
+              "n": 722,
+              "buy_sig": 4,
+              "sell_sig": 6,
+              "mean_buy": 0.3572,
+              "mean_sell": 0.3719
+            },
+            "NEARUSDT": {
+              "n": 722,
+              "buy_sig": 0,
+              "sell_sig": 3,
+              "mean_buy": 0.3405,
+              "mean_sell": 0.3779
+            }
+          }
+        }
+      },
+      "OutOfDomain_41k_OOS_DOGE_LINK_NEAR": {
+        "champion_15m": {
+          "n_bars": 62355,
+          "n_labeled": 62331,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.34,
+            "p50": 0.3415,
+            "p95": 0.4162,
+            "max": 0.5368,
+            "raw_ge_thr": 487
+          },
+          "SELL_class2": {
+            "mean": 0.3942,
+            "p50": 0.3901,
+            "p95": 0.4597,
+            "max": 0.5742,
+            "raw_ge_thr": 5165
+          },
+          "emitted_buy": 471,
+          "emitted_sell": 5158,
+          "active_count": 5629,
+          "active_rate": 0.090273,
+          "skew_ratio": 10.9512,
+          "ece": 0.007789,
+          "log_loss": 1.070554,
+          "roc_auc_ovr": 0.561468,
+          "emitted_signals_accuracy": 0.448,
+          "buy_emitted_acc": 0.465,
+          "sell_emitted_acc": 0.4465,
+          "per_symbol": {
+            "DOGEUSDT": {
+              "n": 20785,
+              "buy_sig": 219,
+              "sell_sig": 2155,
+              "mean_buy": 0.3519,
+              "mean_sell": 0.3995
+            },
+            "LINKUSDT": {
+              "n": 20785,
+              "buy_sig": 194,
+              "sell_sig": 1664,
+              "mean_buy": 0.3468,
+              "mean_sell": 0.3947
+            },
+            "NEARUSDT": {
+              "n": 20785,
+              "buy_sig": 58,
+              "sell_sig": 1339,
+              "mean_buy": 0.3213,
+              "mean_sell": 0.3885
+            }
+          }
+        },
+        "candidate_15m_causal_pre30d": {
+          "n_bars": 62355,
+          "n_labeled": 62331,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3471,
+            "p50": 0.3492,
+            "p95": 0.4293,
+            "max": 0.5496,
+            "raw_ge_thr": 1237
+          },
+          "SELL_class2": {
+            "mean": 0.3764,
+            "p50": 0.3748,
+            "p95": 0.4356,
+            "max": 0.5447,
+            "raw_ge_thr": 1140
+          },
+          "emitted_buy": 1234,
+          "emitted_sell": 1126,
+          "active_count": 2360,
+          "active_rate": 0.037848,
+          "skew_ratio": 1.0959,
+          "ece": 0.005423,
+          "log_loss": 1.072652,
+          "roc_auc_ovr": 0.557848,
+          "emitted_signals_accuracy": 0.472,
+          "buy_emitted_acc": 0.47,
+          "sell_emitted_acc": 0.4742,
+          "per_symbol": {
+            "DOGEUSDT": {
+              "n": 20785,
+              "buy_sig": 637,
+              "sell_sig": 460,
+              "mean_buy": 0.3596,
+              "mean_sell": 0.3789
+            },
+            "LINKUSDT": {
+              "n": 20785,
+              "buy_sig": 441,
+              "sell_sig": 338,
+              "mean_buy": 0.3545,
+              "mean_sell": 0.3737
+            },
+            "NEARUSDT": {
+              "n": 20785,
+              "buy_sig": 156,
+              "sell_sig": 328,
+              "mean_buy": 0.3272,
+              "mean_sell": 0.3765
+            }
+          }
+        },
+        "candidate_15m_bundle_disk": {
+          "n_bars": 62355,
+          "n_labeled": 62331,
+          "threshold": 0.45,
+          "BUY_class1": {
+            "mean": 0.3702,
+            "p50": 0.3709,
+            "p95": 0.4379,
+            "max": 0.5321,
+            "raw_ge_thr": 1472
+          },
+          "SELL_class2": {
+            "mean": 0.3815,
+            "p50": 0.3798,
+            "p95": 0.436,
+            "max": 0.5348,
+            "raw_ge_thr": 1084
+          },
+          "emitted_buy": 1450,
+          "emitted_sell": 1067,
+          "active_count": 2517,
+          "active_rate": 0.040366,
+          "skew_ratio": 1.359,
+          "ece": 0.005007,
+          "log_loss": 1.069705,
+          "roc_auc_ovr": 0.559464,
+          "emitted_signals_accuracy": 0.4787,
+          "buy_emitted_acc": 0.4676,
+          "sell_emitted_acc": 0.4939,
+          "per_symbol": {
+            "DOGEUSDT": {
+              "n": 20785,
+              "buy_sig": 796,
+              "sell_sig": 504,
+              "mean_buy": 0.3802,
+              "mean_sell": 0.3852
+            },
+            "LINKUSDT": {
+              "n": 20785,
+              "buy_sig": 479,
+              "sell_sig": 359,
+              "mean_buy": 0.3752,
+              "mean_sell": 0.3812
+            },
+            "NEARUSDT": {
+              "n": 20785,
+              "buy_sig": 175,
+              "sell_sig": 204,
+              "mean_buy": 0.3553,
+              "mean_sell": 0.3781
+            }
+          }
+        }
+      }
+    },
+    "squeeze_conditional_30d": {
+      "CHAMP": {
+        "buy_sqz_30d": 13,
+        "sell_sqz_30d": 93,
+        "buy_pass_30d": 2,
+        "sell_pass_30d": 49,
+        "cond_pass_rate_30d": 0.4811,
+        "cond_skew_30d": 24.5
+      },
+      "CAUSAL_PRE30D": {
+        "buy_sqz_30d": 13,
+        "sell_sqz_30d": 93,
+        "buy_pass_30d": 7,
+        "sell_pass_30d": 24,
+        "cond_pass_rate_30d": 0.2925,
+        "cond_skew_30d": 3.4286
+      },
+      "CAUSAL_DEC02": {
+        "buy_sqz_30d": 13,
+        "sell_sqz_30d": 93,
+        "buy_pass_30d": 4,
+        "sell_pass_30d": 25,
+        "cond_pass_rate_30d": 0.2736,
+        "cond_skew_30d": 6.25
+      },
+      "BUNDLE": {
+        "buy_sqz_30d": 13,
+        "sell_sqz_30d": 93,
+        "buy_pass_30d": 5,
+        "sell_pass_30d": 24,
+        "cond_pass_rate_30d": 0.2736,
+        "cond_skew_30d": 4.8
+      }
+    },
+    "portfolio_splits": {
+      "Aligned_6Sym_30d_Split": {
+        "CHAMP_S0": {
+          "IS": {
+            "n_trades": 19,
+            "n_long": 1,
+            "n_short": 18,
+            "wr": 47.37,
+            "pf": 1.0674,
+            "long_pf": 0.0,
+            "short_pf": 1.1863,
+            "long_sum_r": -1.2182,
+            "short_sum_r": 2.0368,
+            "sum_r": 0.8186,
+            "max_dd_pct": 3.69,
+            "sharpe": 0.4582,
+            "dsr": 0.3025,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 21,
+            "n_long": 0,
+            "n_short": 21,
+            "wr": 47.62,
+            "pf": 1.1346,
+            "long_pf": 0.0,
+            "short_pf": 1.1346,
+            "long_sum_r": 0.0,
+            "short_sum_r": 1.7155,
+            "sum_r": 1.7155,
+            "max_dd_pct": 8.61,
+            "sharpe": 0.7633,
+            "dsr": 0.3441,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CHAMP_S1": {
+          "IS": {
+            "n_trades": 19,
+            "n_long": 1,
+            "n_short": 18,
+            "wr": 47.37,
+            "pf": 1.0674,
+            "long_pf": 0.0,
+            "short_pf": 1.1863,
+            "long_sum_r": -1.2182,
+            "short_sum_r": 2.0368,
+            "sum_r": 0.8186,
+            "max_dd_pct": 3.69,
+            "sharpe": 0.4582,
+            "dsr": 0.3025,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 21,
+            "n_long": 0,
+            "n_short": 21,
+            "wr": 47.62,
+            "pf": 1.1346,
+            "long_pf": 0.0,
+            "short_pf": 1.1346,
+            "long_sum_r": 0.0,
+            "short_sum_r": 1.7155,
+            "sum_r": 1.7155,
+            "max_dd_pct": 8.61,
+            "sharpe": 0.7633,
+            "dsr": 0.3441,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_PRE30D_S0": {
+          "IS": {
+            "n_trades": 8,
+            "n_long": 1,
+            "n_short": 7,
+            "wr": 75.0,
+            "pf": 3.5063,
+            "long_pf": 0.0,
+            "short_pf": 6.941,
+            "long_sum_r": -1.2182,
+            "short_sum_r": 7.388,
+            "sum_r": 6.1698,
+            "max_dd_pct": 2.45,
+            "sharpe": 4.5115,
+            "dsr": 0.8133,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 11,
+            "n_long": 0,
+            "n_short": 11,
+            "wr": 54.55,
+            "pf": 1.5175,
+            "long_pf": 0.0,
+            "short_pf": 1.5175,
+            "long_sum_r": 0.0,
+            "short_sum_r": 2.965,
+            "sum_r": 2.965,
+            "max_dd_pct": 3.08,
+            "sharpe": 2.0805,
+            "dsr": 0.4947,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_PRE30D_S1": {
+          "IS": {
+            "n_trades": 8,
+            "n_long": 1,
+            "n_short": 7,
+            "wr": 75.0,
+            "pf": 3.5063,
+            "long_pf": 0.0,
+            "short_pf": 6.941,
+            "long_sum_r": -1.2182,
+            "short_sum_r": 7.388,
+            "sum_r": 6.1698,
+            "max_dd_pct": 2.45,
+            "sharpe": 4.5115,
+            "dsr": 0.8133,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 11,
+            "n_long": 0,
+            "n_short": 11,
+            "wr": 54.55,
+            "pf": 1.5175,
+            "long_pf": 0.0,
+            "short_pf": 1.5175,
+            "long_sum_r": 0.0,
+            "short_sum_r": 2.965,
+            "sum_r": 2.965,
+            "max_dd_pct": 3.08,
+            "sharpe": 2.0805,
+            "dsr": 0.4947,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_DEC02_S0": {
+          "IS": {
+            "n_trades": 10,
+            "n_long": 1,
+            "n_short": 9,
+            "wr": 70.0,
+            "pf": 2.7435,
+            "long_pf": 0.0,
+            "short_pf": 4.1047,
+            "long_sum_r": -1.2182,
+            "short_sum_r": 7.6226,
+            "sum_r": 6.4044,
+            "max_dd_pct": 2.45,
+            "sharpe": 4.2972,
+            "dsr": 0.7774,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 11,
+            "n_long": 0,
+            "n_short": 11,
+            "wr": 45.45,
+            "pf": 1.0642,
+            "long_pf": 0.0,
+            "short_pf": 1.0642,
+            "long_sum_r": 0.0,
+            "short_sum_r": 0.4372,
+            "sum_r": 0.4372,
+            "max_dd_pct": 4.12,
+            "sharpe": 0.3429,
+            "dsr": 0.3021,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_DEC02_S1": {
+          "IS": {
+            "n_trades": 10,
+            "n_long": 1,
+            "n_short": 9,
+            "wr": 70.0,
+            "pf": 2.7435,
+            "long_pf": 0.0,
+            "short_pf": 4.1047,
+            "long_sum_r": -1.2182,
+            "short_sum_r": 7.6226,
+            "sum_r": 6.4044,
+            "max_dd_pct": 2.45,
+            "sharpe": 4.2972,
+            "dsr": 0.7774,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 11,
+            "n_long": 0,
+            "n_short": 11,
+            "wr": 45.45,
+            "pf": 1.0642,
+            "long_pf": 0.0,
+            "short_pf": 1.0642,
+            "long_sum_r": 0.0,
+            "short_sum_r": 0.4372,
+            "sum_r": 0.4372,
+            "max_dd_pct": 4.12,
+            "sharpe": 0.3429,
+            "dsr": 0.3021,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "BUNDLE_S0": {
+          "IS": {
+            "n_trades": 11,
+            "n_long": 2,
+            "n_short": 9,
+            "wr": 72.73,
+            "pf": 2.8206,
+            "long_pf": 0.2327,
+            "short_pf": 4.1047,
+            "long_sum_r": -0.9347,
+            "short_sum_r": 7.6226,
+            "sum_r": 6.6879,
+            "max_dd_pct": 2.17,
+            "sharpe": 4.5581,
+            "dsr": 0.8092,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 11,
+            "n_long": 0,
+            "n_short": 11,
+            "wr": 45.45,
+            "pf": 1.0649,
+            "long_pf": 0.0,
+            "short_pf": 1.0649,
+            "long_sum_r": 0.0,
+            "short_sum_r": 0.4413,
+            "sum_r": 0.4413,
+            "max_dd_pct": 4.12,
+            "sharpe": 0.3462,
+            "dsr": 0.3024,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "BUNDLE_S1": {
+          "IS": {
+            "n_trades": 11,
+            "n_long": 2,
+            "n_short": 9,
+            "wr": 72.73,
+            "pf": 2.8206,
+            "long_pf": 0.2327,
+            "short_pf": 4.1047,
+            "long_sum_r": -0.9347,
+            "short_sum_r": 7.6226,
+            "sum_r": 6.6879,
+            "max_dd_pct": 2.17,
+            "sharpe": 4.5581,
+            "dsr": 0.8092,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 11,
+            "n_long": 0,
+            "n_short": 11,
+            "wr": 45.45,
+            "pf": 1.0649,
+            "long_pf": 0.0,
+            "short_pf": 1.0649,
+            "long_sum_r": 0.0,
+            "short_sum_r": 0.4413,
+            "sum_r": 0.4413,
+            "max_dd_pct": 4.12,
+            "sharpe": 0.3462,
+            "dsr": 0.3024,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        }
+      },
+      "Strict_PostDec02_6Sym_OOS": {
+        "CHAMP_S0": {
+          "OOS": {
+            "n_trades": 3,
+            "n_long": 0,
+            "n_short": 3,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -3.2639,
+            "sum_r": -3.2639,
+            "max_dd_pct": 3.23,
+            "sharpe": -9.6142,
+            "dsr": 0.0029,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CHAMP_S1": {
+          "OOS": {
+            "n_trades": 3,
+            "n_long": 0,
+            "n_short": 3,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -3.2639,
+            "sum_r": -3.2639,
+            "max_dd_pct": 3.23,
+            "sharpe": -9.6142,
+            "dsr": 0.0029,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_PRE30D_S0": {
+          "OOS": {
+            "n_trades": 1,
+            "n_long": 0,
+            "n_short": 1,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -1.0961,
+            "sum_r": -1.0961,
+            "max_dd_pct": 1.1,
+            "sharpe": -6.7546,
+            "dsr": 0.0139,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_PRE30D_S1": {
+          "OOS": {
+            "n_trades": 1,
+            "n_long": 0,
+            "n_short": 1,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -1.0961,
+            "sum_r": -1.0961,
+            "max_dd_pct": 1.1,
+            "sharpe": -6.7546,
+            "dsr": 0.0139,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_DEC02_S0": {
+          "OOS": {
+            "n_trades": 2,
+            "n_long": 0,
+            "n_short": 2,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -2.1736,
+            "sum_r": -2.1736,
+            "max_dd_pct": 2.16,
+            "sharpe": -10.3174,
+            "dsr": 0.0023,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_DEC02_S1": {
+          "OOS": {
+            "n_trades": 2,
+            "n_long": 0,
+            "n_short": 2,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -2.1736,
+            "sum_r": -2.1736,
+            "max_dd_pct": 2.16,
+            "sharpe": -10.3174,
+            "dsr": 0.0023,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "BUNDLE_S0": {
+          "OOS": {
+            "n_trades": 2,
+            "n_long": 0,
+            "n_short": 2,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -2.1736,
+            "sum_r": -2.1736,
+            "max_dd_pct": 2.16,
+            "sharpe": -10.3174,
+            "dsr": 0.0023,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "BUNDLE_S1": {
+          "OOS": {
+            "n_trades": 2,
+            "n_long": 0,
+            "n_short": 2,
+            "wr": 0.0,
+            "pf": 0.0,
+            "long_pf": 0.0,
+            "short_pf": 0.0,
+            "long_sum_r": 0.0,
+            "short_sum_r": -2.1736,
+            "sum_r": -2.1736,
+            "max_dd_pct": 2.16,
+            "sharpe": -10.3174,
+            "dsr": 0.0023,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        }
+      },
+      "OutOfDomain_41k_DOGE_LINK_NEAR_Split": {
+        "CHAMP_S0": {
+          "IS": {
+            "n_trades": 62,
+            "n_long": 16,
+            "n_short": 46,
+            "wr": 24.19,
+            "pf": 0.3946,
+            "long_pf": 0.2933,
+            "short_pf": 0.4324,
+            "long_sum_r": -10.6051,
+            "short_sum_r": -22.7975,
+            "sum_r": -33.4026,
+            "max_dd_pct": 30.23,
+            "sharpe": -4.1169,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 63,
+            "n_long": 18,
+            "n_short": 45,
+            "wr": 50.79,
+            "pf": 1.3326,
+            "long_pf": 2.5433,
+            "short_pf": 1.0334,
+            "long_sum_r": 10.7249,
+            "short_sum_r": 0.9389,
+            "sum_r": 11.6638,
+            "max_dd_pct": 5.4,
+            "sharpe": 1.4577,
+            "dsr": 0.2997,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CHAMP_S1": {
+          "IS": {
+            "n_trades": 61,
+            "n_long": 16,
+            "n_short": 45,
+            "wr": 22.95,
+            "pf": 0.3689,
+            "long_pf": 0.2933,
+            "short_pf": 0.3971,
+            "long_sum_r": -10.6051,
+            "short_sum_r": -24.2127,
+            "sum_r": -34.8178,
+            "max_dd_pct": 31.2,
+            "sharpe": -4.3406,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 62,
+            "n_long": 18,
+            "n_short": 44,
+            "wr": 50.0,
+            "pf": 1.2921,
+            "long_pf": 2.5433,
+            "short_pf": 0.9829,
+            "long_sum_r": 10.7249,
+            "short_sum_r": -0.4812,
+            "sum_r": 10.2437,
+            "max_dd_pct": 5.63,
+            "sharpe": 1.2915,
+            "dsr": 0.2561,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_PRE30D_S0": {
+          "IS": {
+            "n_trades": 61,
+            "n_long": 33,
+            "n_short": 28,
+            "wr": 29.51,
+            "pf": 0.5123,
+            "long_pf": 0.4645,
+            "short_pf": 0.5719,
+            "long_sum_r": -15.1238,
+            "short_sum_r": -9.7202,
+            "sum_r": -24.8441,
+            "max_dd_pct": 22.86,
+            "sharpe": -3.1564,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 52,
+            "n_long": 28,
+            "n_short": 24,
+            "wr": 51.92,
+            "pf": 1.4051,
+            "long_pf": 1.458,
+            "short_pf": 1.3439,
+            "long_sum_r": 6.9079,
+            "short_sum_r": 4.4864,
+            "sum_r": 11.3943,
+            "max_dd_pct": 5.58,
+            "sharpe": 1.5387,
+            "dsr": 0.3221,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_PRE30D_S1": {
+          "IS": {
+            "n_trades": 61,
+            "n_long": 33,
+            "n_short": 28,
+            "wr": 29.51,
+            "pf": 0.5123,
+            "long_pf": 0.4645,
+            "short_pf": 0.5719,
+            "long_sum_r": -15.1238,
+            "short_sum_r": -9.7202,
+            "sum_r": -24.8441,
+            "max_dd_pct": 22.86,
+            "sharpe": -3.1564,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 52,
+            "n_long": 28,
+            "n_short": 24,
+            "wr": 51.92,
+            "pf": 1.4051,
+            "long_pf": 1.458,
+            "short_pf": 1.3439,
+            "long_sum_r": 6.9079,
+            "short_sum_r": 4.4864,
+            "sum_r": 11.3943,
+            "max_dd_pct": 5.58,
+            "sharpe": 1.5387,
+            "dsr": 0.3221,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_DEC02_S0": {
+          "IS": {
+            "n_trades": 66,
+            "n_long": 39,
+            "n_short": 27,
+            "wr": 30.3,
+            "pf": 0.5293,
+            "long_pf": 0.426,
+            "short_pf": 0.7001,
+            "long_sum_r": -19.5592,
+            "short_sum_r": -6.1803,
+            "sum_r": -25.7394,
+            "max_dd_pct": 24.4,
+            "sharpe": -3.3706,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 54,
+            "n_long": 32,
+            "n_short": 22,
+            "wr": 53.7,
+            "pf": 1.448,
+            "long_pf": 1.247,
+            "short_pf": 1.8105,
+            "long_sum_r": 4.6349,
+            "short_sum_r": 8.4317,
+            "sum_r": 13.0666,
+            "max_dd_pct": 6.06,
+            "sharpe": 1.7291,
+            "dsr": 0.3791,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "CAUSAL_DEC02_S1": {
+          "IS": {
+            "n_trades": 66,
+            "n_long": 39,
+            "n_short": 27,
+            "wr": 30.3,
+            "pf": 0.5293,
+            "long_pf": 0.426,
+            "short_pf": 0.7001,
+            "long_sum_r": -19.5592,
+            "short_sum_r": -6.1803,
+            "sum_r": -25.7394,
+            "max_dd_pct": 24.4,
+            "sharpe": -3.3706,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 54,
+            "n_long": 32,
+            "n_short": 22,
+            "wr": 53.7,
+            "pf": 1.448,
+            "long_pf": 1.247,
+            "short_pf": 1.8105,
+            "long_sum_r": 4.6349,
+            "short_sum_r": 8.4317,
+            "sum_r": 13.0666,
+            "max_dd_pct": 6.06,
+            "sharpe": 1.7291,
+            "dsr": 0.3791,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "BUNDLE_S0": {
+          "IS": {
+            "n_trades": 58,
+            "n_long": 35,
+            "n_short": 23,
+            "wr": 27.59,
+            "pf": 0.4646,
+            "long_pf": 0.3701,
+            "short_pf": 0.6281,
+            "long_sum_r": -19.9191,
+            "short_sum_r": -6.7956,
+            "sum_r": -26.7147,
+            "max_dd_pct": 23.8,
+            "sharpe": -3.4983,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 51,
+            "n_long": 27,
+            "n_short": 24,
+            "wr": 54.9,
+            "pf": 1.4916,
+            "long_pf": 1.5128,
+            "short_pf": 1.4688,
+            "long_sum_r": 7.0858,
+            "short_sum_r": 6.0112,
+            "sum_r": 13.097,
+            "max_dd_pct": 5.58,
+            "sharpe": 1.8011,
+            "dsr": 0.3993,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        },
+        "BUNDLE_S1": {
+          "IS": {
+            "n_trades": 58,
+            "n_long": 35,
+            "n_short": 23,
+            "wr": 27.59,
+            "pf": 0.4646,
+            "long_pf": 0.3701,
+            "short_pf": 0.6281,
+            "long_sum_r": -19.9191,
+            "short_sum_r": -6.7956,
+            "sum_r": -26.7147,
+            "max_dd_pct": 23.8,
+            "sharpe": -3.4983,
+            "dsr": 0.0,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          },
+          "OOS": {
+            "n_trades": 51,
+            "n_long": 27,
+            "n_short": 24,
+            "wr": 54.9,
+            "pf": 1.4916,
+            "long_pf": 1.5128,
+            "short_pf": 1.4688,
+            "long_sum_r": 7.0858,
+            "short_sum_r": 6.0112,
+            "sum_r": 13.097,
+            "max_dd_pct": 5.58,
+            "sharpe": 1.8011,
+            "dsr": 0.3993,
+            "dsr_passed_95pct": false,
+            "dec6_10_buy_signals": 0,
+            "dec6_10_sell_signals": 0,
+            "dec6_10_n_long": 0,
+            "dec6_10_n_short": 0
+          }
+        }
+      }
+    },
+    "gate_causal_zero_lookahead": {
+      "verdict": "GO",
+      "passed": true,
+      "checks": {
+        "1a_skew_le_2_5": true,
+        "1b_active_rate_1_to_45pct": true,
+        "2a_ece_le_0_12": true,
+        "2b_emitted_acc_ge_0_45_or_champ": true,
+        "3a_pf_within_0_02": true,
+        "3b_sumr_ge_champ_or_pf_gt_champ": true,
+        "3c_max_dd_within_3pct": true,
+        "4_schema_load_finite_ok": true,
+        "3d_s1_override_30d_econ_ok": true,
+        "3e_ood_41k_econ_ok": true,
+        "3f_post_dec02_econ_ok": true
+      },
+      "failed_checks": []
+    },
+    "gate_bundle_true_oos": {
+      "verdict": "GO",
+      "passed": true,
+      "checks": {
+        "1a_skew_le_2_5": true,
+        "1b_active_rate_1_to_45pct": true,
+        "2a_ece_le_0_12": true,
+        "2b_emitted_acc_ge_0_45_or_champ": true,
+        "3a_pf_within_0_02": true,
+        "3b_sumr_ge_champ_or_pf_gt_champ": true,
+        "3c_max_dd_within_3pct": true,
+        "4_schema_load_finite_ok": true,
+        "3d_ood_41k_s1_econ_ok": true,
+        "3e_post_dec02_econ_ok": true
+      },
+      "failed_checks": []
+    },
+    "diagnostic_bundle_mixed_30d_overlap": {
+      "verdict": "NO-GO",
+      "passed": false,
+      "checks": {
+        "1a_skew_le_2_5": true,
+        "1b_active_rate_1_to_45pct": true,
+        "2a_ece_le_0_12": true,
+        "2b_emitted_acc_ge_0_45_or_champ": true,
+        "3a_pf_within_0_02": false,
+        "3b_sumr_ge_champ_or_pf_gt_champ": false,
+        "3c_max_dd_within_3pct": true,
+        "4_schema_load_finite_ok": true
+      },
+      "failed_checks": [
+        "3a_pf_within_0_02",
+        "3b_sumr_ge_champ_or_pf_gt_champ"
+      ]
+    },
+    "track_verdict": "GO"
+  },
+  "summary_verdicts": {
+    "track_1h_directional": "NO-GO",
+    "track_15m_scalp": "GO"
+  }
+}

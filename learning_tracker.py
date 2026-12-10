@@ -31,7 +31,7 @@ import sys
 import time
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from db_conn import connect as _db_connect
 from counterfactual_ledger import CounterfactualLedger
@@ -1407,6 +1407,7 @@ class ModelEvolutionManager:
         symbols: Optional[Tuple[str, ...]] = None,
         calibration_method: str = "platt",
         use_economic_gate: bool = False,
+        class_weight: Optional[Union[str, Dict[int, float]]] = "balanced",
     ) -> Dict[str, Any]:
         """
         Executa uma rodada completa de treinamento Walk-Forward + avaliação Champion-Challenger
@@ -1416,10 +1417,15 @@ class ModelEvolutionManager:
         import shutil
         from datetime import datetime, timezone
         from data.feature_engineering import FeatureEngineer
-        from model_trainer import DEAD_ML_FEATURES, ModelTrainer
+        from model_trainer import (
+            DEAD_ML_FEATURES,
+            F0_TECH_NON_STATIONARY_EXTRA,
+            ModelTrainer,
+        )
 
         model_type_norm = model_type.lower()
         cal_method_norm = (calibration_method or "none").lower()
+        expected_cal_schema = "dir_eq_platt_v1" if cal_method_norm == "platt" else cal_method_norm
         filename = f"{model_type}_model_v1.joblib"
         filepath = os.path.join(self.model_dir, filename)
         champ_metrics: Dict[str, Any] = {}
@@ -1492,11 +1498,15 @@ class ModelEvolutionManager:
             per_symbol_feats[sym] = df_feat
 
         # Seleciona apenas features estacionárias/normalizadas para evitar overfitting de nível de preço
-        non_stationary = {
-            "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
-            "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
-            "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
-        } | set(DEAD_ML_FEATURES)
+        non_stationary = (
+            {
+                "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
+                "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
+                "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
+            }
+            | set(DEAD_ML_FEATURES)
+            | set(F0_TECH_NON_STATIONARY_EXTRA)
+        )
         structural_optional_nan = {"dist_resistance_pct", "dist_support_pct"}
         ref_df = per_symbol_feats[symbols_used[0]]
         feature_cols = [
@@ -1517,6 +1527,7 @@ class ModelEvolutionManager:
             confidence_threshold=confidence_threshold,
             models_dir=self.model_dir,
             calibration_method=cal_method_norm,
+            class_weight=class_weight,
         )
 
         is_lgbm = (model_type_norm == "lgbm")
@@ -1592,6 +1603,8 @@ class ModelEvolutionManager:
                 extra_metadata={
                     "symbols_used": list(symbols_used),
                     "calibration_method": cal_method_norm,
+                    "calibration_schema": expected_cal_schema,
+                    "class_weight": class_weight,
                 },
                 precomputed_eval_metrics=wf_res,
             )
@@ -1633,6 +1646,7 @@ class ModelEvolutionManager:
         use_two_stage: bool = False,
         force_promote: bool = False,
         calibration_method: str = "platt",
+        class_weight: Optional[Union[str, Dict[int, float]]] = "balanced",
     ) -> Dict[str, Any]:
         """Executa ciclo Champion-Challenger dedicado para o ensemble 15m SCALP."""
         import shutil
@@ -1641,6 +1655,7 @@ class ModelEvolutionManager:
         from ml_two_stage import TwoStageMetaModel, evaluate_two_stage_walk_forward
         from model_trainer import (
             DEAD_ML_FEATURES,
+            F0_TECH_NON_STATIONARY_EXTRA,
             ModelTrainer,
             _atomic_joblib_dump,
             _slim_eval_metrics,
@@ -1650,12 +1665,15 @@ class ModelEvolutionManager:
         model_type_norm = str(model_type or "lgbm").lower()
         raw_cal = str(calibration_method or "platt").strip().lower()
         cal_method_norm = raw_cal if raw_cal in ("none", "platt", "isotonic") else "platt"
+        expected_cal_schema = "dir_eq_platt_v1" if cal_method_norm == "platt" else cal_method_norm
         os.makedirs(self.model_dir, exist_ok=True)
         filename = f"{model_type_norm}_15m_v1.joblib"
         filepath = os.path.join(self.model_dir, filename)
         champ_metrics: Dict[str, Any] = {}
         champ_is_two_stage = False
         champ_spec: Optional[Tuple[Optional[int], Optional[float], Optional[float]]] = None
+        champ_features: List[str] = []
+        champ_cal_schema: Optional[Any] = None
         if os.path.exists(filepath):
             try:
                 champ_payload = ModelTrainer.load_model(filepath)
@@ -1682,6 +1700,10 @@ class ModelEvolutionManager:
                         champ_spec = (c_h, c_tp, c_sl)
                     except (TypeError, ValueError):
                         champ_spec = None
+                    raw_cf15 = champ_payload.get("feature_names")
+                    if isinstance(raw_cf15, (list, tuple)) and len(raw_cf15) > 0:
+                        champ_features = [str(x) for x in raw_cf15]
+                    champ_cal_schema = champ_payload.get("calibration_schema")
             except Exception as exc:
                 logger.warning(f"Aviso ao ler Champion 15m atual ({filepath}): {exc}")
 
@@ -1717,11 +1739,15 @@ class ModelEvolutionManager:
                 df_feat = df_feat.iloc[210:].reset_index(drop=True)
             per_symbol_feats[sym] = df_feat
 
-        non_stationary = {
-            "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
-            "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
-            "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
-        } | set(DEAD_ML_FEATURES)
+        non_stationary = (
+            {
+                "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
+                "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
+                "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
+            }
+            | set(DEAD_ML_FEATURES)
+            | set(F0_TECH_NON_STATIONARY_EXTRA)
+        )
         structural_optional_nan = {"dist_resistance_pct", "dist_support_pct"}
         ref_df = per_symbol_feats[symbols_used[0]]
         feature_cols = [
@@ -1744,6 +1770,7 @@ class ModelEvolutionManager:
             confidence_threshold=0.45,
             models_dir=self.model_dir,
             calibration_method=cal_method_norm if cal_method_norm in ("none", "platt", "isotonic") else "platt",
+            class_weight=class_weight,
         )
 
         X_parts: List[pd.DataFrame] = []
@@ -1853,6 +1880,17 @@ class ModelEvolutionManager:
                         if not champ_incompatible and not isinstance(champ_metrics.get("predicted_class_shares"), dict):
                             champ_incompatible = True
                             champ_incompat_why = "legacy_champion_missing_predicted_class_shares"
+                        if not champ_incompatible and champ_features:
+                            if champ_features != list(feature_cols):
+                                champ_incompatible = True
+                                champ_incompat_why = (
+                                    f"feature_schema_mismatch(champ={len(champ_features)}!=challenger={len(feature_cols)})"
+                                )
+                            elif cal_method_norm == "platt" and champ_cal_schema != "dir_eq_platt_v1":
+                                champ_incompatible = True
+                                champ_incompat_why = (
+                                    f"calibration_schema_mismatch(champ={champ_cal_schema!r}!='dir_eq_platt_v1')"
+                                )
 
                 if champ_collapsed:
                     promoted = True
@@ -1902,7 +1940,13 @@ class ModelEvolutionManager:
             else:
                 trainer.train_full_model(
                     X, y, save_name=filename, timestamps=ts_arr, embargo_ms=embargo_ms,
-                    extra_metadata={"timeframe": "15m", "symbols_used": list(symbols_used), "calibration_method": cal_method_norm},
+                    extra_metadata={
+                        "timeframe": "15m",
+                        "symbols_used": list(symbols_used),
+                        "calibration_method": cal_method_norm,
+                        "calibration_schema": expected_cal_schema,
+                        "class_weight": class_weight,
+                    },
                     precomputed_eval_metrics=wf_res,
                 )
             try:

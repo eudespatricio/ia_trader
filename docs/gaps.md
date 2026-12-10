@@ -1,6 +1,24 @@
-# Gaps, Auditoria & Roadmap — Wave S8-1 (`2026-12-10`), Patch S7 (`v1.0.23`) & Backlog S8
+# Gaps, Auditoria & Roadmap — Wave S8-2 (`2026-12-10`), Wave S8-1, Patch S7 (`v1.0.23`) & Backlog S8
 
-Fechamento evolutivo da Onda S8-1 (`2026-12-10`; relatórios em `datasets/reports/audit_20261209/` e [s8_wave1_oos_20261210.json](file:///home/eudespatricio/ia_trader/datasets/reports/s8_wave1_oos_20261210.json)) e do Patch S7 (`v1.0.19–v1.0.23`). Detalhes históricos da S6 em [PLANO_EVOLUTIVO_S6.md](file:///home/eudespatricio/ia_trader/docs/PLANO_EVOLUTIVO_S6.md).
+Fechamento evolutivo da Onda S8-2 (`2026-12-10`; relatório OOS em [s8_wave2_ml_oos_20261210.json](file:///home/eudespatricio/ia_trader/datasets/reports/s8_wave2_ml_oos_20261210.json)), da Onda S8-1 (`datasets/reports/audit_20261209/` e [s8_wave1_oos_20261210.json](file:///home/eudespatricio/ia_trader/datasets/reports/s8_wave1_oos_20261210.json)) e do Patch S7 (`v1.0.19–v1.0.23`). Detalhes históricos da S6 em [PLANO_EVOLUTIVO_S6.md](file:///home/eudespatricio/ia_trader/docs/PLANO_EVOLUTIVO_S6.md).
+
+---
+
+## 0-s8-2. Fechamento Onda S8-2 (`2026-12-10`) — Track 15M Promoted (`GO`) & Track 1H Guarded (`NO-GO`)
+
+### A. Causas-Raiz Resolvidas & Promoção Seletiva em Produção **[RESOLVED]**
+1. **Equalização Direcional de Priors na Calibração Platt (`dir_eq_platt_v1`):** Em [model_trainer.py](file:///home/eudespatricio/ia_trader/model_trainer.py), `CalibratedMulticlassModel(..., balance_directional_priors=True)` pondera `y_cal` (`sw[0]=1.0`, `sw[1]=0.5*(n_buy+n_sell)/n_buy`, `sw[2]=0.5*(n_buy+n_sell)/n_sell`, preservando `sum(sw)==N` e a massa de `HOLD`) para eliminar a amplificação direcional (~`5.5x`) quando os últimos 20% (`inner_cal`) caem em cauda baixista/altista; `ModelTrainer` expõe `class_weight` configurável (default `"balanced"`).
+2. **Poda Estacionária `F0_TECH_NON_STATIONARY_EXTRA` (`40 -> 33` features):** Exportado `F0_TECH_NON_STATIONARY_EXTRA` (`dist_sma_200, dist_sma_50, macro_vix, macro_dxy, macro_regime_risk_off, funding_rate, funding_zscore`) sem alterar `DEAD_ML_FEATURES`, aplicado em `ModelEvolutionManager.run_retraining_cycle()` e `run_15m_retraining_cycle()` em [learning_tracker.py](file:///home/eudespatricio/ia_trader/learning_tracker.py), com recovery de `feature_schema_mismatch` / `calibration_schema="dir_eq_platt_v1"` restrito ao ciclo `15m` aprovado.
+3. **Validação Causal OOS ([eval_s8_wave2_ml_oos.py](file:///home/eudespatricio/ia_trader/scripts/eval_s8_wave2_ml_oos.py), [s8_wave2_ml_oos_20261210.json](file:///home/eudespatricio/ia_trader/datasets/reports/s8_wave2_ml_oos_20261210.json)):**
+   - **Track 15M (`SCALP_15M`) — `GO` (Promovidos `models/lgbm_15m_v1.joblib` & `models/rf_15m_v1.joblib`; backup em `models/backups/pre_s8_2_20261210/`):**
+     * **Simetria & Calibração:** Skew `>=0.45` 30d (`17.217` barras, 6 pares) reduzido de `18.68x` (`68B/1270S`) para `1.99x` no bundle (`140B/278S`, `rate=2.43%`, `ECE=0.0122`, `acc=53.11%`) e `1.854x` no causal pre-30d (`ECE=0.0125`, `acc=52.93%`); pós-Dec02 estrito (`4.326`b): `12.38x -> 1.297x` (`CAUSAL_DEC02`) / `1.097x` (bundle, `acc=72.31%`); `OutOfDomain_41k` (`DOGE/LINK/NEAR`, `62.352`b sem sobreposição de ativo): `10.95x -> 1.359x` (`1450B/1067S`, `rate=4.04%`, `ECE=0.0050`, `acc=47.87%` vs `44.80%`).
+     * **Economia OOS (`S0` & `S1`):** `CAUSAL_PRE30D` 30d `n=11, PF 1.1346 -> 1.5175, sumR +1.7155 -> +2.965, MaxDD 8.61% -> 3.08%`; `Strict_PostDec02` `sumR -3.2639R -> -2.1736R, DD 3.23% -> 2.16%`; `OutOfDomain_41k DOGE/LINK/NEAR` `n=51 (27L/24S), WR 54.90%, PF 1.3326/1.2921 -> 1.4916, sumR +11.66/+10.24 -> +13.097R, DD 5.58%`.
+   - **Track 1H (`DIRECTIONAL_1H`) — `NO-GO` (Champions `models/{lgbm,rf}_model_v1.joblib` Retidos Intactos):** Mesmo em `H=16, tp/sl=1.5, cw=None`, o ensemble calibrado comprime `max(P)=0.5466 < 0.55` (`0.00%` no bundle; `0.5038% < 1.0%` no causal pre-2025). Restaurados defaults `(horizon=5, multiple_tp=1.2, multiple_sl=1.2, class_weight="balanced")` e mantido `evaluate_challenger_joint()` obrigatório sem bypass em `run_retraining_cycle()`, blindando o retreino diário contra auto-promoção não validada. *(Pista S8-3: `PURE_ML1H_CAUSAL_055` standalone atingiu `n=151, PF=1.1516, sumR=+14.47R, DD=9.84%`, indicando ganho ao desacoplar o limiar ML `0.55` do neurônio fallback RSI).*
+4. **Suíte Independente & Revisão Cross-Model:** [test_wave_s8_2_ml.py](file:///home/eudespatricio/ia_trader/tests/test_wave_s8_2_ml.py) (`8 passed`, `485 <= 495` linhas), suítes ML/promoções (`54 passed`), suíte não-UI completa (`1349 passed, 1 skipped, 6 xfailed`) e revisão `s82-reviewer` (`VERDICT: APPROVE`, `0×P0/P1`).
+
+### B. Notas P2/P3 Não-Bloqueantes (Revisão `#53` & Roadmap S8-3)
+- **P2** `scripts/eval_s8_wave2_ml_oos.py:394`: `gate_bundle_true_oos` alimenta `p30_bundle` (onde `BTC/ETH/SOL` sobrepõem a cauda `inner_cal` do bundle, enquanto `OutOfDomain_41k` `DOGE/LINK/NEAR` já valida independentemente `skew=1.36x, rate=4.04%, ECE=0.0050, acc=47.87%`).
+- **P2 (Roadmap S8-3):** Desacoplar `TechnicalAgent` 1h (`confidence_threshold=0.55` + fallback RSI dominante em `99.5%` das barras) para aproveitar o sinal calibrado puro (`PURE_ML1H_CAUSAL_055`: `PF=1.1516, DD=9.84%`), além das frentes abertas da S8-1 (guarda SELL contra-rali, `RiskSentinel` Fase 2 `RESISTANCE_PROXIMITY` e calibração `LearningTracker`).
 
 ---
 
