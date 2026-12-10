@@ -282,12 +282,22 @@ class MicrostructureReader:
             now_i = int(now_ms)
             start_i = now_i - int(window_ms)
             max_closed_minute_ms = now_i - 60_000
-            row = con.execute(
-                "SELECT COUNT(*), COALESCE(SUM(buy_notional), 0.0), COALESCE(SUM(sell_notional), 0.0), MAX(minute_ms) "
-                "FROM tick_agg WHERE symbol=? AND minute_ms<=? AND minute_ms>?",
+            latest_row = con.execute(
+                "SELECT MAX(minute_ms) FROM tick_agg WHERE symbol=? AND minute_ms<=? AND minute_ms>?",
                 (sym, max_closed_minute_ms, start_i),
             ).fetchone()
-            if not row or int(row[0] or 0) == 0 or row[3] is None:
+            if not latest_row or latest_row[0] is None:
+                return out
+
+            latest_minute_ms = int(latest_row[0])
+            anchor_end_ms = latest_minute_ms + 60_000
+            anchor_start_ms = anchor_end_ms - int(window_ms)
+            row = con.execute(
+                "SELECT COUNT(*), COALESCE(SUM(buy_notional), 0.0), COALESCE(SUM(sell_notional), 0.0) "
+                "FROM tick_agg WHERE symbol=? AND minute_ms<=? AND minute_ms>?",
+                (sym, latest_minute_ms, anchor_start_ms),
+            ).fetchone()
+            if not row or int(row[0] or 0) == 0:
                 return out
 
             n_minutes = int(row[0])
@@ -295,8 +305,7 @@ class MicrostructureReader:
             sell_notional = _finite_float(row[2]) or 0.0
             total_notional = buy_notional + sell_notional
             cvd_usd = buy_notional - sell_notional
-            latest_minute_ms = int(row[3])
-            age_s = max(0.0, (now_i - (latest_minute_ms + 60_000)) / 1000.0)
+            age_s = max(0.0, (now_i - anchor_end_ms) / 1000.0)
 
             out["n_minutes"] = n_minutes
             out["buy_notional"] = float(buy_notional)

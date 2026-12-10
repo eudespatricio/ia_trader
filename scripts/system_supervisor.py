@@ -19,6 +19,7 @@ import json
 import signal
 import socket
 import logging
+import shutil
 import sqlite3
 import os as _os_dbc, sys as _sys_dbc
 _sys_dbc.path.insert(0, _os_dbc.path.dirname(_os_dbc.path.dirname(_os_dbc.path.abspath(__file__))))
@@ -34,6 +35,13 @@ if not os.path.exists(PYTHON_BIN):
 
 CLOUDFLARED_BIN = os.path.join(BASE_DIR, "bin", "cloudflared")
 DB_PATH = os.path.join(BASE_DIR, "datasets", "market_cache.db")
+MICRO_DB_PATH = os.path.join(BASE_DIR, "datasets", "microstructure.db")
+DEFAULT_SERVICE_ENV = {
+    "MALLOC_ARENA_MAX": "2",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+}
 STATE_FILE = os.path.join(BASE_DIR, "datasets", "supervisor_state.json")
 LOG_FILE = os.path.join(BASE_DIR, "datasets", "supervisor.log")
 FLASK_LOG_FILE = os.path.join(BASE_DIR, "logs", "flask.log")
@@ -79,7 +87,8 @@ class ServiceManager:
             return
 
         env = os.environ.copy()
-        env.update(self.env_vars)
+        for k, v in self.env_vars.items():
+            env.setdefault(k, str(v))
         env["PYTHONPATH"] = BASE_DIR
 
         log_fh = None
@@ -244,11 +253,14 @@ class SystemSupervisor:
     def __init__(self, check_interval: float = 8.0):
         self.check_interval = check_interval
         self.running = False
+        self._last_wal_checkpoint: float = 0.0
+        self._last_log_rotation: float = 0.0
 
         # 1. Serviço Flask
         self.flask_service = ServiceManager(
             name="flask_dashboard",
             cmd=[PYTHON_BIN, os.path.join(BASE_DIR, "flask_interface.py"), "5000"],
+            env_vars=dict(DEFAULT_SERVICE_ENV),
             check_type="http_port",
             port=5000,
             log_file=FLASK_LOG_FILE
@@ -258,6 +270,7 @@ class SystemSupervisor:
         self.paper_service = ServiceManager(
             name="paper_trading_daemon",
             cmd=[PYTHON_BIN, os.path.join(BASE_DIR, "scripts", "run_paper_simulation.py"), "0", "15"],
+            env_vars=dict(DEFAULT_SERVICE_ENV),
             check_type="process",
             log_file=PAPER_LOG_FILE
         )
@@ -273,6 +286,7 @@ class SystemSupervisor:
         self.collector_service = ServiceManager(
             name="microstructure_collector",
             cmd=[PYTHON_BIN, os.path.join(BASE_DIR, "scripts", "microstructure_collector.py")],
+            env_vars=dict(DEFAULT_SERVICE_ENV),
             check_type="process",
             log_file=os.path.join(BASE_DIR, "logs", "collector.log")
         )
@@ -386,10 +400,16 @@ class SystemSupervisor:
                 svc.consecutive_failures = 0
 
         self.maybe_checkpoint_wal()
+        self.maybe_rotate_logs()
         self.dump_state_file()
 
-    def maybe_checkpoint_wal(self, interval_seconds: float = 300.0, threshold_bytes: int = 16 * 1024 * 1024) -> Optional[Dict[str, Any]]:
-        """Checkpoint WAL (TRUNCATE→PASSIVE, tolerante a busy) quando o WAL excede o limiar."""
+    def maybe_checkpoint_wal(
+        self,
+        interval_seconds: float = 300.0,
+        threshold_bytes: int = 16 * 1024 * 1024,
+        micro_threshold_bytes: Optional[int] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Checkpoint WAL (TRUNCATE→PASSIVE, tolerante a busy) em market_cache.db e microstructure.db."""
         now = time.time()
         if now - getattr(self, "_last_wal_checkpoint", 0.0) < interval_seconds:
             return None
@@ -399,13 +419,74 @@ class SystemSupervisor:
                 sys.path.insert(0, BASE_DIR)
             from data.db_maintenance import wal_checkpoint
             res = wal_checkpoint(DB_PATH, busy_timeout_ms=500, truncate_threshold_bytes=threshold_bytes)
+            eff_micro_thresh = threshold_bytes if micro_threshold_bytes is None else micro_threshold_bytes
+            if os.path.exists(MICRO_DB_PATH):
+                res_micro = wal_checkpoint(
+                    MICRO_DB_PATH,
+                    busy_timeout_ms=500,
+                    truncate_threshold_bytes=eff_micro_thresh,
+                )
+            else:
+                res_micro = {
+                    "ok": True,
+                    "mode": "SKIPPED",
+                    "busy": None,
+                    "wal_before": 0,
+                    "wal_after": 0,
+                    "error": "db_missing",
+                }
+            res["microstructure"] = res_micro
             if res.get("mode") not in (None, "SKIPPED"):
-                logger.info(f"🧹 WAL checkpoint {res['mode']} busy={res['busy']} "
+                logger.info(f"🧹 WAL checkpoint [market_cache] {res['mode']} busy={res['busy']} "
                             f"{res['wal_before']/1e6:.1f}MB -> {res['wal_after']/1e6:.1f}MB")
+            if res_micro.get("mode") not in (None, "SKIPPED"):
+                logger.info(f"🧹 WAL checkpoint [microstructure] {res_micro['mode']} busy={res_micro['busy']} "
+                            f"{res_micro['wal_before']/1e6:.1f}MB -> {res_micro['wal_after']/1e6:.1f}MB")
             return res
         except Exception as e:
             logger.debug(f"Aviso no checkpoint WAL: {e}")
             return None
+
+    def maybe_rotate_logs(
+        self,
+        interval_seconds: float = 600.0,
+        max_bytes: int = 50 * 1024 * 1024,
+        keep_backups: int = 2,
+    ) -> Dict[str, bool]:
+        """Rotaciona logs de serviços via copytruncate quando excedem max_bytes."""
+        now = time.time()
+        if now - getattr(self, "_last_log_rotation", 0.0) < interval_seconds:
+            return {}
+        self._last_log_rotation = now
+
+        rotated: Dict[str, bool] = {}
+        keep = max(1, int(keep_backups))
+        log_paths = [
+            os.fspath(svc.log_file)
+            for svc in self.services
+            if isinstance(getattr(svc, "log_file", None), (str, os.PathLike)) and str(svc.log_file)
+        ]
+        for path in log_paths:
+            rotated[path] = False
+            try:
+                if not os.path.exists(path):
+                    continue
+                if os.path.getsize(path) <= max_bytes:
+                    continue
+                for idx in range(keep - 1, 0, -1):
+                    src = f"{path}.{idx}"
+                    dst = f"{path}.{idx + 1}"
+                    if os.path.exists(src):
+                        os.replace(src, dst)
+                shutil.copy2(path, f"{path}.1")
+                with open(path, "r+b") as fh:
+                    fh.truncate(0)
+                rotated[path] = True
+                logger.info(f"🗂️ Log rotacionado (copytruncate): {path}")
+            except Exception as e:
+                logger.warning(f"⚠️ Falha ao rotacionar log {path}: {e}")
+                rotated[path] = False
+        return rotated
 
     def run_forever(self):
         """Loop contínuo de supervisão."""

@@ -25,6 +25,27 @@ from typing import Dict, List, Any, Optional, Tuple
 
 logger = logging.getLogger("ia_trader.flask_interface")
 
+
+class _LiveTickAccessFilter(logging.Filter):
+    """Filtra apenas logs HTTP 200 do endpoint /api/live-tick no acesso do Werkzeug."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        if "/api/live-tick" in msg and " 200 " in msg:
+            return False
+        return True
+
+
+def configure_werkzeug_access_filter() -> logging.Logger:
+    """Anexa _LiveTickAccessFilter de forma idempotente ao logger 'werkzeug'."""
+    wlog = logging.getLogger("werkzeug")
+    if not any(isinstance(f, _LiveTickAccessFilter) for f in wlog.filters):
+        wlog.addFilter(_LiveTickAccessFilter())
+    return wlog
+
+
+configure_werkzeug_access_filter()
+
 from flask import Flask, jsonify, request, render_template
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity

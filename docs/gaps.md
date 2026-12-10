@@ -1,6 +1,31 @@
-# Gaps, Auditoria & Roadmap — Fechamento Patch S7 (`v1.0.23`) & Backlog S8
+# Gaps, Auditoria & Roadmap — Wave S8-1 (`2026-12-10`), Patch S7 (`v1.0.23`) & Backlog S8
 
-Fechamento evolutivo do Patch S7 (`v1.0.19–v1.0.23`, `2026-11-30..2026-12-06`; relatórios em `datasets/reports/s7_closure_20261206/`). Detalhes históricos da S6 em [PLANO_EVOLUTIVO_S6.md](file:///home/eudespatricio/ia_trader/docs/PLANO_EVOLUTIVO_S6.md).
+Fechamento evolutivo da Onda S8-1 (`2026-12-10`; relatórios em `datasets/reports/audit_20261209/` e [s8_wave1_oos_20261210.json](file:///home/eudespatricio/ia_trader/datasets/reports/s8_wave1_oos_20261210.json)) e do Patch S7 (`v1.0.19–v1.0.23`). Detalhes históricos da S6 em [PLANO_EVOLUTIVO_S6.md](file:///home/eudespatricio/ia_trader/docs/PLANO_EVOLUTIVO_S6.md).
+
+---
+
+## 0-s8-1. Fechamento Onda S8-1 (`2026-12-10`) — Infra/Histerese Shipped & Strategy `NO-GO` Hold
+
+### A. Itens Resolvidos e Entregues em Produção **[RESOLVED]**
+1. **Isolamento de Retreino ML em Subprocesso + Travas de Arena/Threads (`P1-1`):** Criado [ml_retrain_worker.py](file:///home/eudespatricio/ia_trader/scripts/ml_retrain_worker.py) (`158` linhas, `OMP/OPENBLAS/MKL_NUM_THREADS=2`, `MALLOC_ARENA_MAX=2`, `os.nice(10)`, JSON stdout + logs stderr) integrado ao `PaperTradingDaemon` (`use_subprocess_ml_retrain`, default `True` com `DataLoader`, invalidação automática de cache em `PROMOTED`, encerramento limpo de grupo de processo em `request_shutdown()`); [system_supervisor.py](file:///home/eudespatricio/ia_trader/scripts/system_supervisor.py) aplica `MALLOC_ARENA_MAX=2` e `OMP/OPENBLAS/MKL_NUM_THREADS=1` em Flask, Paper e Collector.
+2. **Histerese `15m` & Heartbeat BTC (`P1-2`):** [microstructure_reader.py](file:///home/eudespatricio/ia_trader/data/microstructure_reader.py) (`get_cvd_window`) ancora a janela em `latest_minute_ms + 60_000` (eliminando a race do flush do coletor em `:01s`); [run_paper_simulation.py](file:///home/eudespatricio/ia_trader/scripts/run_paper_simulation.py) repassa `now_ts_ms=int(now_ts)` e só grava `_btc_regime_open_pos_bar_id` após sucesso; [regime_classifier.py](file:///home/eudespatricio/ia_trader/agents/regime_classifier.py) limpa `_fast_regime_active` expirado quando `df_15m` está ausente/`< 20`.
+3. **Observabilidade, Rotação, Dual WAL & Manutenção Segura (`P1-4`, `P1-5`, `P1-6`):**
+   - [system_supervisor.py](file:///home/eudespatricio/ia_trader/scripts/system_supervisor.py): `maybe_checkpoint_wal()` agora faz checkpoint também em `datasets/microstructure.db`; `maybe_rotate_logs()` rotaciona logs `> 50 MiB` em runtime via `copytruncate`.
+   - [flask_interface.py](file:///home/eudespatricio/ia_trader/flask_interface.py): `_LiveTickAccessFilter` + `configure_werkzeug_access_filter()` suprimem acessos HTTP `200` de `/api/live-tick` preservando `4xx/5xx` e demais rotas.
+   - [db_maintenance.py](file:///home/eudespatricio/ia_trader/data/db_maintenance.py): adicionados `purge_exchange_candles()` e `prune_microstructure_history(retention_days>=7)` com `dry_run=True` por padrão.
+   - [rollback_guard.py](file:///home/eudespatricio/ia_trader/rollback_guard.py): expiração de `COOLDOWN` zera `cooldown_until=0`, emite evento `COOLDOWN_EXPIRED` e log `INFO`.
+   - [run_paper_simulation.py](file:///home/eudespatricio/ia_trader/scripts/run_paper_simulation.py): `GOLDEN_POT` `climax_exhaustion` passa a registrar rejeição deduplicada em `counterfactual_ledger`.
+4. **Suíte Independente & Revisão Cross-Model:** [test_wave_s8_1.py](file:///home/eudespatricio/ia_trader/tests/test_wave_s8_1.py) (`13 passed`), regressão direcionada (`124 passed`), suíte não-UI completa (`1341 passed, 1 skipped, 6 xfailed`) e revisão imparcial (`s8-reviewer`: `VERDICT: APPROVE`, `0×P0/P1`).
+
+### B. Disciplina OOS (`NO-GO`) & Roadmap S8-2 (`P0/P2` Abertos)
+- **Validação Causal OOS ([eval_s8_wave1_oos.py](file:///home/eudespatricio/ia_trader/scripts/eval_s8_wave1_oos.py), [s8_wave1_oos_20261210.json](file:///home/eudespatricio/ia_trader/datasets/reports/s8_wave1_oos_20261210.json)):**
+  - **Estudo A (`DIRECTIONAL_1H`, `IS 2022–2024`, `OOS 2025–2026-12-10`):** `D1..D3` elevaram IS (`PF 0.7991 -> 0.8324`), `Pilot_Recent` (`PF 1.0311 -> 1.3264`) e reduziram perda dos shorts OOS (`-164.26R -> -143.58R`), mas BUYs abaixo da SMA200 degradaram longs OOS (`L_PF 0.7591 -> 0.7049..0.7177`) -> `D1/D2/D3` **`NO-GO`** (regras ao vivo mantidas intactas).
+  - **Estudo B (`SCALP_15M`, 6 pares `50/50`):** `S1` (`-1.42R`, `PF 1.3819 -> 1.3482`) e `S2` (`PF 1.3415`) **`NO-GO`**; diagnóstico 30d (`n=17.223`) confirmou viés `18.0x SELL` no ensemble 15m (`71 BUY >= 0.45` vs `1.277 SELL >= 0.45`) e `0/176k` barras `>= 0.55` nos modelos ML 1h.
+- **Foco da Onda S8-2:** (1) Retreinar ML 1h e 15m corrigindo compressão Platt / dominância `dist_sma_200` (antes de reavaliar `S1`); (2) testar isoladamente guarda de SELL contra-rali sem destravar BUY especulativo abaixo da SMA200; (3) auditar veto `RiskSentinelAgent` Fase 2 (`RESISTANCE_PROXIMITY` em `ETHUSDT 12:30Z`); (4) calibrar `LearningTracker` / avaliar expiração `72h`.
+- **[P2/P3 — Notas de Revisão S8-1 (`0×P0/P1`)]:**
+  - **P2** `scripts/eval_s8_wave1_oos.py:218-222,350-356`: Estudo B usa split `i < n//2` por símbolo com janelas calendário heterogêneas (`2026-10` vs `2025-10`) e piso fixo `floor_var=0.25` no DSR; alinhar janela comum na Onda S8-2.
+  - **P2** `scripts/ml_retrain_worker.py:78-81`: `_handle_sigterm` usa `logger.warning` dentro de signal handler POSIX; mover log para fora do handler em manutenção futura.
+  - **P3** `scripts/run_paper_simulation.py:3307-3335` (`stdout=PIPE` assume C extensions sem dumps `>64KB` em fd 1) e `scripts/system_supervisor.py:481-483` (janela teórica de `copytruncate`).
 
 ---
 

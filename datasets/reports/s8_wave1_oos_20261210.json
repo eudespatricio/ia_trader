@@ -1,0 +1,601 @@
+{
+  "metadata": {
+    "generated_utc": "2026-12-10T10:58:58.519831+00:00",
+    "runtime_s": 164.93,
+    "read_only_db": true,
+    "exchange_filter": "binance",
+    "approximations": [
+      "learning_tracker=None across IS/OOS (avoids Dec 2026 DB calibration lookahead).",
+      "Historical walk-forward omits TapeReadingAgent (_flow_gate) & live_price S/R filter (microstructure.db starts 2026-10-15); OrderFlowAgent consumes causal microstructure.db when >=2026-10-15 and OHLCV fallback earlier.",
+      "Study A uses causal BTC 1h MarketRegimeClassifier regime in ctx['regime'] and default 1h models (lgbm_model_v1/rf_model_v1 created 2026-11-29; max proba <0.53 across all 176k bars so fallback neuron drives 100% of votes).",
+      "Study B uses champion 15m models (lgbm_15m_v1/rf_15m_v1 created 2026-12-02 on BTC/ETH/SOL); pre-2026-12-02 BTC/ETH/SOL bars overlap training window while DOGE/LINK/NEAR are out-of-domain and 2026-12-03..2026-12-10 is strictly post-train OOS."
+    ]
+  },
+  "study_a_directional_1h": {
+    "dsr_params": {
+      "n_trials": 210,
+      "variant_sharpe_var": 0.0353,
+      "var_trials_used": 0.25,
+      "prior_s6_s7_var": 4.0611
+    },
+    "variants": {
+      "D0_BASELINE": {
+        "IS": {
+          "n_trades": 5109,
+          "n_long": 2616,
+          "n_short": 2493,
+          "wr": 39.73,
+          "pf": 0.7991,
+          "long_pf": 0.7803,
+          "short_pf": 0.8194,
+          "long_sum_r": -406.4341,
+          "short_sum_r": -310.0013,
+          "sum_r": -716.4353,
+          "max_dd_pct": 99.96,
+          "sharpe": -3.4445,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 3185,
+          "n_long": 1567,
+          "n_short": 1618,
+          "wr": 40.72,
+          "pf": 0.8041,
+          "long_pf": 0.7591,
+          "short_pf": 0.8501,
+          "long_sum_r": -269.4713,
+          "short_sum_r": -164.2599,
+          "sum_r": -433.7312,
+          "max_dd_pct": 99.21,
+          "sharpe": -3.1723,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 118,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        },
+        "Pilot_Recent": {
+          "n_trades": 77,
+          "n_long": 8,
+          "n_short": 69,
+          "wr": 42.86,
+          "pf": 1.0311,
+          "long_pf": 0.4895,
+          "short_pf": 1.1198,
+          "long_sum_r": -3.5022,
+          "short_sum_r": 5.0174,
+          "sum_r": 1.5152,
+          "max_dd_pct": 14.1,
+          "sharpe": 0.5339,
+          "dsr": 0.4204,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 118,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 23
+        },
+        "go_nogo": {
+          "verdict": "BASELINE",
+          "checks": {}
+        }
+      },
+      "D1_TECH_REGIME_GUARD": {
+        "IS": {
+          "n_trades": 4848,
+          "n_long": 2486,
+          "n_short": 2362,
+          "wr": 40.35,
+          "pf": 0.8261,
+          "long_pf": 0.8221,
+          "short_pf": 0.8304,
+          "long_sum_r": -307.7752,
+          "short_sum_r": -273.8857,
+          "sum_r": -581.661,
+          "max_dd_pct": 99.84,
+          "sharpe": -2.92,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 3051,
+          "n_long": 1540,
+          "n_short": 1511,
+          "wr": 40.05,
+          "pf": 0.7848,
+          "long_pf": 0.7177,
+          "short_pf": 0.8584,
+          "long_sum_r": -316.735,
+          "short_sum_r": -145.0306,
+          "sum_r": -461.7655,
+          "max_dd_pct": 99.48,
+          "sharpe": -3.4304,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 6,
+          "dec6_10_sell_signals": 74,
+          "dec6_10_n_long": 5,
+          "dec6_10_n_short": 17
+        },
+        "Pilot_Recent": {
+          "n_trades": 69,
+          "n_long": 13,
+          "n_short": 56,
+          "wr": 49.28,
+          "pf": 1.3264,
+          "long_pf": 0.692,
+          "short_pf": 1.5192,
+          "long_sum_r": -2.7693,
+          "short_sum_r": 15.3625,
+          "sum_r": 12.5932,
+          "max_dd_pct": 11.15,
+          "sharpe": 3.5211,
+          "dsr": 0.6905,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 6,
+          "dec6_10_sell_signals": 74,
+          "dec6_10_n_long": 5,
+          "dec6_10_n_short": 17
+        },
+        "go_nogo": {
+          "verdict": "NO-GO",
+          "checks": {
+            "pf_or_sumr_gate": false,
+            "max_dd_gate": true,
+            "buy_unlocked": true,
+            "short_preserved": true
+          }
+        }
+      },
+      "D2_D1_PLUS_OF_VWAP_GUARD": {
+        "IS": {
+          "n_trades": 4838,
+          "n_long": 2484,
+          "n_short": 2354,
+          "wr": 40.43,
+          "pf": 0.8283,
+          "long_pf": 0.8251,
+          "short_pf": 0.8317,
+          "long_sum_r": -301.7651,
+          "short_sum_r": -270.6906,
+          "sum_r": -572.4557,
+          "max_dd_pct": 99.84,
+          "sharpe": -2.8723,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 3058,
+          "n_long": 1542,
+          "n_short": 1516,
+          "wr": 39.86,
+          "pf": 0.7785,
+          "long_pf": 0.716,
+          "short_pf": 0.8466,
+          "long_sum_r": -319.2016,
+          "short_sum_r": -158.6028,
+          "sum_r": -477.8044,
+          "max_dd_pct": 99.51,
+          "sharpe": -3.5612,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 6,
+          "dec6_10_sell_signals": 73,
+          "dec6_10_n_long": 4,
+          "dec6_10_n_short": 17
+        },
+        "Pilot_Recent": {
+          "n_trades": 69,
+          "n_long": 12,
+          "n_short": 57,
+          "wr": 47.83,
+          "pf": 1.2412,
+          "long_pf": 0.4897,
+          "short_pf": 1.4615,
+          "long_sum_r": -4.5881,
+          "short_sum_r": 14.1537,
+          "sum_r": 9.5656,
+          "max_dd_pct": 11.2,
+          "sharpe": 2.6711,
+          "dsr": 0.619,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 6,
+          "dec6_10_sell_signals": 73,
+          "dec6_10_n_long": 4,
+          "dec6_10_n_short": 17
+        },
+        "go_nogo": {
+          "verdict": "NO-GO",
+          "checks": {
+            "pf_or_sumr_gate": false,
+            "max_dd_gate": true,
+            "buy_unlocked": true,
+            "short_preserved": true
+          }
+        }
+      },
+      "D3_D2_PLUS_PRIMARY_AGREEMENT": {
+        "IS": {
+          "n_trades": 4929,
+          "n_long": 2518,
+          "n_short": 2411,
+          "wr": 40.58,
+          "pf": 0.8324,
+          "long_pf": 0.8324,
+          "short_pf": 0.8323,
+          "long_sum_r": -292.0022,
+          "short_sum_r": -275.7216,
+          "sum_r": -567.7238,
+          "max_dd_pct": 99.82,
+          "sharpe": -2.8466,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 3137,
+          "n_long": 1572,
+          "n_short": 1565,
+          "wr": 39.78,
+          "pf": 0.7814,
+          "long_pf": 0.7049,
+          "short_pf": 0.8646,
+          "long_sum_r": -340.63,
+          "short_sum_r": -143.5769,
+          "sum_r": -484.2069,
+          "max_dd_pct": 99.54,
+          "sharpe": -3.5801,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 7,
+          "dec6_10_sell_signals": 73,
+          "dec6_10_n_long": 4,
+          "dec6_10_n_short": 17
+        },
+        "Pilot_Recent": {
+          "n_trades": 70,
+          "n_long": 13,
+          "n_short": 57,
+          "wr": 47.14,
+          "pf": 1.207,
+          "long_pf": 0.4353,
+          "short_pf": 1.4615,
+          "long_sum_r": -5.7119,
+          "short_sum_r": 14.1537,
+          "sum_r": 8.4417,
+          "max_dd_pct": 11.2,
+          "sharpe": 2.3751,
+          "dsr": 0.5923,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 7,
+          "dec6_10_sell_signals": 73,
+          "dec6_10_n_long": 4,
+          "dec6_10_n_short": 17
+        },
+        "go_nogo": {
+          "verdict": "NO-GO",
+          "checks": {
+            "pf_or_sumr_gate": false,
+            "max_dd_gate": true,
+            "buy_unlocked": true,
+            "short_preserved": true
+          }
+        }
+      }
+    }
+  },
+  "study_b_scalp_15m": {
+    "dsr_params": {
+      "n_trials": 209,
+      "variant_sharpe_var": 0.0062,
+      "var_trials_used": 0.25,
+      "prior_s6_s7_var": 4.0611
+    },
+    "variants": {
+      "S0_BASELINE": {
+        "IS": {
+          "n_trades": 69,
+          "n_long": 16,
+          "n_short": 53,
+          "wr": 24.64,
+          "pf": 0.4014,
+          "long_pf": 0.2933,
+          "short_pf": 0.4364,
+          "long_sum_r": -10.6051,
+          "short_sum_r": -26.1322,
+          "sum_r": -36.7373,
+          "max_dd_pct": 32.7,
+          "sharpe": -3.0942,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 77,
+          "n_long": 18,
+          "n_short": 59,
+          "wr": 51.95,
+          "pf": 1.3819,
+          "long_pf": 2.5433,
+          "short_pf": 1.1525,
+          "long_sum_r": 10.7249,
+          "short_sum_r": 5.3651,
+          "sum_r": 16.09,
+          "max_dd_pct": 8.61,
+          "sharpe": 1.6519,
+          "dsr": 0.5846,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "go_nogo": {
+          "verdict": "BASELINE",
+          "checks": {}
+        }
+      },
+      "S1_ML15_COMMITTEE_OVERRIDE": {
+        "IS": {
+          "n_trades": 68,
+          "n_long": 16,
+          "n_short": 52,
+          "wr": 23.53,
+          "pf": 0.3784,
+          "long_pf": 0.2933,
+          "short_pf": 0.4059,
+          "long_sum_r": -10.6051,
+          "short_sum_r": -27.5474,
+          "sum_r": -38.1525,
+          "max_dd_pct": 33.64,
+          "sharpe": -3.2429,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 76,
+          "n_long": 18,
+          "n_short": 58,
+          "wr": 51.32,
+          "pf": 1.3482,
+          "long_pf": 2.5433,
+          "short_pf": 1.1121,
+          "long_sum_r": 10.7249,
+          "short_sum_r": 3.945,
+          "sum_r": 14.6699,
+          "max_dd_pct": 8.61,
+          "sharpe": 1.5159,
+          "dsr": 0.5408,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "go_nogo": {
+          "verdict": "NO-GO",
+          "checks": {
+            "pf_or_sumr_gate": false,
+            "max_dd_gate": true,
+            "buy_unlocked": false,
+            "short_preserved": true
+          }
+        }
+      },
+      "S2_S1_PLUS_H1_REGIME_BYPASS": {
+        "IS": {
+          "n_trades": 75,
+          "n_long": 17,
+          "n_short": 58,
+          "wr": 22.67,
+          "pf": 0.3601,
+          "long_pf": 0.2717,
+          "short_pf": 0.3874,
+          "long_sum_r": -11.7965,
+          "short_sum_r": -32.122,
+          "sum_r": -43.9185,
+          "max_dd_pct": 37.18,
+          "sharpe": -3.5657,
+          "dsr": 0.0,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "OOS": {
+          "n_trades": 78,
+          "n_long": 19,
+          "n_short": 59,
+          "wr": 51.28,
+          "pf": 1.3415,
+          "long_pf": 2.1541,
+          "short_pf": 1.152,
+          "long_sum_r": 9.4694,
+          "short_sum_r": 5.347,
+          "sum_r": 14.8164,
+          "max_dd_pct": 8.61,
+          "sharpe": 1.5142,
+          "dsr": 0.5402,
+          "dsr_passed_95pct": false,
+          "dec6_10_buy_signals": 0,
+          "dec6_10_sell_signals": 0,
+          "dec6_10_n_long": 0,
+          "dec6_10_n_short": 0
+        },
+        "go_nogo": {
+          "verdict": "NO-GO",
+          "checks": {
+            "pf_or_sumr_gate": false,
+            "max_dd_gate": true,
+            "buy_unlocked": true,
+            "short_preserved": true
+          }
+        }
+      }
+    },
+    "splits_per_symbol": {
+      "BTCUSDT": {
+        "n_bars": 5805,
+        "is_start_ts": 1791264600000,
+        "split_ts": 1794285900000,
+        "end_ts": 1796897700000
+      },
+      "ETHUSDT": {
+        "n_bars": 5901,
+        "is_start_ts": 1791264600000,
+        "split_ts": 1794242700000,
+        "end_ts": 1796897700000
+      },
+      "SOLUSDT": {
+        "n_bars": 5841,
+        "is_start_ts": 1791264600000,
+        "split_ts": 1794269700000,
+        "end_ts": 1796897700000
+      },
+      "DOGEUSDT": {
+        "n_bars": 41582,
+        "is_start_ts": 1759455900000,
+        "split_ts": 1778167800000,
+        "end_ts": 1796897700000
+      },
+      "LINKUSDT": {
+        "n_bars": 41582,
+        "is_start_ts": 1759455900000,
+        "split_ts": 1778167800000,
+        "end_ts": 1796897700000
+      },
+      "NEARUSDT": {
+        "n_bars": 41582,
+        "is_start_ts": 1759455900000,
+        "split_ts": 1778167800000,
+        "end_ts": 1796897700000
+      }
+    },
+    "ml15_diagnostic": {
+      "window_days": 30,
+      "cutoff_ts_ms": 1794305700000,
+      "per_symbol_ensemble": {
+        "BTCUSDT": {
+          "n": 2881,
+          "buy_ge_045": 9,
+          "sell_ge_045": 256,
+          "mean_buy": 0.3205,
+          "mean_sell": 0.3748
+        },
+        "ETHUSDT": {
+          "n": 2881,
+          "buy_ge_045": 9,
+          "sell_ge_045": 190,
+          "mean_buy": 0.3274,
+          "mean_sell": 0.3748
+        },
+        "SOLUSDT": {
+          "n": 2881,
+          "buy_ge_045": 16,
+          "sell_ge_045": 226,
+          "mean_buy": 0.3354,
+          "mean_sell": 0.3862
+        },
+        "DOGEUSDT": {
+          "n": 2860,
+          "buy_ge_045": 17,
+          "sell_ge_045": 239,
+          "mean_buy": 0.3379,
+          "mean_sell": 0.3929
+        },
+        "LINKUSDT": {
+          "n": 2860,
+          "buy_ge_045": 15,
+          "sell_ge_045": 196,
+          "mean_buy": 0.3372,
+          "mean_sell": 0.3892
+        },
+        "NEARUSDT": {
+          "n": 2860,
+          "buy_ge_045": 5,
+          "sell_ge_045": 170,
+          "mean_buy": 0.3168,
+          "mean_sell": 0.3869
+        }
+      },
+      "lgbm_15m_v1": {
+        "BUY_class1": {
+          "n": 17223,
+          "mean": 0.3315,
+          "p50": 0.3368,
+          "p95": 0.416,
+          "max": 0.5512,
+          "count_ge_045": 307
+        },
+        "SELL_class2": {
+          "n": 17223,
+          "mean": 0.3879,
+          "p50": 0.3854,
+          "p95": 0.468,
+          "max": 0.5635,
+          "count_ge_045": 1606
+        }
+      },
+      "rf_15m_v1": {
+        "BUY_class1": {
+          "n": 17223,
+          "mean": 0.3269,
+          "p50": 0.3299,
+          "p95": 0.3941,
+          "max": 0.5193,
+          "count_ge_045": 51
+        },
+        "SELL_class2": {
+          "n": 17223,
+          "mean": 0.3803,
+          "p50": 0.3761,
+          "p95": 0.4547,
+          "max": 0.5816,
+          "count_ge_045": 1077
+        }
+      },
+      "ensemble_15m": {
+        "BUY_class1": {
+          "n": 17223,
+          "mean": 0.3292,
+          "p50": 0.3334,
+          "p95": 0.4024,
+          "max": 0.5183,
+          "count_ge_045": 71
+        },
+        "SELL_class2": {
+          "n": 17223,
+          "mean": 0.3841,
+          "p50": 0.3811,
+          "p95": 0.4584,
+          "max": 0.5685,
+          "count_ge_045": 1277
+        }
+      }
+    }
+  }
+}

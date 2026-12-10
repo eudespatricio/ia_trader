@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
+import time
 from db_conn import connect as _db_connect
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -104,3 +105,108 @@ def purge_sparse_symbols(
         finally:
             conn.close()
     return {"dry_run": dry_run, "targets": targets, "deleted_rows": deleted}
+
+
+_MICRO_RETENTION_TABLES = (
+    ("book_features", "ts_ms"),
+    ("tick_agg", "minute_ms"),
+    ("derivs", "ts_ms"),
+    ("liquidations", "ts_ms"),
+    ("binance_series", "ts_ms"),
+)
+
+
+def purge_exchange_candles(
+    db_path: str,
+    exchange: str = "bitget",
+    dry_run: bool = True,
+) -> Dict[str, Any]:
+    """Remove candles de uma exchange específica da tabela `candles`. Dry-run por padrão."""
+    if not isinstance(exchange, str) or not exchange.strip():
+        raise ValueError("exchange deve ser uma string não vazia")
+    ex = exchange.strip()
+
+    if dry_run:
+        conn = _db_connect(f"file:{os.path.abspath(db_path)}?mode=ro", uri=True, timeout=5.0)
+        try:
+            row = conn.execute("SELECT COUNT(*) FROM candles WHERE exchange = ?", (ex,)).fetchone()
+            matched = int(row[0] if row else 0)
+        finally:
+            conn.close()
+        return {
+            "dry_run": True,
+            "exchange": ex,
+            "matched_rows": matched,
+            "deleted_rows": 0,
+        }
+
+    conn = _db_connect(db_path, timeout=15.0)
+    try:
+        with conn:
+            row = conn.execute("SELECT COUNT(*) FROM candles WHERE exchange = ?", (ex,)).fetchone()
+            matched = int(row[0] if row else 0)
+            cur = conn.execute("DELETE FROM candles WHERE exchange = ?", (ex,))
+            deleted = int(cur.rowcount if cur.rowcount is not None and cur.rowcount >= 0 else matched)
+    finally:
+        conn.close()
+    return {
+        "dry_run": False,
+        "exchange": ex,
+        "matched_rows": matched,
+        "deleted_rows": deleted,
+    }
+
+
+def prune_microstructure_history(
+    db_path: str,
+    retention_days: int = 30,
+    dry_run: bool = True,
+    now_ms: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Inspeciona ou remove registros antigos de `microstructure.db` respeitando retenção mínima de 7 dias."""
+    days = int(retention_days)
+    if days < 7:
+        raise ValueError("retention_days deve ser >= 7")
+
+    eff_now = int(now_ms) if now_ms is not None else int(time.time() * 1000)
+    cutoff_ms = eff_now - days * 86_400_000
+    tables_out: Dict[str, int] = {}
+    total_rows = 0
+
+    if dry_run:
+        conn = _db_connect(f"file:{os.path.abspath(db_path)}?mode=ro", uri=True, timeout=5.0)
+    else:
+        conn = _db_connect(db_path, timeout=15.0)
+
+    try:
+        existing_tables = {
+            r[0]
+            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        if dry_run:
+            for tbl, col in _MICRO_RETENTION_TABLES:
+                if tbl not in existing_tables:
+                    continue
+                row = conn.execute(f"SELECT COUNT(*) FROM {tbl} WHERE {col} < ?", (cutoff_ms,)).fetchone()
+                cnt = int(row[0] if row else 0)
+                tables_out[tbl] = cnt
+                total_rows += cnt
+        else:
+            with conn:
+                for tbl, col in _MICRO_RETENTION_TABLES:
+                    if tbl not in existing_tables:
+                        continue
+                    cur = conn.execute(f"DELETE FROM {tbl} WHERE {col} < ?", (cutoff_ms,))
+                    cnt = int(cur.rowcount if cur.rowcount is not None and cur.rowcount >= 0 else 0)
+                    tables_out[tbl] = cnt
+                    total_rows += cnt
+    finally:
+        conn.close()
+
+    return {
+        "dry_run": bool(dry_run),
+        "retention_days": days,
+        "cutoff_ms": cutoff_ms,
+        "tables": tables_out,
+        "total_rows": total_rows,
+    }

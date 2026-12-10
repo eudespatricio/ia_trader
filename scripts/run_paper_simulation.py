@@ -15,12 +15,15 @@ Executa o ciclo contínuo de trading simulado com microestrutura institucional:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import math
 import os
 import signal
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -368,6 +371,7 @@ class PaperTradingDaemon:
         enable_flow_early_cut: bool = False,
         enable_flow_early_cut_shadow_log: Optional[bool] = None,
         enable_gp_cvd_rest_fallback: bool = True,
+        use_subprocess_ml_retrain: Optional[bool] = None,
     ):
         self.poll_interval = poll_interval_seconds
         self.engine = engine or PaperTradingEngine()
@@ -484,6 +488,8 @@ class PaperTradingDaemon:
         self._last_ml_retrain_check_s: float = self._load_last_ml_retrain_check_s()
         self._last_training_majors_refresh_s: float = 0.0
         self._ml_retrain_task: Optional[asyncio.Task] = None
+        self._ml_retrain_proc: Optional[subprocess.Popen] = None
+        self._ml_retrain_proc_lock = threading.Lock()
         self._last_cf_score_ms: Optional[int] = None
         self._last_committee_signal: Optional[TradeSignal] = None
         self._shutdown_requested: bool = False
@@ -537,6 +543,11 @@ class PaperTradingDaemon:
         )
         self._flow_early_cut_shadow_logged: Set[Tuple[str, int]] = set()
         self.enable_gp_cvd_rest_fallback: bool = bool(enable_gp_cvd_rest_fallback)
+        self.use_subprocess_ml_retrain: bool = (
+            isinstance(self.loader, DataLoader)
+            if use_subprocess_ml_retrain is None
+            else bool(use_subprocess_ml_retrain)
+        )
         self.flow_early_cut_mgr = FlowThesisInversionManager(
             config=FlowEarlyCutConfig.conservative(),
             micro_db_path=self._micro_db_path(),
@@ -922,6 +933,7 @@ class PaperTradingDaemon:
                 symbol="BTCUSDT",
                 df_15m=m15_df,
                 btc_cvd_60m_usd=cvd_usd,
+                now_ts_ms=int(now_ts),
             )
             reg_val = getattr(cls_res, "regime", None)
             if isinstance(reg_val, str) and reg_val.strip():
@@ -2266,6 +2278,11 @@ class PaperTradingDaemon:
                             }
                         self._gp_climax_logged_keys.add(climax_key)
                         logger.info(f"[{sym}] GP bloqueado por exaustão de clímax ({direction}): {climax_why}.")
+                        sl_h, tp_h = self._hypothetical_sl_tp("GOLDEN_POT", direction, close, atr)
+                        self._record_counterfactual_reject(
+                            ts + GP_BAR_MS, "GOLDEN_POT", sym, direction, close, "climax_exhaustion",
+                            sl_hyp=sl_h, tp_hyp=tp_h, sub_rule="climax_exhaustion",
+                        )
                     self._mark_evaluated_bar(self._gp_evaluated_bars, sym, bar_id)
                     self._mark_evaluated_bar(self._gp_terminal_bars, sym, bar_id)
                     self._fr(GPN, sym, ts, "climax_exhaustion")
@@ -2686,9 +2703,9 @@ class PaperTradingDaemon:
                                 df_hb_feat = self._compute_swing_features(df_hb)
                                 if not df_hb_feat.empty and self._has_valid_swing_context(df_hb_feat):
                                     self._update_btc_regime(now_hb_ms, df_1h=df_hb_feat)
+                                    self._btc_regime_open_pos_bar_id = open_pos_bar_id
                         except Exception as hb_exc:
                             logger.debug(f"[BTCUSDT] Aviso no heartbeat de regime com posição DIRECTIONAL aberta: {hb_exc}")
-                        self._btc_regime_open_pos_bar_id = open_pos_bar_id
                 self._fr(DTN, sym, nom, "margin")
                 continue
 
@@ -3197,27 +3214,261 @@ class PaperTradingDaemon:
         eff_db = os.path.abspath(db_path or self.engine.db_path)
         return os.path.join(os.path.dirname(eff_db), "models_test")
 
+    def _terminate_ml_retrain_proc(self, grace_s: float = 2.0) -> None:
+        """Encerra com segurança o subprocesso ativo de retreinamento ML (SIGTERM -> grace -> SIGKILL)."""
+        lock = getattr(self, "_ml_retrain_proc_lock", None)
+        ctx = lock if lock is not None else contextlib.nullcontext()
+        with ctx:
+            proc = getattr(self, "_ml_retrain_proc", None)
+            if proc is None:
+                return
+            try:
+                if proc.poll() is None:
+                    sent_pg = False
+                    pid = getattr(proc, "pid", None)
+                    if isinstance(pid, int) and pid > 0 and hasattr(os, "killpg") and hasattr(os, "getpgid"):
+                        try:
+                            os.killpg(os.getpgid(pid), signal.SIGTERM)
+                            sent_pg = True
+                        except ProcessLookupError as exc:
+                            logger.debug(f"[ML EVOLUTION 24H] Processo pid={pid} não encontrado em killpg(SIGTERM): {exc}")
+                        except OSError as exc:
+                            logger.debug(f"[ML EVOLUTION 24H] killpg(SIGTERM) indisponível para pid={pid}: {exc}")
+                    if not sent_pg and proc.poll() is None:
+                        try:
+                            proc.terminate()
+                        except OSError as exc:
+                            logger.debug(f"[ML EVOLUTION 24H] proc.terminate() aviso para pid={pid}: {exc}")
+
+                    try:
+                        proc.wait(timeout=max(0.05, float(grace_s)))
+                    except subprocess.TimeoutExpired:
+                        if proc.poll() is None:
+                            killed_pg = False
+                            if isinstance(pid, int) and pid > 0 and hasattr(os, "killpg") and hasattr(os, "getpgid"):
+                                try:
+                                    os.killpg(os.getpgid(pid), signal.SIGKILL)
+                                    killed_pg = True
+                                except ProcessLookupError as exc:
+                                    logger.debug(f"[ML EVOLUTION 24H] Processo pid={pid} já encerrado antes de SIGKILL: {exc}")
+                                except OSError as exc:
+                                    logger.debug(f"[ML EVOLUTION 24H] killpg(SIGKILL) indisponível para pid={pid}: {exc}")
+                            if not killed_pg and proc.poll() is None:
+                                try:
+                                    proc.kill()
+                                except OSError as exc:
+                                    logger.debug(f"[ML EVOLUTION 24H] proc.kill() aviso para pid={pid}: {exc}")
+                            try:
+                                proc.wait(timeout=2.0)
+                            except (subprocess.TimeoutExpired, OSError) as exc:
+                                logger.debug(f"[ML EVOLUTION 24H] Aviso aguardando reap após SIGKILL (pid={pid}): {exc}")
+                    except OSError as exc:
+                        logger.debug(f"[ML EVOLUTION 24H] Aviso aguardando encerramento do worker (pid={pid}): {exc}")
+            finally:
+                if getattr(self, "_ml_retrain_proc", None) is proc:
+                    self._ml_retrain_proc = None
+
+    def _run_ml_retrain_subprocess(
+        self,
+        mode: str,
+        db_path: str,
+        model_dir: str,
+        timeout_s: float = 1200.0,
+    ) -> Dict[str, Dict[str, Any]]:
+        """Executa `scripts/ml_retrain_worker.py` em subprocesso isolado sem deadlock de pipes."""
+        if getattr(self, "_shutdown_requested", False):
+            return {}
+        worker_script = os.path.join(BASE_DIR, "scripts", "ml_retrain_worker.py")
+        cmd = [
+            sys.executable,
+            worker_script,
+            "--mode",
+            str(mode),
+            "--db-path",
+            str(db_path),
+            "--model-dir",
+            str(model_dir),
+            "--calibration",
+            "platt",
+        ]
+        lock = getattr(self, "_ml_retrain_proc_lock", None)
+        proc: Optional[subprocess.Popen] = None
+        stdout_raw = ""
+        stderr_raw = ""
+        rc: Optional[int] = None
+        timed_out = False
+        aborted_by_shutdown = False
+        stderr_file = tempfile.TemporaryFile(mode="w+t", encoding="utf-8")
+        try:
+            try:
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=BASE_DIR,
+                    stdout=subprocess.PIPE,
+                    stderr=stderr_file,
+                    text=True,
+                    start_new_session=True,
+                )
+            except OSError as exc:
+                logger.warning(f"[ML EVOLUTION 24H:{mode}] Falha ao iniciar subprocesso de retreinamento: {exc}")
+                return {"error": {"status": "ERROR", "mode": str(mode), "returncode": None, "error": str(exc)}}
+
+            if lock is not None:
+                with lock:
+                    self._ml_retrain_proc = proc
+            else:
+                self._ml_retrain_proc = proc
+
+            start_mono = time.monotonic()
+            poll_sleep_s = min(0.25, max(0.01, float(timeout_s) / 4.0))
+            while proc.poll() is None:
+                if getattr(self, "_shutdown_requested", False):
+                    aborted_by_shutdown = True
+                    self._terminate_ml_retrain_proc()
+                    break
+                if (time.monotonic() - start_mono) >= float(timeout_s):
+                    timed_out = True
+                    self._terminate_ml_retrain_proc()
+                    break
+                time.sleep(poll_sleep_s)
+
+            rc = proc.poll()
+            if proc.stdout is not None:
+                stdout_raw = proc.stdout.read() or ""
+            stderr_file.seek(0)
+            stderr_raw = stderr_file.read() or ""
+        finally:
+            if proc is not None:
+                if proc.stdout is not None:
+                    try:
+                        proc.stdout.close()
+                    except OSError as exc:
+                        logger.debug(f"[ML EVOLUTION 24H:{mode}] Aviso ao fechar stdout do subprocesso: {exc}")
+                if proc.poll() is None:
+                    self._terminate_ml_retrain_proc()
+                if lock is not None:
+                    with lock:
+                        if self._ml_retrain_proc is proc:
+                            self._ml_retrain_proc = None
+                elif getattr(self, "_ml_retrain_proc", None) is proc:
+                    self._ml_retrain_proc = None
+            try:
+                stderr_file.close()
+            except OSError as exc:
+                logger.debug(f"[ML EVOLUTION 24H:{mode}] Aviso ao fechar stderr tempfile do subprocesso: {exc}")
+
+        stderr_tail = "\n".join((stderr_raw or "").strip().splitlines()[-10:])[-800:]
+        if timed_out:
+            logger.warning(
+                f"[ML EVOLUTION 24H:{mode}] Timeout ({timeout_s:.1f}s) no subprocesso ML (rc={rc}). "
+                f"stderr_tail={stderr_tail!r}"
+            )
+            return {
+                "error": {
+                    "status": "ERROR",
+                    "mode": str(mode),
+                    "returncode": rc,
+                    "error": f"timeout ({timeout_s}s)",
+                    "stderr_tail": stderr_tail,
+                }
+            }
+        if aborted_by_shutdown or (rc != 0 and getattr(self, "_shutdown_requested", False)):
+            logger.info(f"[ML EVOLUTION 24H:{mode}] Subprocesso de retreinamento encerrado por shutdown (rc={rc}).")
+            return {}
+
+        report_key = "reports_15m" if str(mode) == "15m" else "reports_1h"
+        non_empty_lines = [ln.strip() for ln in stdout_raw.splitlines() if ln.strip()]
+        if rc != 0 or not non_empty_lines:
+            logger.warning(
+                f"[ML EVOLUTION 24H:{mode}] Subprocesso ML retornou erro (rc={rc}, lines={len(non_empty_lines)}). "
+                f"stderr_tail={stderr_tail!r}"
+            )
+            return {
+                "error": {
+                    "status": "ERROR",
+                    "mode": str(mode),
+                    "returncode": rc,
+                    "error": "nonzero_returncode_or_empty_stdout",
+                    "stderr_tail": stderr_tail,
+                }
+            }
+
+        try:
+            payload = json.loads(non_empty_lines[-1])
+        except json.JSONDecodeError as exc:
+            logger.warning(
+                f"[ML EVOLUTION 24H:{mode}] Falha ao decodificar JSON do worker ML ({exc}, rc={rc}). "
+                f"stderr_tail={stderr_tail!r}"
+            )
+            return {
+                "error": {
+                    "status": "ERROR",
+                    "mode": str(mode),
+                    "returncode": rc,
+                    "error": f"json_decode_error: {exc}",
+                    "stderr_tail": stderr_tail,
+                }
+            }
+
+        if not isinstance(payload, dict) or not isinstance(payload.get(report_key), dict):
+            logger.warning(
+                f"[ML EVOLUTION 24H:{mode}] Payload JSON sem chave válida '{report_key}' (rc={rc}). "
+                f"stderr_tail={stderr_tail!r}"
+            )
+            return {
+                "error": {
+                    "status": "ERROR",
+                    "mode": str(mode),
+                    "returncode": rc,
+                    "error": f"missing_key:{report_key}",
+                    "stderr_tail": stderr_tail,
+                }
+            }
+
+        raw_reports: Dict[str, Any] = payload[report_key]
+        reports: Dict[str, Dict[str, Any]] = {}
+        log_prefix = "[ML EVOLUTION 24H:15m" if str(mode) == "15m" else "[ML EVOLUTION 24H"
+        for mt, rep in raw_reports.items():
+            rep_dict = rep if isinstance(rep, dict) else {"status": "ERROR", "model_type": str(mt), "error": repr(rep)}
+            reports[str(mt)] = rep_dict
+            detail = rep_dict.get("rationale") or rep_dict.get("reason") or rep_dict.get("error")
+            if rep_dict.get("status") == "ERROR":
+                logger.warning(f"{log_prefix}:{mt}] Falha no retreinamento: {detail}")
+            else:
+                logger.info(f"{log_prefix}:{mt}] {rep_dict.get('status')}: {detail}")
+        return reports
+
     def _run_daily_ml_retrain_models(self, db_path: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
         """Executa ciclo Champion-Challenger (Platt, 8 Majors) para ambos modelos 1h (lgbm e rf) sem falha silenciosa."""
-        from learning_tracker import ModelEvolutionManager
+        if getattr(self, "_shutdown_requested", False):
+            logger.info("[ML EVOLUTION 24H] Shutdown ativo; pulando retreino 1h.")
+            return {}
+        eff_db = db_path or self.engine.db_path
+        eff_model_dir = self._default_retrain_model_dir(db_path, None)
+        if getattr(self, "use_subprocess_ml_retrain", False):
+            reports = self._run_ml_retrain_subprocess("1h", eff_db, eff_model_dir)
+        else:
+            from learning_tracker import ModelEvolutionManager
 
-        mgr = ModelEvolutionManager(
-            db_path=db_path or self.engine.db_path,
-            model_dir=self._default_retrain_model_dir(db_path, None),
-        )
-        reports: Dict[str, Dict[str, Any]] = {}
-        for mt in ("lgbm", "rf"):
-            if getattr(self, "_shutdown_requested", False):
-                logger.info(f"[ML EVOLUTION 24H:{mt}] Retreinamento interrompido antes do modelo {mt} por shutdown.")
-                break
-            try:
-                rep = mgr.run_retraining_cycle(model_type=mt, calibration_method="platt")
-                reports[mt] = rep
-                detail = rep.get("rationale") or rep.get("reason")
-                logger.info(f"[ML EVOLUTION 24H:{mt}] {rep.get('status')}: {detail}")
-            except Exception as exc:  # noqa: BLE001
-                logger.warning(f"[ML EVOLUTION 24H:{mt}] Falha no retreinamento: {exc}")
-                reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
+            mgr = ModelEvolutionManager(
+                db_path=eff_db,
+                model_dir=eff_model_dir,
+            )
+            reports = {}
+            for mt in ("lgbm", "rf"):
+                if getattr(self, "_shutdown_requested", False):
+                    logger.info(f"[ML EVOLUTION 24H:{mt}] Retreinamento interrompido antes do modelo {mt} por shutdown.")
+                    break
+                try:
+                    rep = mgr.run_retraining_cycle(model_type=mt, calibration_method="platt")
+                    reports[mt] = rep
+                    detail = rep.get("rationale") or rep.get("reason")
+                    logger.info(f"[ML EVOLUTION 24H:{mt}] {rep.get('status')}: {detail}")
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(f"[ML EVOLUTION 24H:{mt}] Falha no retreinamento: {exc}")
+                    reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
+        if any(isinstance(rep, dict) and rep.get("status") == "PROMOTED" for rep in reports.values()):
+            TechnicalAgent.invalidate_default_model_cache()
         return reports
 
     def _run_daily_ml_retrain_15m(
@@ -3229,29 +3480,31 @@ class PaperTradingDaemon:
         if getattr(self, "_shutdown_requested", False):
             logger.info("[ML EVOLUTION 24H:15m] Shutdown ativo; pulando retreino 15m.")
             return {}
-        from learning_tracker import ModelEvolutionManager
+        eff_db = db_path or self.engine.db_path
+        eff_model_dir = self._default_retrain_model_dir(db_path, model_dir)
+        if getattr(self, "use_subprocess_ml_retrain", False):
+            reports = self._run_ml_retrain_subprocess("15m", eff_db, eff_model_dir)
+        else:
+            from learning_tracker import ModelEvolutionManager
 
-        mgr = ModelEvolutionManager(
-            db_path=db_path or self.engine.db_path,
-            model_dir=self._default_retrain_model_dir(db_path, model_dir),
-        )
-        reports: Dict[str, Dict[str, Any]] = {}
-        any_promoted = False
-        for mt in ("lgbm", "rf"):
-            if getattr(self, "_shutdown_requested", False):
-                logger.info(f"[ML EVOLUTION 24H:15m:{mt}] Retreinamento 15m interrompido antes de {mt} por shutdown.")
-                break
-            try:
-                rep = mgr.run_15m_retraining_cycle(model_type=mt, calibration_method="platt")
-                reports[mt] = rep
-                if rep.get("status") == "PROMOTED":
-                    any_promoted = True
-                detail = rep.get("rationale") or rep.get("reason")
-                logger.info(f"[ML EVOLUTION 24H:15m:{mt}] {rep.get('status')}: {detail}")
-            except Exception as exc:  # noqa: BLE001
-                logger.warning(f"[ML EVOLUTION 24H:15m:{mt}] Falha no retreinamento 15m: {exc}")
-                reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
-        if any_promoted:
+            mgr = ModelEvolutionManager(
+                db_path=eff_db,
+                model_dir=eff_model_dir,
+            )
+            reports = {}
+            for mt in ("lgbm", "rf"):
+                if getattr(self, "_shutdown_requested", False):
+                    logger.info(f"[ML EVOLUTION 24H:15m:{mt}] Retreinamento 15m interrompido antes de {mt} por shutdown.")
+                    break
+                try:
+                    rep = mgr.run_15m_retraining_cycle(model_type=mt, calibration_method="platt")
+                    reports[mt] = rep
+                    detail = rep.get("rationale") or rep.get("reason")
+                    logger.info(f"[ML EVOLUTION 24H:15m:{mt}] {rep.get('status')}: {detail}")
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(f"[ML EVOLUTION 24H:15m:{mt}] Falha no retreinamento 15m: {exc}")
+                    reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
+        if any(isinstance(rep, dict) and rep.get("status") == "PROMOTED" for rep in reports.values()):
             self.invalidate_scalp_ml15_cache()
         return reports
 
@@ -3259,6 +3512,7 @@ class PaperTradingDaemon:
         """Sinaliza encerramento imediato (SIGINT/SIGTERM) e cancela retreino em background."""
         self._shutdown_requested = True
         self.is_running = False
+        self._terminate_ml_retrain_proc(grace_s=1.0)
         retrain_task = getattr(self, "_ml_retrain_task", None)
         if retrain_task is not None and not retrain_task.done():
             retrain_task.cancel()

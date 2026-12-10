@@ -425,7 +425,15 @@ class MarketRegimeClassifier:
             confidence = 0.75
             recs = ["SCALP_REVERSION", "GOLDEN_POT_REVERSION"]
             rationale = f"Mercado oscilando em faixa lateral (RSI {rsi:.1f}, ret 24p {ret_24p:+.2f}%). Regime excelente para reversão à média e scalps cirúrgicos."
-            if df_15m is not None:
+            if df_15m is None or len(df_15m) < 20:
+                if self._fast_regime_active and (
+                    self._fast_regime_entered_ts_ms <= 0
+                    or (fast_eval_ts_ms - self._fast_regime_entered_ts_ms)
+                    >= max(self.fast_regime_min_hold_ms, 1_800_000)
+                ):
+                    self._fast_regime_active = None
+                    self._fast_regime_entered_ts_ms = 0
+            else:
                 fast = detect_fast_regime_transition(
                     df_15m,
                     btc_cvd_60m_usd=btc_cvd_60m_usd,

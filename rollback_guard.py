@@ -443,9 +443,17 @@ class RollbackGuard:
         now_ms = int(time.time() * 1000)
         if self.status.state == "COOLDOWN":
             if now_ms >= self.status.cooldown_until:
+                self.status.cooldown_until = 0
                 self.status.state = "CLEAR"
                 self.status.is_trading_allowed = True
                 self.status.reason = "Cooldown expirado. Sistema liberado."
+                self._log_event(
+                    "COOLDOWN_EXPIRED",
+                    self.status.reason,
+                    self.status.current_drawdown_pct,
+                    self.status.consecutive_losses,
+                )
+                logger.info("✅ Cooldown de perdas consecutivas expirado; sistema liberado (CLEAR).")
                 self._persist_state()
             else:
                 remaining_m = (self.status.cooldown_until - now_ms) / 60000.0
