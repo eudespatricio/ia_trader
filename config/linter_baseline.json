@@ -1,0 +1,959 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "path": "agents/active_position_manager.py",
+      "rule_id": "L009",
+      "line": 14,
+      "count": 1
+    },
+    {
+      "path": "agents/golden_pot_agent.py",
+      "rule_id": "L009",
+      "line": 21,
+      "count": 3
+    },
+    {
+      "path": "agents/orderflow_agent.py",
+      "rule_id": "L009",
+      "line": 11,
+      "count": 1
+    },
+    {
+      "path": "agents/regime_classifier.py",
+      "rule_id": "L009",
+      "line": 22,
+      "count": 1
+    },
+    {
+      "path": "agents/regime_classifier.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "agents/tape_reading_agent.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "agents/technical_agent.py",
+      "rule_id": "L006",
+      "line": 236,
+      "count": 1
+    },
+    {
+      "path": "agents/technical_agent.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "antigravity_cli_arbiter.py",
+      "rule_id": "L006",
+      "line": 275,
+      "count": 3
+    },
+    {
+      "path": "auth_module.py",
+      "rule_id": "L009",
+      "line": 24,
+      "count": 3
+    },
+    {
+      "path": "backtesting.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "chatgpt_assistant.py",
+      "rule_id": "L006",
+      "line": 82,
+      "count": 1
+    },
+    {
+      "path": "chatgpt_assistant.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "core.py",
+      "rule_id": "L006",
+      "line": 101,
+      "count": 2
+    },
+    {
+      "path": "data/data_integrations.py",
+      "rule_id": "L009",
+      "line": 26,
+      "count": 1
+    },
+    {
+      "path": "data/data_integrations.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "data/data_loader.py",
+      "rule_id": "L006",
+      "line": 172,
+      "count": 1
+    },
+    {
+      "path": "data/data_loader.py",
+      "rule_id": "L009",
+      "line": 25,
+      "count": 10
+    },
+    {
+      "path": "data/data_loader.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "data/feature_engineering.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "data/live_context_enricher.py",
+      "rule_id": "L006",
+      "line": 166,
+      "count": 2
+    },
+    {
+      "path": "data/live_context_enricher.py",
+      "rule_id": "L009",
+      "line": 2,
+      "count": 2
+    },
+    {
+      "path": "data/live_context_enricher.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "data/market_structure.py",
+      "rule_id": "L009",
+      "line": 24,
+      "count": 1
+    },
+    {
+      "path": "db_conn.py",
+      "rule_id": "L006",
+      "line": 21,
+      "count": 1
+    },
+    {
+      "path": "educational_module.py",
+      "rule_id": "L009",
+      "line": 20,
+      "count": 1
+    },
+    {
+      "path": "flask_interface.py",
+      "rule_id": "L006",
+      "line": 258,
+      "count": 17
+    },
+    {
+      "path": "flask_interface.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "funding_carry.py",
+      "rule_id": "L009",
+      "line": 15,
+      "count": 1
+    },
+    {
+      "path": "learning_tracker.py",
+      "rule_id": "L006",
+      "line": 598,
+      "count": 1
+    },
+    {
+      "path": "learning_tracker.py",
+      "rule_id": "L009",
+      "line": 32,
+      "count": 1
+    },
+    {
+      "path": "learning_tracker.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "live_price_hub.py",
+      "rule_id": "L006",
+      "line": 231,
+      "count": 2
+    },
+    {
+      "path": "live_price_hub.py",
+      "rule_id": "L009",
+      "line": 8,
+      "count": 1
+    },
+    {
+      "path": "model_trainer.py",
+      "rule_id": "L006",
+      "line": 162,
+      "count": 1
+    },
+    {
+      "path": "model_trainer.py",
+      "rule_id": "L009",
+      "line": 34,
+      "count": 2
+    },
+    {
+      "path": "model_trainer.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "pair_scanner.py",
+      "rule_id": "L009",
+      "line": 17,
+      "count": 4
+    },
+    {
+      "path": "performance_tracker.py",
+      "rule_id": "L006",
+      "line": 113,
+      "count": 1
+    },
+    {
+      "path": "performance_tracker.py",
+      "rule_id": "L009",
+      "line": 24,
+      "count": 2
+    },
+    {
+      "path": "performance_tracker.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "rollback_guard.py",
+      "rule_id": "L009",
+      "line": 22,
+      "count": 1
+    },
+    {
+      "path": "rollback_guard.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scheduler.py",
+      "rule_id": "L009",
+      "line": 20,
+      "count": 4
+    },
+    {
+      "path": "scripts/ab_consensus_experiment.py",
+      "rule_id": "L009",
+      "line": 41,
+      "count": 2
+    },
+    {
+      "path": "scripts/ab_consensus_experiment.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/audit_and_dedup_candles.py",
+      "rule_id": "L011",
+      "line": 21,
+      "count": 3
+    },
+    {
+      "path": "scripts/backfill_candidate_majors.py",
+      "rule_id": "L006",
+      "line": 274,
+      "count": 1
+    },
+    {
+      "path": "scripts/binance_ws_collector.py",
+      "rule_id": "L006",
+      "line": 122,
+      "count": 2
+    },
+    {
+      "path": "scripts/calibrate_daily_scalper.py",
+      "rule_id": "L009",
+      "line": 9,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_golden_pot_s6_oos.py",
+      "rule_id": "L006",
+      "line": 248,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_golden_pot_s6_oos.py",
+      "rule_id": "L009",
+      "line": 17,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_golden_pot_s6_oos.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_market_structure_impact.py",
+      "rule_id": "L009",
+      "line": 13,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_s4_calibration_and_open.py",
+      "rule_id": "L009",
+      "line": 16,
+      "count": 4
+    },
+    {
+      "path": "scripts/eval_s4_calibration_and_open.py",
+      "rule_id": "L011",
+      "line": 190,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_s4_calibration_and_open.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_s8_wave3_dir_oos.py",
+      "rule_id": "L009",
+      "line": 32,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_s8_wave3_risk_scalp_oos.py",
+      "rule_id": "L006",
+      "line": 342,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_scalp_research_s4.py",
+      "rule_id": "L009",
+      "line": 22,
+      "count": 4
+    },
+    {
+      "path": "scripts/eval_scalp_research_s4.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_scalp_s6_oos.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_staged_tp_trailing_swing.py",
+      "rule_id": "L009",
+      "line": 10,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_surgical_scalp.py",
+      "rule_id": "L009",
+      "line": 15,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_swing_4h_reference.py",
+      "rule_id": "L009",
+      "line": 18,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_swing_trade_performance.py",
+      "rule_id": "L009",
+      "line": 7,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_t3_gp_sr_replay.py",
+      "rule_id": "L009",
+      "line": 15,
+      "count": 1
+    },
+    {
+      "path": "scripts/eval_t5_learning_replay.py",
+      "rule_id": "L011",
+      "line": 126,
+      "count": 2
+    },
+    {
+      "path": "scripts/eval_tape_reading_3strategies_s4.py",
+      "rule_id": "L009",
+      "line": 27,
+      "count": 2
+    },
+    {
+      "path": "scripts/eval_tape_reading_3strategies_s4.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/feature_importance_audit.py",
+      "rule_id": "L009",
+      "line": 2,
+      "count": 1
+    },
+    {
+      "path": "scripts/fetch_binance_history.py",
+      "rule_id": "L009",
+      "line": 25,
+      "count": 7
+    },
+    {
+      "path": "scripts/fetch_massive_history.py",
+      "rule_id": "L006",
+      "line": 74,
+      "count": 2
+    },
+    {
+      "path": "scripts/fetch_massive_history.py",
+      "rule_id": "L009",
+      "line": 8,
+      "count": 5
+    },
+    {
+      "path": "scripts/fetch_massive_history.py",
+      "rule_id": "L011",
+      "line": 155,
+      "count": 1
+    },
+    {
+      "path": "scripts/fetch_phase4_aux_history.py",
+      "rule_id": "L009",
+      "line": 15,
+      "count": 5
+    },
+    {
+      "path": "scripts/fetch_phase4_aux_history.py",
+      "rule_id": "L011",
+      "line": 178,
+      "count": 1
+    },
+    {
+      "path": "scripts/majors_s6_sim.py",
+      "rule_id": "L006",
+      "line": 117,
+      "count": 4
+    },
+    {
+      "path": "scripts/microstructure_collector.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/multi_timeframe_indicator_validation.py",
+      "rule_id": "L009",
+      "line": 9,
+      "count": 1
+    },
+    {
+      "path": "scripts/online_ml_search.py",
+      "rule_id": "L009",
+      "line": 21,
+      "count": 1
+    },
+    {
+      "path": "scripts/online_ml_search.py",
+      "rule_id": "L011",
+      "line": 54,
+      "count": 2
+    },
+    {
+      "path": "scripts/pilot_report.py",
+      "rule_id": "L009",
+      "line": 22,
+      "count": 1
+    },
+    {
+      "path": "scripts/pilot_report.py",
+      "rule_id": "L011",
+      "line": 79,
+      "count": 1
+    },
+    {
+      "path": "scripts/reset_pilot.py",
+      "rule_id": "L011",
+      "line": 113,
+      "count": 2
+    },
+    {
+      "path": "scripts/run_paper_simulation.py",
+      "rule_id": "L006",
+      "line": 52,
+      "count": 4
+    },
+    {
+      "path": "scripts/run_paper_simulation.py",
+      "rule_id": "L009",
+      "line": 42,
+      "count": 4
+    },
+    {
+      "path": "scripts/run_paper_simulation.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/run_phase3_evaluation.py",
+      "rule_id": "L009",
+      "line": 27,
+      "count": 2
+    },
+    {
+      "path": "scripts/run_phase3_evaluation.py",
+      "rule_id": "L011",
+      "line": 95,
+      "count": 1
+    },
+    {
+      "path": "scripts/run_phase4_evaluation.py",
+      "rule_id": "L009",
+      "line": 25,
+      "count": 13
+    },
+    {
+      "path": "scripts/run_phase4_evaluation.py",
+      "rule_id": "L011",
+      "line": 93,
+      "count": 2
+    },
+    {
+      "path": "scripts/run_phase4_holdout_and_reports.py",
+      "rule_id": "L009",
+      "line": 18,
+      "count": 6
+    },
+    {
+      "path": "scripts/run_phase4_holdout_and_reports.py",
+      "rule_id": "L011",
+      "line": 74,
+      "count": 2
+    },
+    {
+      "path": "scripts/run_phase4_holdout_and_reports.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/run_phase_r_e2_binance_real.py",
+      "rule_id": "L009",
+      "line": 14,
+      "count": 6
+    },
+    {
+      "path": "scripts/run_phase_r_e2_binance_real.py",
+      "rule_id": "L011",
+      "line": 35,
+      "count": 1
+    },
+    {
+      "path": "scripts/run_phase_r_experiments.py",
+      "rule_id": "L009",
+      "line": 24,
+      "count": 7
+    },
+    {
+      "path": "scripts/run_phase_r_experiments.py",
+      "rule_id": "L011",
+      "line": 54,
+      "count": 1
+    },
+    {
+      "path": "scripts/strategy_search.py",
+      "rule_id": "L011",
+      "line": 38,
+      "count": 1
+    },
+    {
+      "path": "scripts/system_supervisor.py",
+      "rule_id": "L006",
+      "line": 193,
+      "count": 7
+    },
+    {
+      "path": "scripts/system_supervisor.py",
+      "rule_id": "L009",
+      "line": 23,
+      "count": 1
+    },
+    {
+      "path": "scripts/system_supervisor.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "scripts/test_candidate_institutional_features.py",
+      "rule_id": "L009",
+      "line": 13,
+      "count": 1
+    },
+    {
+      "path": "scripts/test_candidate_institutional_features.py",
+      "rule_id": "L011",
+      "line": 72,
+      "count": 1
+    },
+    {
+      "path": "scripts/test_offline_funnel_optimizations.py",
+      "rule_id": "L006",
+      "line": 182,
+      "count": 1
+    },
+    {
+      "path": "scripts/test_offline_funnel_optimizations.py",
+      "rule_id": "L009",
+      "line": 8,
+      "count": 1
+    },
+    {
+      "path": "scripts/test_offline_funnel_optimizations.py",
+      "rule_id": "L011",
+      "line": 32,
+      "count": 4
+    },
+    {
+      "path": "smart_trade.py",
+      "rule_id": "L006",
+      "line": 456,
+      "count": 3
+    },
+    {
+      "path": "smart_trade.py",
+      "rule_id": "L009",
+      "line": 22,
+      "count": 5
+    },
+    {
+      "path": "smart_trade.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "statistical_rigor.py",
+      "rule_id": "L009",
+      "line": 20,
+      "count": 1
+    },
+    {
+      "path": "statistical_rigor.py",
+      "rule_id": "L013",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "path": "tests/parity/test_backtest_vs_paper_parity.py",
+      "rule_id": "L009",
+      "line": 151,
+      "count": 2
+    },
+    {
+      "path": "tests/test_agents_and_consensus.py",
+      "rule_id": "L009",
+      "line": 19,
+      "count": 4
+    },
+    {
+      "path": "tests/test_audit_fixes_24h.py",
+      "rule_id": "L009",
+      "line": 8,
+      "count": 5
+    },
+    {
+      "path": "tests/test_auxiliary_modules.py",
+      "rule_id": "L009",
+      "line": 6,
+      "count": 6
+    },
+    {
+      "path": "tests/test_binance_pipeline.py",
+      "rule_id": "L009",
+      "line": 16,
+      "count": 4
+    },
+    {
+      "path": "tests/test_carry_simulator.py",
+      "rule_id": "L009",
+      "line": 13,
+      "count": 1
+    },
+    {
+      "path": "tests/test_dashboard_performance.py",
+      "rule_id": "L009",
+      "line": 15,
+      "count": 1
+    },
+    {
+      "path": "tests/test_data_pipeline.py",
+      "rule_id": "L009",
+      "line": 17,
+      "count": 9
+    },
+    {
+      "path": "tests/test_data_resilience_and_stress.py",
+      "rule_id": "L009",
+      "line": 14,
+      "count": 8
+    },
+    {
+      "path": "tests/test_feature_engineering.py",
+      "rule_id": "L009",
+      "line": 12,
+      "count": 3
+    },
+    {
+      "path": "tests/test_flask_interface.py",
+      "rule_id": "L009",
+      "line": 14,
+      "count": 2
+    },
+    {
+      "path": "tests/test_golden_pot_agent.py",
+      "rule_id": "L009",
+      "line": 20,
+      "count": 2
+    },
+    {
+      "path": "tests/test_golden_pot_forensic_protections.py",
+      "rule_id": "L009",
+      "line": 25,
+      "count": 1
+    },
+    {
+      "path": "tests/test_golden_pot_v2.py",
+      "rule_id": "L009",
+      "line": 19,
+      "count": 1
+    },
+    {
+      "path": "tests/test_hardening_simulation.py",
+      "rule_id": "L009",
+      "line": 7,
+      "count": 3
+    },
+    {
+      "path": "tests/test_hotfix_restart_catchup_and_ui.py",
+      "rule_id": "L006",
+      "line": 52,
+      "count": 1
+    },
+    {
+      "path": "tests/test_learning_and_scheduler.py",
+      "rule_id": "L009",
+      "line": 10,
+      "count": 1
+    },
+    {
+      "path": "tests/test_lookahead_perturbation_audit.py",
+      "rule_id": "L009",
+      "line": 11,
+      "count": 1
+    },
+    {
+      "path": "tests/test_market_structure.py",
+      "rule_id": "L009",
+      "line": 16,
+      "count": 3
+    },
+    {
+      "path": "tests/test_model_pipeline_and_backtest.py",
+      "rule_id": "L009",
+      "line": 36,
+      "count": 2
+    },
+    {
+      "path": "tests/test_oms.py",
+      "rule_id": "L009",
+      "line": 9,
+      "count": 5
+    },
+    {
+      "path": "tests/test_paper_trading_engine.py",
+      "rule_id": "L009",
+      "line": 17,
+      "count": 5
+    },
+    {
+      "path": "tests/test_patch_s4_2.py",
+      "rule_id": "L009",
+      "line": 17,
+      "count": 2
+    },
+    {
+      "path": "tests/test_patch_s5_final.py",
+      "rule_id": "L009",
+      "line": 18,
+      "count": 8
+    },
+    {
+      "path": "tests/test_patch_s5_p0.py",
+      "rule_id": "L009",
+      "line": 3,
+      "count": 1
+    },
+    {
+      "path": "tests/test_patch_s6_onda1.py",
+      "rule_id": "L009",
+      "line": 14,
+      "count": 4
+    },
+    {
+      "path": "tests/test_patch_s6_onda2.py",
+      "rule_id": "L009",
+      "line": 15,
+      "count": 2
+    },
+    {
+      "path": "tests/test_patch_s7_arbiter_and_dedup.py",
+      "rule_id": "L009",
+      "line": 42,
+      "count": 1
+    },
+    {
+      "path": "tests/test_patch_s7_closure_v1_0_23.py",
+      "rule_id": "L009",
+      "line": 15,
+      "count": 1
+    },
+    {
+      "path": "tests/test_patch_s7_postmortem_hardening.py",
+      "rule_id": "L009",
+      "line": 22,
+      "count": 1
+    },
+    {
+      "path": "tests/test_patch_s7_promotions.py",
+      "rule_id": "L009",
+      "line": 22,
+      "count": 2
+    },
+    {
+      "path": "tests/test_patch_s8_orderflow_clock.py",
+      "rule_id": "L009",
+      "line": 19,
+      "count": 1
+    },
+    {
+      "path": "tests/test_performance_and_rollback.py",
+      "rule_id": "L009",
+      "line": 10,
+      "count": 5
+    },
+    {
+      "path": "tests/test_pre_entry_regression.py",
+      "rule_id": "L009",
+      "line": 8,
+      "count": 2
+    },
+    {
+      "path": "tests/test_realtime_paper_and_open_runner.py",
+      "rule_id": "L006",
+      "line": 49,
+      "count": 1
+    },
+    {
+      "path": "tests/test_realtime_paper_and_open_runner.py",
+      "rule_id": "L009",
+      "line": 8,
+      "count": 1
+    },
+    {
+      "path": "tests/test_regime_classifier.py",
+      "rule_id": "L009",
+      "line": 11,
+      "count": 2
+    },
+    {
+      "path": "tests/test_s8_gp_sync_and_swing_ch1.py",
+      "rule_id": "L009",
+      "line": 10,
+      "count": 1
+    },
+    {
+      "path": "tests/test_signal_funnel.py",
+      "rule_id": "L009",
+      "line": 2,
+      "count": 1
+    },
+    {
+      "path": "tests/test_statistical_rigor.py",
+      "rule_id": "L009",
+      "line": 7,
+      "count": 2
+    },
+    {
+      "path": "tests/test_tape_reading_gate.py",
+      "rule_id": "L009",
+      "line": 2,
+      "count": 1
+    },
+    {
+      "path": "tests/test_trend_following.py",
+      "rule_id": "L009",
+      "line": 7,
+      "count": 1
+    },
+    {
+      "path": "tests/test_wave_p2_ml_and_hardening.py",
+      "rule_id": "L009",
+      "line": 6,
+      "count": 1
+    },
+    {
+      "path": "tests/ui/test_dashboard_ui.py",
+      "rule_id": "L009",
+      "line": 6,
+      "count": 1
+    },
+    {
+      "path": "trend_following.py",
+      "rule_id": "L009",
+      "line": 17,
+      "count": 2
+    },
+    {
+      "path": "voice_commands.py",
+      "rule_id": "L009",
+      "line": 24,
+      "count": 3
+    }
+  ]
+}

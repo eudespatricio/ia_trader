@@ -1,0 +1,2979 @@
+{
+  "generated_at_utc": "2026-12-13T22:29:07Z",
+  "linter_path": "scripts/repo_linter.py",
+  "baseline_path": "config/linter_baseline.json",
+  "fixes_applied": [
+    {
+      "path": "trend_following.py",
+      "line": 74,
+      "rule_id": "L007",
+      "fix": "Replaced mutable default arg `lookbacks: List[int] = [20, 50, 100, 200]` with `Optional[List[int]] = None` and runtime fallback",
+      "verification": "pytest tests/test_trend_following.py (4 passed)"
+    }
+  ],
+  "restricted_files_findings": {
+    "scripts/system_supervisor.py": [
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 543 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 23,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 193,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 202,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 209,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 355,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 366,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 377,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 388,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      }
+    ]
+  },
+  "no_baseline_inventory": {
+    "ok": true,
+    "files_scanned": 201,
+    "errors": 0,
+    "warnings": 357,
+    "suppressed": 0,
+    "findings": [
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "agents/active_position_manager.py",
+        "line": 14,
+        "col": 20,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "agents/golden_pot_agent.py",
+        "line": 21,
+        "col": 8,
+        "message": "Unused import 'asyncio' (bound as 'asyncio')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "agents/golden_pot_agent.py",
+        "line": 29,
+        "col": 47,
+        "message": "Unused import 'Tuple' (bound as 'Tuple')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "agents/golden_pot_agent.py",
+        "line": 31,
+        "col": 71,
+        "message": "Unused import 'AsyncHttpClient' (bound as 'AsyncHttpClient')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "agents/orderflow_agent.py",
+        "line": 11,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "agents/regime_classifier.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 541 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "agents/regime_classifier.py",
+        "line": 22,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "agents/tape_reading_agent.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 564 lines (> 500)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "agents/technical_agent.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 670 lines (> 500)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "agents/technical_agent.py",
+        "line": 236,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "antigravity_cli_arbiter.py",
+        "line": 275,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "antigravity_cli_arbiter.py",
+        "line": 279,
+        "col": 5,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "antigravity_cli_arbiter.py",
+        "line": 324,
+        "col": 17,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "auth_module.py",
+        "line": 24,
+        "col": 25,
+        "message": "Unused import 'dataclass' (bound as 'dataclass')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "auth_module.py",
+        "line": 24,
+        "col": 36,
+        "message": "Unused import 'asdict' (bound as 'asdict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "auth_module.py",
+        "line": 25,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "backtesting.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 981 lines (> 500)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "chatgpt_assistant.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 603 lines (> 500)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "chatgpt_assistant.py",
+        "line": 82,
+        "col": 5,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "core.py",
+        "line": 101,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "core.py",
+        "line": 111,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "data/data_integrations.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1659 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_integrations.py",
+        "line": 26,
+        "col": 54,
+        "message": "Unused import 'Union' (bound as 'Union')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 968 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 25,
+        "col": 54,
+        "message": "Unused import 'Tuple' (bound as 'Tuple')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 39,
+        "col": 5,
+        "message": "Unused import 'OrderBookDepth' (bound as 'OrderBookDepth')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 41,
+        "col": 5,
+        "message": "Unused import 'SentimentPost' (bound as 'SentimentPost')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 42,
+        "col": 5,
+        "message": "Unused import 'BitgetConnector' (bound as 'BitgetConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 43,
+        "col": 5,
+        "message": "Unused import 'CoinGlassConnector' (bound as 'CoinGlassConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 44,
+        "col": 5,
+        "message": "Unused import 'FredConnector' (bound as 'FredConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 45,
+        "col": 5,
+        "message": "Unused import 'YahooFinanceConnector' (bound as 'YahooFinanceConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 46,
+        "col": 5,
+        "message": "Unused import 'CryptoPanicConnector' (bound as 'CryptoPanicConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 47,
+        "col": 5,
+        "message": "Unused import 'DefiLlamaConnector' (bound as 'DefiLlamaConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 48,
+        "col": 5,
+        "message": "Unused import 'CoinMarketCalConnector' (bound as 'CoinMarketCalConnector')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "data/data_loader.py",
+        "line": 172,
+        "col": 17,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "data/feature_engineering.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 610 lines (> 500)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "data/live_context_enricher.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 641 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/live_context_enricher.py",
+        "line": 2,
+        "col": 8,
+        "message": "Unused import 'json' (bound as 'json')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/live_context_enricher.py",
+        "line": 7,
+        "col": 42,
+        "message": "Unused import 'timedelta' (bound as 'timedelta')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "data/live_context_enricher.py",
+        "line": 166,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "data/live_context_enricher.py",
+        "line": 407,
+        "col": 25,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "data/market_structure.py",
+        "line": 24,
+        "col": 36,
+        "message": "Unused import 'field' (bound as 'field')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "db_conn.py",
+        "line": 21,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "educational_module.py",
+        "line": 20,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 3152 lines (> 500)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 258,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 320,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 326,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 332,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 859,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 1121,
+        "col": 5,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 1141,
+        "col": 5,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 1193,
+        "col": 5,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 1717,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 1741,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 2024,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 2078,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 2386,
+        "col": 5,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 2492,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 2778,
+        "col": 21,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 2783,
+        "col": 21,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "flask_interface.py",
+        "line": 2788,
+        "col": 21,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "funding_carry.py",
+        "line": 15,
+        "col": 36,
+        "message": "Unused import 'field' (bound as 'field')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "learning_tracker.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1973 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "learning_tracker.py",
+        "line": 32,
+        "col": 36,
+        "message": "Unused import 'field' (bound as 'field')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "learning_tracker.py",
+        "line": 598,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "live_price_hub.py",
+        "line": 8,
+        "col": 41,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "live_price_hub.py",
+        "line": 231,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "live_price_hub.py",
+        "line": 255,
+        "col": 25,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "model_trainer.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1109 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "model_trainer.py",
+        "line": 34,
+        "col": 5,
+        "message": "Unused import 'confusion_matrix' (bound as 'confusion_matrix')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "model_trainer.py",
+        "line": 38,
+        "col": 5,
+        "message": "Unused import 'recall_score' (bound as 'recall_score')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "model_trainer.py",
+        "line": 162,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "pair_scanner.py",
+        "line": 17,
+        "col": 8,
+        "message": "Unused import 'asyncio' (bound as 'asyncio')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "pair_scanner.py",
+        "line": 19,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "pair_scanner.py",
+        "line": 22,
+        "col": 36,
+        "message": "Unused import 'field' (bound as 'field')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "pair_scanner.py",
+        "line": 23,
+        "col": 47,
+        "message": "Unused import 'Tuple' (bound as 'Tuple')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "performance_tracker.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1261 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "performance_tracker.py",
+        "line": 24,
+        "col": 64,
+        "message": "Unused import 'Union' (bound as 'Union')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "performance_tracker.py",
+        "line": 29,
+        "col": 8,
+        "message": "Unused import 'pandas' (bound as 'pd')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "performance_tracker.py",
+        "line": 113,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "rollback_guard.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 516 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "rollback_guard.py",
+        "line": 22,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scheduler.py",
+        "line": 20,
+        "col": 20,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scheduler.py",
+        "line": 20,
+        "col": 25,
+        "message": "Unused import 'Callable' (bound as 'Callable')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scheduler.py",
+        "line": 20,
+        "col": 35,
+        "message": "Unused import 'Dict' (bound as 'Dict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scheduler.py",
+        "line": 20,
+        "col": 47,
+        "message": "Unused import 'Optional' (bound as 'Optional')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/ab_consensus_experiment.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 958 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/ab_consensus_experiment.py",
+        "line": 41,
+        "col": 36,
+        "message": "Unused import 'field' (bound as 'field')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/ab_consensus_experiment.py",
+        "line": 41,
+        "col": 43,
+        "message": "Unused import 'replace' (bound as 'replace')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/audit_and_dedup_candles.py",
+        "line": 21,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/audit_and_dedup_candles.py",
+        "line": 118,
+        "col": 18,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/audit_and_dedup_candles.py",
+        "line": 178,
+        "col": 15,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/backfill_candidate_majors.py",
+        "line": 274,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/binance_ws_collector.py",
+        "line": 122,
+        "col": 21,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/binance_ws_collector.py",
+        "line": 132,
+        "col": 17,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/calibrate_daily_scalper.py",
+        "line": 9,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/eval_golden_pot_s6_oos.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1593 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_golden_pot_s6_oos.py",
+        "line": 17,
+        "col": 8,
+        "message": "Unused import 'math' (bound as 'math')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/eval_golden_pot_s6_oos.py",
+        "line": 248,
+        "col": 17,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_market_structure_impact.py",
+        "line": 13,
+        "col": 77,
+        "message": "Unused import 'recall_score' (bound as 'recall_score')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/eval_s4_calibration_and_open.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1595 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_s4_calibration_and_open.py",
+        "line": 16,
+        "col": 8,
+        "message": "Unused import 'copy' (bound as 'copy')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_s4_calibration_and_open.py",
+        "line": 19,
+        "col": 8,
+        "message": "Unused import 'math' (bound as 'math')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_s4_calibration_and_open.py",
+        "line": 25,
+        "col": 25,
+        "message": "Unused import 'Callable' (bound as 'Callable')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_s4_calibration_and_open.py",
+        "line": 40,
+        "col": 41,
+        "message": "Unused import 'PurgedTimeSeriesSplit' (bound as 'PurgedTimeSeriesSplit')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/eval_s4_calibration_and_open.py",
+        "line": 190,
+        "col": 43,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_s8_wave3_dir_oos.py",
+        "line": 32,
+        "col": 84,
+        "message": "Unused import 'OOS_START_1H' (bound as 'OOS_START_1H')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/eval_s8_wave3_risk_scalp_oos.py",
+        "line": 342,
+        "col": 5,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/eval_scalp_research_s4.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1270 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_scalp_research_s4.py",
+        "line": 22,
+        "col": 8,
+        "message": "Unused import 'math' (bound as 'math')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_scalp_research_s4.py",
+        "line": 24,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_scalp_research_s4.py",
+        "line": 44,
+        "col": 5,
+        "message": "Unused import 'DAY_MS' (bound as 'DAY_MS')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_scalp_research_s4.py",
+        "line": 45,
+        "col": 5,
+        "message": "Unused import 'DB_PATH' (bound as 'DB_PATH')"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/eval_scalp_s6_oos.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 581 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_staged_tp_trailing_swing.py",
+        "line": 10,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_surgical_scalp.py",
+        "line": 15,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_swing_4h_reference.py",
+        "line": 18,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_swing_trade_performance.py",
+        "line": 7,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_t3_gp_sr_replay.py",
+        "line": 15,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/eval_t5_learning_replay.py",
+        "line": 126,
+        "col": 18,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/eval_t5_learning_replay.py",
+        "line": 261,
+        "col": 19,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/eval_tape_reading_3strategies_s4.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 1041 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_tape_reading_3strategies_s4.py",
+        "line": 27,
+        "col": 25,
+        "message": "Unused import 'asdict' (bound as 'asdict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/eval_tape_reading_3strategies_s4.py",
+        "line": 39,
+        "col": 57,
+        "message": "Unused import '_PilotPos' (bound as '_PilotPos')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/feature_importance_audit.py",
+        "line": 2,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_binance_history.py",
+        "line": 25,
+        "col": 8,
+        "message": "Unused import 'io' (bound as 'io')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_binance_history.py",
+        "line": 26,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_binance_history.py",
+        "line": 27,
+        "col": 8,
+        "message": "Unused import 'zipfile' (bound as 'zipfile')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_binance_history.py",
+        "line": 29,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_binance_history.py",
+        "line": 33,
+        "col": 42,
+        "message": "Unused import 'timedelta' (bound as 'timedelta')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_binance_history.py",
+        "line": 41,
+        "col": 36,
+        "message": "Unused import 'BinanceConnector' (bound as 'BinanceConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_binance_history.py",
+        "line": 41,
+        "col": 66,
+        "message": "Unused import 'AsyncHttpClient' (bound as 'AsyncHttpClient')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 8,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 14,
+        "col": 20,
+        "message": "Unused import 'Dict' (bound as 'Dict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 14,
+        "col": 26,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 14,
+        "col": 32,
+        "message": "Unused import 'Tuple' (bound as 'Tuple')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 14,
+        "col": 39,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 74,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 120,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/fetch_massive_history.py",
+        "line": 155,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_phase4_aux_history.py",
+        "line": 15,
+        "col": 8,
+        "message": "Unused import 'sys' (bound as 'sys')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_phase4_aux_history.py",
+        "line": 16,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_phase4_aux_history.py",
+        "line": 19,
+        "col": 20,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_phase4_aux_history.py",
+        "line": 19,
+        "col": 25,
+        "message": "Unused import 'Dict' (bound as 'Dict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/fetch_phase4_aux_history.py",
+        "line": 19,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/fetch_phase4_aux_history.py",
+        "line": 178,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/majors_s6_sim.py",
+        "line": 117,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/majors_s6_sim.py",
+        "line": 123,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/majors_s6_sim.py",
+        "line": 130,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/majors_s6_sim.py",
+        "line": 197,
+        "col": 17,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/microstructure_collector.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 834 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/multi_timeframe_indicator_validation.py",
+        "line": 9,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/online_ml_search.py",
+        "line": 21,
+        "col": 8,
+        "message": "Unused import 'math' (bound as 'math')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/online_ml_search.py",
+        "line": 54,
+        "col": 9,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/online_ml_search.py",
+        "line": 74,
+        "col": 9,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/pilot_report.py",
+        "line": 22,
+        "col": 8,
+        "message": "Unused import 're' (bound as 're')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/pilot_report.py",
+        "line": 79,
+        "col": 9,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/reset_pilot.py",
+        "line": 113,
+        "col": 11,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/reset_pilot.py",
+        "line": 119,
+        "col": 11,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 3767 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 42,
+        "col": 22,
+        "message": "Unused import 'datetime' (bound as 'datetime')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 42,
+        "col": 32,
+        "message": "Unused import 'timezone' (bound as 'timezone')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 52,
+        "col": 1,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 78,
+        "col": 53,
+        "message": "Unused import 'GP_QUOTE_SUFFIXES' (bound as 'GP_QUOTE_SUFFIXES')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 92,
+        "col": 67,
+        "message": "Unused import 'INTRADAY_BAR_MS' (bound as 'INTRADAY_BAR_MS')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 879,
+        "col": 17,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 1305,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/run_paper_simulation.py",
+        "line": 3760,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase3_evaluation.py",
+        "line": 27,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase3_evaluation.py",
+        "line": 42,
+        "col": 41,
+        "message": "Unused import 'BacktestResult' (bound as 'BacktestResult')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/run_phase3_evaluation.py",
+        "line": 95,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 25,
+        "col": 8,
+        "message": "Unused import 'json' (bound as 'json')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 26,
+        "col": 8,
+        "message": "Unused import 'logging' (bound as 'logging')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 27,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 30,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 32,
+        "col": 37,
+        "message": "Unused import 'Optional' (bound as 'Optional')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 37,
+        "col": 29,
+        "message": "Unused import 'accuracy_score' (bound as 'accuracy_score')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 37,
+        "col": 45,
+        "message": "Unused import 'f1_score' (bound as 'f1_score')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 37,
+        "col": 55,
+        "message": "Unused import 'precision_score' (bound as 'precision_score')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 42,
+        "col": 44,
+        "message": "Unused import 'BaseAgent' (bound as 'BaseAgent')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 49,
+        "col": 41,
+        "message": "Unused import 'BacktestResult' (bound as 'BacktestResult')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 50,
+        "col": 29,
+        "message": "Unused import 'ConsensusDecision' (bound as 'ConsensusDecision')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 53,
+        "col": 30,
+        "message": "Unused import 'SignalGenerator' (bound as 'SignalGenerator')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 53,
+        "col": 47,
+        "message": "Unused import 'TradeSignal' (bound as 'TradeSignal')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 93,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_evaluation.py",
+        "line": 105,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 556 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 18,
+        "col": 8,
+        "message": "Unused import 'logging' (bound as 'logging')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 22,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 24,
+        "col": 37,
+        "message": "Unused import 'Optional' (bound as 'Optional')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 33,
+        "col": 31,
+        "message": "Unused import 'AgentSignal' (bound as 'AgentSignal')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 40,
+        "col": 41,
+        "message": "Unused import 'BacktestResult' (bound as 'BacktestResult')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 41,
+        "col": 29,
+        "message": "Unused import 'ConsensusDecision' (bound as 'ConsensusDecision')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 74,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/run_phase4_holdout_and_reports.py",
+        "line": 86,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_e2_binance_real.py",
+        "line": 14,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_e2_binance_real.py",
+        "line": 18,
+        "col": 8,
+        "message": "Unused import 'datetime' (bound as 'datetime')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_e2_binance_real.py",
+        "line": 19,
+        "col": 20,
+        "message": "Unused import 'Dict' (bound as 'Dict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_e2_binance_real.py",
+        "line": 19,
+        "col": 26,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_e2_binance_real.py",
+        "line": 19,
+        "col": 32,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_e2_binance_real.py",
+        "line": 21,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_e2_binance_real.py",
+        "line": 35,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 24,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 28,
+        "col": 8,
+        "message": "Unused import 'datetime' (bound as 'datetime')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 29,
+        "col": 20,
+        "message": "Unused import 'Dict' (bound as 'Dict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 29,
+        "col": 26,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 29,
+        "col": 32,
+        "message": "Unused import 'Tuple' (bound as 'Tuple')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 29,
+        "col": 39,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 40,
+        "col": 5,
+        "message": "Unused import 'bootstrap_performance_metrics' (bound as 'bootstrap_performance_metrics')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/run_phase_r_experiments.py",
+        "line": 54,
+        "col": 12,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/strategy_search.py",
+        "line": 38,
+        "col": 9,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 543 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 23,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 193,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 202,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 209,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 355,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 366,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 377,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/system_supervisor.py",
+        "line": 388,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/test_candidate_institutional_features.py",
+        "line": 13,
+        "col": 8,
+        "message": "Unused import 'lightgbm' (bound as 'lgb')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/test_candidate_institutional_features.py",
+        "line": 72,
+        "col": 11,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "scripts/test_offline_funnel_optimizations.py",
+        "line": 8,
+        "col": 8,
+        "message": "Unused import 'sys' (bound as 'sys')"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/test_offline_funnel_optimizations.py",
+        "line": 32,
+        "col": 6,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/test_offline_funnel_optimizations.py",
+        "line": 84,
+        "col": 6,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/test_offline_funnel_optimizations.py",
+        "line": 152,
+        "col": 10,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "scripts/test_offline_funnel_optimizations.py",
+        "line": 182,
+        "col": 1,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L011",
+        "severity": "WARNING",
+        "path": "scripts/test_offline_funnel_optimizations.py",
+        "line": 258,
+        "col": 6,
+        "message": "Direct sqlite3.connect() missing timeout= and mode=ro URI"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 2918 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 22,
+        "col": 8,
+        "message": "Unused import 'asyncio' (bound as 'asyncio')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 32,
+        "col": 36,
+        "message": "Unused import 'field' (bound as 'field')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 36,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 37,
+        "col": 8,
+        "message": "Unused import 'pandas' (bound as 'pd')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 369,
+        "col": 52,
+        "message": "Unused import 'OrderState' (bound as 'OrderState')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 456,
+        "col": 17,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 1055,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "smart_trade.py",
+        "line": 2204,
+        "col": 9,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L013",
+        "severity": "WARNING",
+        "path": "statistical_rigor.py",
+        "line": 1,
+        "col": 1,
+        "message": "Production file has 540 lines (> 500)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "statistical_rigor.py",
+        "line": 20,
+        "col": 26,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/parity/test_backtest_vs_paper_parity.py",
+        "line": 151,
+        "col": 42,
+        "message": "Unused import 'FeatureEngineer' (bound as 'FeatureEngineer')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/parity/test_backtest_vs_paper_parity.py",
+        "line": 152,
+        "col": 12,
+        "message": "Unused import 'pandas' (bound as 'pd')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_agents_and_consensus.py",
+        "line": 19,
+        "col": 8,
+        "message": "Unused import 'pandas' (bound as 'pd')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_agents_and_consensus.py",
+        "line": 24,
+        "col": 44,
+        "message": "Unused import 'BaseAgent' (bound as 'BaseAgent')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_agents_and_consensus.py",
+        "line": 32,
+        "col": 47,
+        "message": "Unused import 'TradeSignal' (bound as 'TradeSignal')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_agents_and_consensus.py",
+        "line": 33,
+        "col": 31,
+        "message": "Unused import 'ChatGPTAssistant' (bound as 'ChatGPTAssistant')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_audit_fixes_24h.py",
+        "line": 8,
+        "col": 8,
+        "message": "Unused import 'asyncio' (bound as 'asyncio')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_audit_fixes_24h.py",
+        "line": 12,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_audit_fixes_24h.py",
+        "line": 15,
+        "col": 8,
+        "message": "Unused import 'pandas' (bound as 'pd')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_audit_fixes_24h.py",
+        "line": 18,
+        "col": 45,
+        "message": "Unused import 'PaperPosition' (bound as 'PaperPosition')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_audit_fixes_24h.py",
+        "line": 18,
+        "col": 72,
+        "message": "Unused import 'TradeSignal' (bound as 'TradeSignal')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_auxiliary_modules.py",
+        "line": 6,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_auxiliary_modules.py",
+        "line": 7,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_auxiliary_modules.py",
+        "line": 11,
+        "col": 27,
+        "message": "Unused import 'MagicMock' (bound as 'MagicMock')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_auxiliary_modules.py",
+        "line": 11,
+        "col": 38,
+        "message": "Unused import 'patch' (bound as 'patch')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_auxiliary_modules.py",
+        "line": 13,
+        "col": 39,
+        "message": "Unused import 'VolatilityOpportunity' (bound as 'VolatilityOpportunity')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_auxiliary_modules.py",
+        "line": 16,
+        "col": 38,
+        "message": "Unused import 'PLAN_PERMISSIONS' (bound as 'PLAN_PERMISSIONS')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_binance_pipeline.py",
+        "line": 16,
+        "col": 8,
+        "message": "Unused import 'json' (bound as 'json')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_binance_pipeline.py",
+        "line": 22,
+        "col": 38,
+        "message": "Unused import 'patch' (bound as 'patch')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_binance_pipeline.py",
+        "line": 28,
+        "col": 5,
+        "message": "Unused import 'CandleData' (bound as 'CandleData')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_binance_pipeline.py",
+        "line": 30,
+        "col": 5,
+        "message": "Unused import 'BitgetConnector' (bound as 'BitgetConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_carry_simulator.py",
+        "line": 13,
+        "col": 50,
+        "message": "Unused import 'CarrySimulationResult' (bound as 'CarrySimulationResult')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_dashboard_performance.py",
+        "line": 15,
+        "col": 20,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 17,
+        "col": 22,
+        "message": "Unused import 'datetime' (bound as 'datetime')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 25,
+        "col": 5,
+        "message": "Unused import 'MacroDataPoint' (bound as 'MacroDataPoint')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 27,
+        "col": 5,
+        "message": "Unused import 'BitgetConnector' (bound as 'BitgetConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 28,
+        "col": 5,
+        "message": "Unused import 'CoinGlassConnector' (bound as 'CoinGlassConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 30,
+        "col": 5,
+        "message": "Unused import 'YahooFinanceConnector' (bound as 'YahooFinanceConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 31,
+        "col": 5,
+        "message": "Unused import 'CryptoPanicConnector' (bound as 'CryptoPanicConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 32,
+        "col": 5,
+        "message": "Unused import 'DefiLlamaConnector' (bound as 'DefiLlamaConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 33,
+        "col": 5,
+        "message": "Unused import 'CoinMarketCalConnector' (bound as 'CoinMarketCalConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_pipeline.py",
+        "line": 34,
+        "col": 5,
+        "message": "Unused import 'DataIntegrationManager' (bound as 'DataIntegrationManager')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 14,
+        "col": 8,
+        "message": "Unused import 'json' (bound as 'json')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 17,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 31,
+        "col": 5,
+        "message": "Unused import 'MacroDataPoint' (bound as 'MacroDataPoint')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 32,
+        "col": 5,
+        "message": "Unused import 'SentimentPost' (bound as 'SentimentPost')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 34,
+        "col": 5,
+        "message": "Unused import 'BitgetConnector' (bound as 'BitgetConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 38,
+        "col": 5,
+        "message": "Unused import 'CryptoPanicConnector' (bound as 'CryptoPanicConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 40,
+        "col": 5,
+        "message": "Unused import 'CoinMarketCalConnector' (bound as 'CoinMarketCalConnector')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_data_resilience_and_stress.py",
+        "line": 41,
+        "col": 5,
+        "message": "Unused import 'DataIntegrationManager' (bound as 'DataIntegrationManager')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_feature_engineering.py",
+        "line": 12,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_feature_engineering.py",
+        "line": 14,
+        "col": 42,
+        "message": "Unused import 'timedelta' (bound as 'timedelta')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_feature_engineering.py",
+        "line": 16,
+        "col": 8,
+        "message": "Unused import 'pytest' (bound as 'pytest')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_flask_interface.py",
+        "line": 14,
+        "col": 8,
+        "message": "Unused import 'json' (bound as 'json')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_flask_interface.py",
+        "line": 21,
+        "col": 53,
+        "message": "Unused import 'DB_PATH' (bound as 'DB_PATH')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_golden_pot_agent.py",
+        "line": 20,
+        "col": 53,
+        "message": "Unused import 'GoldenPotOpportunity' (bound as 'GoldenPotOpportunity')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_golden_pot_agent.py",
+        "line": 20,
+        "col": 75,
+        "message": "Unused import 'STABLECOIN_EXCLUSIONS' (bound as 'STABLECOIN_EXCLUSIONS')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_golden_pot_forensic_protections.py",
+        "line": 25,
+        "col": 45,
+        "message": "Unused import 'STRATEGY_PROFILES' (bound as 'STRATEGY_PROFILES')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_golden_pot_v2.py",
+        "line": 19,
+        "col": 45,
+        "message": "Unused import 'PaperPosition' (bound as 'PaperPosition')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_hardening_simulation.py",
+        "line": 7,
+        "col": 8,
+        "message": "Unused import 'sys' (bound as 'sys')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_hardening_simulation.py",
+        "line": 12,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_hardening_simulation.py",
+        "line": 15,
+        "col": 43,
+        "message": "Unused import 'CircuitBreakerStatus' (bound as 'CircuitBreakerStatus')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "tests/test_hotfix_restart_catchup_and_ui.py",
+        "line": 52,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_learning_and_scheduler.py",
+        "line": 10,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_lookahead_perturbation_audit.py",
+        "line": 11,
+        "col": 8,
+        "message": "Unused import 'pytest' (bound as 'pytest')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_market_structure.py",
+        "line": 16,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_market_structure.py",
+        "line": 21,
+        "col": 60,
+        "message": "Unused import 'POIZone' (bound as 'POIZone')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_market_structure.py",
+        "line": 21,
+        "col": 69,
+        "message": "Unused import 'LiquidityLevel' (bound as 'LiquidityLevel')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_model_pipeline_and_backtest.py",
+        "line": 36,
+        "col": 41,
+        "message": "Unused import 'TradeRecord' (bound as 'TradeRecord')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_model_pipeline_and_backtest.py",
+        "line": 36,
+        "col": 54,
+        "message": "Unused import 'BacktestResult' (bound as 'BacktestResult')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_oms.py",
+        "line": 9,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_oms.py",
+        "line": 10,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_oms.py",
+        "line": 11,
+        "col": 27,
+        "message": "Unused import 'patch' (bound as 'patch')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_oms.py",
+        "line": 16,
+        "col": 5,
+        "message": "Unused import 'OrderIntent' (bound as 'OrderIntent')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_oms.py",
+        "line": 17,
+        "col": 5,
+        "message": "Unused import 'VALID_STATE_TRANSITIONS' (bound as 'VALID_STATE_TRANSITIONS')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_paper_trading_engine.py",
+        "line": 17,
+        "col": 32,
+        "message": "Unused import 'ThreadPoolExecutor' (bound as 'ThreadPoolExecutor')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_paper_trading_engine.py",
+        "line": 20,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_paper_trading_engine.py",
+        "line": 21,
+        "col": 8,
+        "message": "Unused import 'pandas' (bound as 'pd')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_paper_trading_engine.py",
+        "line": 25,
+        "col": 45,
+        "message": "Unused import 'PaperPosition' (bound as 'PaperPosition')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_paper_trading_engine.py",
+        "line": 25,
+        "col": 60,
+        "message": "Unused import 'PaperTrade' (bound as 'PaperTrade')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s4_2.py",
+        "line": 17,
+        "col": 19,
+        "message": "Unused import 'SimpleNamespace' (bound as 'SimpleNamespace')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s4_2.py",
+        "line": 30,
+        "col": 8,
+        "message": "Unused import 'run_paper_simulation' (bound as 'rps')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 18,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 20,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 21,
+        "col": 20,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 21,
+        "col": 25,
+        "message": "Unused import 'Dict' (bound as 'Dict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 21,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 21,
+        "col": 37,
+        "message": "Unused import 'Optional' (bound as 'Optional')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 30,
+        "col": 31,
+        "message": "Unused import 'AgentSignal' (bound as 'AgentSignal')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_final.py",
+        "line": 48,
+        "col": 9,
+        "message": "Unused import 'VALID_MODES' (bound as 'VALID_MODES')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s5_p0.py",
+        "line": 3,
+        "col": 8,
+        "message": "Unused import 'time' (bound as 'time')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s6_onda1.py",
+        "line": 14,
+        "col": 8,
+        "message": "Unused import 'tempfile' (bound as 'tempfile')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s6_onda1.py",
+        "line": 17,
+        "col": 27,
+        "message": "Unused import 'MagicMock' (bound as 'MagicMock')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s6_onda1.py",
+        "line": 31,
+        "col": 5,
+        "message": "Unused import 'NON_CRYPTO_SUBTYPES' (bound as 'NON_CRYPTO_SUBTYPES')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s6_onda1.py",
+        "line": 32,
+        "col": 5,
+        "message": "Unused import 'GP_QUOTE_SUFFIXES' (bound as 'GP_QUOTE_SUFFIXES')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s6_onda2.py",
+        "line": 15,
+        "col": 20,
+        "message": "Unused import 'Any' (bound as 'Any')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s6_onda2.py",
+        "line": 15,
+        "col": 25,
+        "message": "Unused import 'Dict' (bound as 'Dict')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s7_arbiter_and_dedup.py",
+        "line": 42,
+        "col": 8,
+        "message": "Unused import 'io' (bound as 'io')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s7_closure_v1_0_23.py",
+        "line": 15,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s7_postmortem_hardening.py",
+        "line": 22,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s7_promotions.py",
+        "line": 22,
+        "col": 19,
+        "message": "Unused import 'SimpleNamespace' (bound as 'SimpleNamespace')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s7_promotions.py",
+        "line": 24,
+        "col": 47,
+        "message": "Unused import 'Sequence' (bound as 'Sequence')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_patch_s8_orderflow_clock.py",
+        "line": 19,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_performance_and_rollback.py",
+        "line": 10,
+        "col": 8,
+        "message": "Unused import 'os' (bound as 'os')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_performance_and_rollback.py",
+        "line": 15,
+        "col": 8,
+        "message": "Unused import 'numpy' (bound as 'np')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_performance_and_rollback.py",
+        "line": 20,
+        "col": 43,
+        "message": "Unused import 'CircuitBreakerStatus' (bound as 'CircuitBreakerStatus')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_performance_and_rollback.py",
+        "line": 21,
+        "col": 45,
+        "message": "Unused import 'PaperPosition' (bound as 'PaperPosition')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_performance_and_rollback.py",
+        "line": 21,
+        "col": 60,
+        "message": "Unused import 'PaperTrade' (bound as 'PaperTrade')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_pre_entry_regression.py",
+        "line": 8,
+        "col": 8,
+        "message": "Unused import 'sqlite3' (bound as 'sqlite3')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_pre_entry_regression.py",
+        "line": 9,
+        "col": 45,
+        "message": "Unused import 'STRATEGY_PROFILES' (bound as 'STRATEGY_PROFILES')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_realtime_paper_and_open_runner.py",
+        "line": 8,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L006",
+        "severity": "WARNING",
+        "path": "tests/test_realtime_paper_and_open_runner.py",
+        "line": 49,
+        "col": 13,
+        "message": "Silent exception swallow (pass/...)"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_regime_classifier.py",
+        "line": 11,
+        "col": 8,
+        "message": "Unused import 'pytest' (bound as 'pytest')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_regime_classifier.py",
+        "line": 13,
+        "col": 62,
+        "message": "Unused import 'RegimeClassification' (bound as 'RegimeClassification')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_s8_gp_sync_and_swing_ch1.py",
+        "line": 10,
+        "col": 8,
+        "message": "Unused import 'math' (bound as 'math')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_signal_funnel.py",
+        "line": 2,
+        "col": 8,
+        "message": "Unused import 'asyncio' (bound as 'asyncio')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_statistical_rigor.py",
+        "line": 7,
+        "col": 8,
+        "message": "Unused import 'json' (bound as 'json')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_statistical_rigor.py",
+        "line": 24,
+        "col": 5,
+        "message": "Unused import 'TRIAL_LOG_PATH' (bound as 'TRIAL_LOG_PATH')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_tape_reading_gate.py",
+        "line": 2,
+        "col": 8,
+        "message": "Unused import 'asyncio' (bound as 'asyncio')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_trend_following.py",
+        "line": 7,
+        "col": 8,
+        "message": "Unused import 'pytest' (bound as 'pytest')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/test_wave_p2_ml_and_hardening.py",
+        "line": 6,
+        "col": 43,
+        "message": "Unused import 'pytest' (bound as 'pytest')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "tests/ui/test_dashboard_ui.py",
+        "line": 6,
+        "col": 43,
+        "message": "Unused import 'SEED_ENV' (bound as 'SEED_ENV')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "trend_following.py",
+        "line": 17,
+        "col": 36,
+        "message": "Unused import 'field' (bound as 'field')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "trend_following.py",
+        "line": 18,
+        "col": 42,
+        "message": "Unused import 'Tuple' (bound as 'Tuple')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "voice_commands.py",
+        "line": 24,
+        "col": 31,
+        "message": "Unused import 'List' (bound as 'List')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "voice_commands.py",
+        "line": 24,
+        "col": 37,
+        "message": "Unused import 'Optional' (bound as 'Optional')"
+      },
+      {
+        "rule_id": "L009",
+        "severity": "WARNING",
+        "path": "voice_commands.py",
+        "line": 24,
+        "col": 47,
+        "message": "Unused import 'Tuple' (bound as 'Tuple')"
+      }
+    ],
+    "by_rule": {
+      "L006": 61,
+      "L009": 244,
+      "L011": 26,
+      "L013": 26
+    }
+  },
+  "check_gated": {
+    "ok": true,
+    "files_scanned": 201,
+    "errors": 0,
+    "warnings": 0,
+    "suppressed": 357,
+    "findings": [],
+    "by_rule": {}
+  },
+  "check_strict_gated": {
+    "ok": true,
+    "files_scanned": 201,
+    "errors": 0,
+    "warnings": 0,
+    "suppressed": 357,
+    "findings": [],
+    "by_rule": {}
+  }
+}

@@ -1,0 +1,1027 @@
+{
+  "generated_at_utc": "2026-12-13T22:25:30Z",
+  "role": "sync-hygiene",
+  "baseline_and_post_integrity_audit": {
+    "baseline_exact_duplicates": 0,
+    "baseline_offset_1d_duplicates": 0,
+    "baseline_funding_duplicates": 0,
+    "baseline_macro_duplicates": 0,
+    "dedup_executed": false,
+    "post_sync_exact_duplicates": 0,
+    "post_sync_offset_1d_duplicates": 0,
+    "post_sync_total_removable": 0,
+    "post_sync_funding_duplicates": 0,
+    "post_sync_macro_duplicates": 0,
+    "non_overlapping_seams_count": 21,
+    "market_cache_quick_check": "ok",
+    "microstructure_quick_check": "ok",
+    "microstructure_tables": {
+      "binance_series": {
+        "row_count": 7687017,
+        "pk_duplicates": 0
+      },
+      "book_features": {
+        "row_count": 2436428,
+        "pk_duplicates": 0
+      },
+      "derivs": {
+        "row_count": 628578,
+        "pk_duplicates": 0
+      },
+      "tick_agg": {
+        "row_count": 679481,
+        "pk_duplicates": 0
+      },
+      "liquidations": {
+        "row_count": 277794,
+        "pk_duplicates": 0
+      }
+    }
+  },
+  "data_sync": {
+    "method": "WAL-safe batched transactions (timeout=30s, PRAGMA busy_timeout=30000, batch_size=500) via Binance Futures public REST + LiveContextEnricher",
+    "candles_synced_deltas": {
+      "XRPUSDT:15m": {
+        "added": 1040,
+        "before_max_utc": "2026-12-03T02:00:00Z",
+        "after_max_utc": "2026-12-13T22:00:00Z"
+      },
+      "AAVEUSDT:15m": {
+        "added": 1040,
+        "before_max_utc": "2026-12-03T02:00:00Z",
+        "after_max_utc": "2026-12-13T22:00:00Z"
+      },
+      "XRPUSDT:4h": {
+        "added": 63,
+        "before_max_utc": "2026-12-03T04:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "AAVEUSDT:4h": {
+        "added": 63,
+        "before_max_utc": "2026-12-03T04:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "XRPUSDT:1h": {
+        "added": 1,
+        "before_max_utc": "2026-12-13T20:00:00Z",
+        "after_max_utc": "2026-12-13T21:00:00Z"
+      },
+      "AAVEUSDT:1h": {
+        "added": 1,
+        "before_max_utc": "2026-12-13T20:00:00Z",
+        "after_max_utc": "2026-12-13T21:00:00Z"
+      },
+      "BTCUSDT:1d": {
+        "added": 5,
+        "before_max_utc": "2026-12-07T00:00:00Z",
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "ETHUSDT:1d": {
+        "added": 10,
+        "before_max_utc": "2026-12-02T00:00:00Z",
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "SOLUSDT:1d": {
+        "added": 55,
+        "before_max_utc": "2026-10-18T00:00:00Z",
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "XRPUSDT:1d": {
+        "added": 2219,
+        "before_max_utc": null,
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "NEARUSDT:1d": {
+        "added": 2219,
+        "before_max_utc": null,
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "DOGEUSDT:1d": {
+        "added": 2219,
+        "before_max_utc": null,
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "LINKUSDT:1d": {
+        "added": 2219,
+        "before_max_utc": null,
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "AAVEUSDT:1d": {
+        "added": 2219,
+        "before_max_utc": null,
+        "after_max_utc": "2026-12-12T00:00:00Z"
+      },
+      "BTCUSDT:5m": {
+        "added": 336,
+        "before_max_utc": "2026-12-12T18:15:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      },
+      "ETHUSDT:5m": {
+        "added": 353,
+        "before_max_utc": "2026-12-12T16:50:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      },
+      "SOLUSDT:5m": {
+        "added": 507,
+        "before_max_utc": "2026-12-12T04:00:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      },
+      "XRPUSDT:5m": {
+        "added": 621,
+        "before_max_utc": "2026-12-11T18:30:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      },
+      "NEARUSDT:5m": {
+        "added": 189,
+        "before_max_utc": "2026-12-13T06:30:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      },
+      "DOGEUSDT:5m": {
+        "added": 371,
+        "before_max_utc": "2026-12-12T15:20:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      },
+      "LINKUSDT:5m": {
+        "added": 471,
+        "before_max_utc": "2026-12-12T07:00:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      },
+      "AAVEUSDT:5m": {
+        "added": 186,
+        "before_max_utc": "2026-12-13T06:45:00Z",
+        "after_max_utc": "2026-12-13T22:15:00Z"
+      }
+    },
+    "funding_rates_synced_deltas": {
+      "BTCUSDT": {
+        "added": 7,
+        "before_max_utc": "2026-12-11T08:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "ETHUSDT": {
+        "added": 5,
+        "before_max_utc": "2026-12-12T00:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "SOLUSDT": {
+        "added": 6,
+        "before_max_utc": "2026-12-11T16:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "XRPUSDT": {
+        "added": 32,
+        "before_max_utc": "2026-12-03T00:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "NEARUSDT": {
+        "added": 32,
+        "before_max_utc": "2026-12-03T00:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "DOGEUSDT": {
+        "added": 32,
+        "before_max_utc": "2026-12-03T00:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "LINKUSDT": {
+        "added": 32,
+        "before_max_utc": "2026-12-03T00:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      },
+      "AAVEUSDT": {
+        "added": 32,
+        "before_max_utc": "2026-12-03T00:00:00Z",
+        "after_max_utc": "2026-12-13T16:00:00Z"
+      }
+    },
+    "candles_after_binance": {
+      "5m": {
+        "BTCUSDT": {
+          "count": 9949,
+          "min_utc": "2026-10-19T01:25:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        },
+        "ETHUSDT": {
+          "count": 7925,
+          "min_utc": "2026-10-19T00:50:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        },
+        "SOLUSDT": {
+          "count": 8006,
+          "min_utc": "2026-10-19T01:25:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        },
+        "XRPUSDT": {
+          "count": 7879,
+          "min_utc": "2026-11-04T18:20:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        },
+        "NEARUSDT": {
+          "count": 13306,
+          "min_utc": "2026-10-17T05:10:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        },
+        "DOGEUSDT": {
+          "count": 6439,
+          "min_utc": "2026-10-28T15:30:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        },
+        "LINKUSDT": {
+          "count": 5631,
+          "min_utc": "2026-10-28T13:50:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        },
+        "AAVEUSDT": {
+          "count": 7099,
+          "min_utc": "2026-10-28T13:45:00Z",
+          "max_utc": "2026-12-13T22:15:00Z",
+          "lag_hours": 0.18
+        }
+      },
+      "15m": {
+        "BTCUSDT": {
+          "count": 6339,
+          "min_utc": "2026-10-04T03:45:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        },
+        "ETHUSDT": {
+          "count": 6435,
+          "min_utc": "2026-10-04T03:45:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        },
+        "SOLUSDT": {
+          "count": 6375,
+          "min_utc": "2026-10-04T03:45:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        },
+        "XRPUSDT": {
+          "count": 42137,
+          "min_utc": "2025-10-01T00:00:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        },
+        "NEARUSDT": {
+          "count": 42116,
+          "min_utc": "2025-10-01T00:00:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        },
+        "DOGEUSDT": {
+          "count": 42116,
+          "min_utc": "2025-10-01T00:00:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        },
+        "LINKUSDT": {
+          "count": 42116,
+          "min_utc": "2025-10-01T00:00:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        },
+        "AAVEUSDT": {
+          "count": 42137,
+          "min_utc": "2025-10-01T00:00:00Z",
+          "max_utc": "2026-12-13T22:00:00Z",
+          "lag_hours": 0.43
+        }
+      },
+      "1h": {
+        "BTCUSDT": {
+          "count": 60934,
+          "min_utc": "2020-01-01T00:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        },
+        "ETHUSDT": {
+          "count": 60934,
+          "min_utc": "2020-01-01T00:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        },
+        "SOLUSDT": {
+          "count": 54639,
+          "min_utc": "2020-09-14T07:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        },
+        "XRPUSDT": {
+          "count": 53278,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        },
+        "NEARUSDT": {
+          "count": 53278,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        },
+        "DOGEUSDT": {
+          "count": 53278,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        },
+        "LINKUSDT": {
+          "count": 53278,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        },
+        "AAVEUSDT": {
+          "count": 53278,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T21:00:00Z",
+          "lag_hours": 1.43
+        }
+      },
+      "4h": {
+        "BTCUSDT": {
+          "count": 1352,
+          "min_utc": "2026-05-01T00:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        },
+        "ETHUSDT": {
+          "count": 643,
+          "min_utc": "2026-08-28T16:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        },
+        "SOLUSDT": {
+          "count": 607,
+          "min_utc": "2026-09-03T16:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        },
+        "XRPUSDT": {
+          "count": 13319,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        },
+        "NEARUSDT": {
+          "count": 13319,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        },
+        "DOGEUSDT": {
+          "count": 13319,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        },
+        "LINKUSDT": {
+          "count": 13319,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        },
+        "AAVEUSDT": {
+          "count": 13319,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-13T16:00:00Z",
+          "lag_hours": 6.43
+        }
+      },
+      "1d": {
+        "BTCUSDT": {
+          "count": 2538,
+          "min_utc": "2020-01-01T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        },
+        "ETHUSDT": {
+          "count": 2538,
+          "min_utc": "2020-01-01T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        },
+        "SOLUSDT": {
+          "count": 2276,
+          "min_utc": "2020-09-14T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        },
+        "XRPUSDT": {
+          "count": 2219,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        },
+        "NEARUSDT": {
+          "count": 2219,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        },
+        "DOGEUSDT": {
+          "count": 2219,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        },
+        "LINKUSDT": {
+          "count": 2219,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        },
+        "AAVEUSDT": {
+          "count": 2219,
+          "min_utc": "2020-11-15T00:00:00Z",
+          "max_utc": "2026-12-12T00:00:00Z",
+          "lag_hours": 46.43
+        }
+      }
+    },
+    "funding_rates_after_binance": {
+      "BTCUSDT": {
+        "count": 7562,
+        "min_utc": "2020-01-01T00:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      },
+      "ETHUSDT": {
+        "count": 7569,
+        "min_utc": "2020-01-01T00:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      },
+      "SOLUSDT": {
+        "count": 6878,
+        "min_utc": "2020-09-13T16:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      },
+      "XRPUSDT": {
+        "count": 6660,
+        "min_utc": "2020-11-15T00:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      },
+      "NEARUSDT": {
+        "count": 6660,
+        "min_utc": "2020-11-15T00:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      },
+      "DOGEUSDT": {
+        "count": 6660,
+        "min_utc": "2020-11-15T00:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      },
+      "LINKUSDT": {
+        "count": 6660,
+        "min_utc": "2020-11-15T00:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      },
+      "AAVEUSDT": {
+        "count": 6660,
+        "min_utc": "2020-11-15T00:00:00Z",
+        "max_utc": "2026-12-13T16:00:00Z",
+        "lag_hours": 6.43
+      }
+    },
+    "macro_daily_history_after": {
+      "DEFI_TVL": {
+        "count": 83,
+        "min_date": "2026-09-22",
+        "max_date": "2026-12-13"
+      },
+      "DXY": {
+        "count": 1301,
+        "min_date": "2021-10-14",
+        "max_date": "2026-12-11"
+      },
+      "FEAR_AND_GREED": {
+        "count": 3234,
+        "min_date": "2018-02-01",
+        "max_date": "2026-12-13"
+      },
+      "SP500": {
+        "count": 1296,
+        "min_date": "2021-10-14",
+        "max_date": "2026-12-11"
+      },
+      "STABLECOINS_CIRCULATING_USD": {
+        "count": 3302,
+        "min_date": "2017-11-29",
+        "max_date": "2026-12-13"
+      },
+      "VIX": {
+        "count": 1300,
+        "min_date": "2021-10-13",
+        "max_date": "2026-12-11"
+      }
+    },
+    "macro_events_calendar_after": {
+      "FOMC_DECISION": {
+        "count": 34,
+        "min_date": "2023-02-01",
+        "max_date": "2027-03-17"
+      },
+      "US_CPI_RELEASE": {
+        "count": 51,
+        "min_date": "2023-01-12",
+        "max_date": "2027-03-10"
+      }
+    },
+    "macro_weekend_note": "2026-12-13 is Sunday; DXY/SP500/VIX latest trading close is Friday 2026-12-11, while 24/7 crypto series (FEAR_AND_GREED, STABLECOINS_CIRCULATING_USD, DEFI_TVL) are fresh at 2026-12-13."
+  },
+  "db_maintenance": {
+    "sizes_bytes": {
+      "market_cache_db_before": 372850688,
+      "market_cache_wal_before": 0,
+      "market_cache_db_after": 376045568,
+      "market_cache_wal_after": 0,
+      "microstructure_db_before": 1310777344,
+      "microstructure_wal_before": 8334792,
+      "microstructure_db_after": 1311023104,
+      "microstructure_wal_after": 440872
+    },
+    "wal_checkpoint_results": {
+      "market_cache": {
+        "ok": true,
+        "mode": "SKIPPED",
+        "busy": null,
+        "wal_before": 0,
+        "wal_after": 0
+      },
+      "microstructure": {
+        "ok": true,
+        "mode": "TRUNCATE",
+        "busy": 0,
+        "wal_before": 8334792,
+        "wal_after": 0
+      }
+    },
+    "retention_prune_decision": {
+      "executed_destructive_prune": false,
+      "reason": "data/db_maintenance.py:195-202 executes a single monolithic unbatched `with conn:` DELETE across all 5 tables (not chunked non-blocking deletes), which risks write-lock contention with live microstructure_collector.py (writing every 6-15s). Reported dry-run counts cleanly per brief.",
+      "dry_run_45d": {
+        "dry_run": true,
+        "retention_days": 45,
+        "cutoff_ms": 1793312738295,
+        "tables": {
+          "book_features": 387901,
+          "tick_agg": 96807,
+          "derivs": 99053,
+          "liquidations": 0,
+          "binance_series": 193195
+        },
+        "total_rows": 776956
+      },
+      "dry_run_30d": {
+        "dry_run": true,
+        "retention_days": 30,
+        "cutoff_ms": 1794608738323,
+        "tables": {
+          "book_features": 876745,
+          "tick_agg": 213215,
+          "derivs": 221513,
+          "liquidations": 0,
+          "binance_series": 1954181
+        },
+        "total_rows": 3265654
+      }
+    },
+    "purge_sparse_symbols_dry_run": {
+      "15m": {
+        "target_pairs_count": 24,
+        "total_candidate_rows": 5556,
+        "targets": [
+          {
+            "exchange": "bitget",
+            "symbol": "ENAUSDT",
+            "count": 41,
+            "min_ts": 1792140300000,
+            "max_ts": 1792176300000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "BRUSDT",
+            "count": 49,
+            "min_ts": 1792417500000,
+            "max_ts": 1792460700000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "UNITREEUSDT",
+            "count": 49,
+            "min_ts": 1792417500000,
+            "max_ts": 1792460700000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "SAMSUNGUSDT",
+            "count": 101,
+            "min_ts": 1791936000000,
+            "max_ts": 1792026000000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "SKHYNIXUSDT",
+            "count": 105,
+            "min_ts": 1791931500000,
+            "max_ts": 1792025100000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "SKHYUSDT",
+            "count": 105,
+            "min_ts": 1791931500000,
+            "max_ts": 1792025100000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "ICPUSDT",
+            "count": 119,
+            "min_ts": 1794250800000,
+            "max_ts": 1794357000000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "TACUSDT",
+            "count": 119,
+            "min_ts": 1794689100000,
+            "max_ts": 1794795300000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "OPUSDT",
+            "count": 120,
+            "min_ts": 1791898200000,
+            "max_ts": 1792005300000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "GTCUSDT",
+            "count": 122,
+            "min_ts": 1792350900000,
+            "max_ts": 1792459800000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "TRUTHUSDT",
+            "count": 129,
+            "min_ts": 1791898200000,
+            "max_ts": 1792013400000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "SOXLUSDT",
+            "count": 132,
+            "min_ts": 1791906300000,
+            "max_ts": 1792024200000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "BATUSDT",
+            "count": 139,
+            "min_ts": 1791898200000,
+            "max_ts": 1792022400000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "SOXSUSDT",
+            "count": 181,
+            "min_ts": 1791906300000,
+            "max_ts": 1792460700000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "KORUUSDT",
+            "count": 191,
+            "min_ts": 1791898200000,
+            "max_ts": 1792460700000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "DRAMUSDT",
+            "count": 400,
+            "min_ts": 1791702900000,
+            "max_ts": 1792062000000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "SNDKUSDT",
+            "count": 400,
+            "min_ts": 1791711900000,
+            "max_ts": 1792071000000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "1000PEPEUSDT",
+            "count": 403,
+            "min_ts": 1791673200000,
+            "max_ts": 1792035000000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "AKEUSDT",
+            "count": 411,
+            "min_ts": 1791773100000,
+            "max_ts": 1792142100000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "TIAUSDT",
+            "count": 425,
+            "min_ts": 1791783900000,
+            "max_ts": 1792165500000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "UNIUSDT",
+            "count": 440,
+            "min_ts": 1791720900000,
+            "max_ts": 1792116000000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "FILUSDT",
+            "count": 444,
+            "min_ts": 1791737100000,
+            "max_ts": 1792135800000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "INJUSDT",
+            "count": 461,
+            "min_ts": 1791764100000,
+            "max_ts": 1792178100000
+          },
+          {
+            "exchange": "binance",
+            "symbol": "PUMPUSDT",
+            "count": 470,
+            "min_ts": 1791673200000,
+            "max_ts": 1792095300000
+          }
+        ]
+      },
+      "5m": {
+        "target_pairs_count": 68,
+        "total_candidate_rows": 27691
+      }
+    }
+  },
+  "log_nul_byte_and_leakage_audit": {
+    "live_fd_o_append_verification": {
+      "pid_663_supervisor_log": {
+        "fd": 3,
+        "path": "datasets/supervisor.log",
+        "flags_octal": "02102001",
+        "O_APPEND": true
+      },
+      "pid_663_supervisor_stdout": {
+        "fd": "1,2",
+        "path": "logs/supervisor_stdout.log",
+        "flags_octal": "0100001",
+        "O_APPEND": false
+      },
+      "pid_688_flask_log": {
+        "fd": "1,2",
+        "path": "logs/flask.log",
+        "flags_octal": "0102001",
+        "O_APPEND": true,
+        "size_bytes": 51178951,
+        "nul_bytes": 0
+      },
+      "pid_691_paper_daemon_log": {
+        "fd": "1,2",
+        "path": "logs/paper_daemon.log",
+        "flags_octal": "0102001",
+        "O_APPEND": true,
+        "size_bytes": 32661141,
+        "nul_bytes": 276
+      },
+      "pid_693_collector_log": {
+        "fd": "1,2",
+        "path": "logs/collector.log",
+        "flags_octal": "0102001",
+        "O_APPEND": true,
+        "size_bytes": 9960285,
+        "nul_bytes": 528
+      }
+    },
+    "historical_nul_spans_root_cause": {
+      "summary": "All 5 NUL spans across supervisor.log (1058B), collector.log (528B across 3 spans), and paper_daemon.log (276B) occur immediately before cold-boot startup banners on 2026-10-21 22:49:19, 2026-11-07 06:51:16, and 2026-11-22 23:43:54..57 — caused by unclean WSL2/VM shutdowns (ext4 delayed-allocation zeroed tail blocks prior to committed inode i_size), NOT active copytruncate races. Zero new NUL bytes have occurred since 2026-11-22. Live child stdout fds all carry O_APPEND=True (open(..., \"ab\")), and PAPER_DAEMON_LOG_FILE is unset so run_paper_simulation.py internal RotatingFileHandler is inactive.",
+      "spans": {
+        "datasets/supervisor.log": [
+          {
+            "range": [
+              66842,
+              67900
+            ],
+            "bytes": 1058,
+            "followed_by_boot": "2026-10-21 22:49:19,654"
+          }
+        ],
+        "logs/collector.log": [
+          {
+            "range": [
+              3254114,
+              3254351
+            ],
+            "bytes": 237,
+            "followed_by_boot": "2026-10-21 22:49:19,773"
+          },
+          {
+            "range": [
+              4792841,
+              4792905
+            ],
+            "bytes": 64,
+            "followed_by_boot": "2026-11-07 06:51:16,889"
+          },
+          {
+            "range": [
+              6380186,
+              6380413
+            ],
+            "bytes": 227,
+            "followed_by_boot": "2026-11-22 23:43:54,464"
+          }
+        ],
+        "logs/paper_daemon.log": [
+          {
+            "range": [
+              2291399,
+              2291675
+            ],
+            "bytes": 276,
+            "followed_by_boot": "2026-11-22 23:43:57,542"
+          }
+        ],
+        "logs/flask.log": []
+      }
+    },
+    "supervisor_log_test_leakage_finding": {
+      "leaked_lines_count": 136,
+      "tags": {
+        "paper_daemon_test": 68,
+        "small_svc": 68
+      },
+      "cause": "scripts/system_supervisor.py attached FileHandler(datasets/supervisor.log) unconditionally at module import time; tests/test_wave_p3_swing_4h.py::test_system_supervisor_rotates_oversized_log_file_before_launch imported system_supervisor without detaching FileHandler, writing fake PID=98765 lines into production datasets/supervisor.log on every pytest run."
+    },
+    "surgical_fix_applied": {
+      "file": "scripts/system_supervisor.py",
+      "changes": [
+        "Guarded module-level FileHandler attachment when running under pytest (pytest in sys.modules or PYTEST_CURRENT_TEST in os.environ) and upgraded supervisor.log handler to RotatingFileHandler (20MB x 2 backups, UTF-8).",
+        "Added _pid_has_non_append_fd(pid, path) (/proc/<pid>/fd & fdinfo O_APPEND check) in maybe_rotate_logs so adopted services opened externally without O_APPEND (e.g. shell `>`) skip in-place copytruncate instead of creating multi-MB NUL holes.",
+        "Switched copytruncate truncation from open(path, \"r+b\") to os.open(path, os.O_WRONLY | os.O_APPEND) + os.ftruncate(fd, 0)."
+      ],
+      "existing_tests_verified": "10 passed (tests/test_system_supervisor.py, test_c3_system_supervisor_env_dual_wal_and_copytruncate, test_system_supervisor_rotates_oversized_log_file_before_launch) with 0 bytes written to datasets/supervisor.log."
+    }
+  },
+  "workspace_hygiene": {
+    "dead_shadow_pid_checked": {
+      "pid": 297365,
+      "alive": false
+    },
+    "removed_files": [
+      "datasets/reports/audit_20261209/shadow_runner.pid",
+      "datasets/reports/audit_20261209/shadow_runner.log",
+      "data/paper_simulation.db"
+    ],
+    "gitignore_added_patterns": [
+      "models/backups/",
+      "datasets/reports/*/shadow_runner.*",
+      ".agents/"
+    ],
+    "preserved_files_verified": {
+      "user_skills_dir_exists": true,
+      "docs_gaps_md": true,
+      "eval_s8_wave3_dir_oos_py": true,
+      "eval_s8_wave3_risk_scalp_oos_py": true,
+      "test_wave_s8_3_audit_py": true,
+      "s8_wave3_dir_oos_json": true,
+      "s8_wave3_risk_scalp_oos_json": true
+    }
+  },
+  "live_health_verification": {
+    "http_endpoints": {
+      "/api/status": {
+        "status_code": 200,
+        "ok": true,
+        "keys": [
+          "agent_mode",
+          "agents",
+          "connectors",
+          "consensus",
+          "database",
+          "phases",
+          "project",
+          "read_only_mode",
+          "timestamp"
+        ]
+      },
+      "/api/regime": {
+        "status_code": 200,
+        "ok": true,
+        "keys": [
+          "bias",
+          "confidence",
+          "metrics",
+          "rationale",
+          "recommended_strategies",
+          "regime",
+          "timestamp"
+        ]
+      }
+    },
+    "running_services": {
+      "system_supervisor": {
+        "pid": 663,
+        "alive": true,
+        "unchanged_since_dec12": true,
+        "cmdline": ".venv/bin/python scripts/system_supervisor.py run"
+      },
+      "flask_interface": {
+        "pid": 688,
+        "alive": true,
+        "unchanged_since_dec12": true,
+        "cmdline": "/home/eudespatricio/ia_trader/.venv/bin/python /home/eudespatricio/ia_trader/flask_interface.py 5000"
+      },
+      "run_paper_simulation": {
+        "pid": 691,
+        "alive": true,
+        "unchanged_since_dec12": true,
+        "cmdline": "/home/eudespatricio/ia_trader/.venv/bin/python /home/eudespatricio/ia_trader/scripts/run_paper_simulation.py 0 15"
+      },
+      "microstructure_collector": {
+        "pid": 693,
+        "alive": true,
+        "unchanged_since_dec12": true,
+        "cmdline": "/home/eudespatricio/ia_trader/.venv/bin/python /home/eudespatricio/ia_trader/scripts/microstructure_collector.py"
+      }
+    },
+    "protected_invariants": {
+      "pilot_start_utc": "2026-11-20 13:15:34",
+      "pilot_start_utc_untouched": true,
+      "pilot_reset_id": "reset_20261120T131532Z_19403899",
+      "ledger_epoch_pos_rowid": "7832",
+      "ledger_epoch_trade_rowid": "431",
+      "quota_epoch_trade_rowid": "431",
+      "paper_positions_count": 191,
+      "paper_positions_open_count": 0,
+      "paper_trades_count": 581,
+      "circuit_breaker_state": [
+        [
+          1,
+          "CLEAR",
+          1,
+          "Cooldown expirado. Sistema liberado.",
+          0,
+          0,
+          1797041173094,
+          0.0,
+          "",
+          0.0,
+          0
+        ]
+      ]
+    },
+    "database_locked_log_scan": {
+      "logs/paper_daemon.log": {
+        "historical_total": 0,
+        "today_2026_12_13_count": 0,
+        "during_sync_session_count": 0,
+        "during_sync_samples": []
+      },
+      "logs/collector.log": {
+        "historical_total": 0,
+        "today_2026_12_13_count": 0,
+        "during_sync_session_count": 0,
+        "during_sync_samples": []
+      },
+      "logs/flask.log": {
+        "historical_total": 0,
+        "today_2026_12_13_count": 0,
+        "during_sync_session_count": 0,
+        "during_sync_samples": []
+      },
+      "datasets/supervisor.log": {
+        "historical_total": 0,
+        "today_2026_12_13_count": 0,
+        "during_sync_session_count": 0,
+        "during_sync_samples": []
+      }
+    }
+  }
+}

@@ -19,6 +19,7 @@ import json
 import signal
 import socket
 import logging
+from logging.handlers import RotatingFileHandler
 import shutil
 import sqlite3
 import os as _os_dbc, sys as _sys_dbc
@@ -51,15 +52,49 @@ HEAL_FAILURE_THRESHOLD = 3
 
 os.makedirs(os.path.join(BASE_DIR, "datasets"), exist_ok=True)
 
-# Configuração de Logger
+# Configuração de Logger (evita poluir datasets/supervisor.log ao importar sob pytest)
 logger = logging.getLogger("system_supervisor")
 logger.setLevel(logging.INFO)
-file_handler = logging.FileHandler(LOG_FILE, encoding="utf-8")
-file_handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] [supervisor] %(message)s"))
+_LOG_FMT = logging.Formatter("[%(asctime)s] [%(levelname)s] [supervisor] %(message)s")
+file_handler: Optional[logging.FileHandler] = None
+if "pytest" not in sys.modules and "PYTEST_CURRENT_TEST" not in os.environ:
+    file_handler = RotatingFileHandler(
+        LOG_FILE, maxBytes=20 * 1024 * 1024, backupCount=2, encoding="utf-8"
+    )
+    file_handler.setFormatter(_LOG_FMT)
+    logger.addHandler(file_handler)
 stream_handler = logging.StreamHandler(sys.stdout)
-stream_handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] [supervisor] %(message)s"))
-logger.addHandler(file_handler)
+stream_handler.setFormatter(_LOG_FMT)
 logger.addHandler(stream_handler)
+
+
+def _pid_has_non_append_fd(pid: Optional[int], target_path: str) -> bool:
+    """Detecta via /proc se `pid` mantém `target_path` aberto sem O_APPEND (evita buraco NUL em copytruncate)."""
+    if not pid or pid <= 0 or not hasattr(os, "O_APPEND"):
+        return False
+    fd_dir = f"/proc/{int(pid)}/fd"
+    fdinfo_dir = f"/proc/{int(pid)}/fdinfo"
+    if not os.path.isdir(fd_dir) or not os.path.isdir(fdinfo_dir):
+        return False
+    abs_target = os.path.realpath(target_path)
+    try:
+        entries = os.listdir(fd_dir)
+    except OSError:
+        return False
+    for fd_name in entries:
+        try:
+            resolved = os.path.realpath(os.path.join(fd_dir, fd_name))
+            if resolved != abs_target:
+                continue
+            with open(os.path.join(fdinfo_dir, fd_name), "r", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("flags:"):
+                        flags_val = int(line.split()[1], 8)
+                        if not (flags_val & os.O_APPEND):
+                            return True
+        except (OSError, ValueError, IndexError):
+            continue
+    return False
 
 
 class ServiceManager:
@@ -461,17 +496,23 @@ class SystemSupervisor:
 
         rotated: Dict[str, bool] = {}
         keep = max(1, int(keep_backups))
-        log_paths = [
-            os.fspath(svc.log_file)
+        svc_entries = [
+            (os.fspath(svc.log_file), getattr(svc, "pid", None))
             for svc in self.services
             if isinstance(getattr(svc, "log_file", None), (str, os.PathLike)) and str(svc.log_file)
         ]
-        for path in log_paths:
+        for path, svc_pid in svc_entries:
             rotated[path] = False
             try:
                 if not os.path.exists(path):
                     continue
                 if os.path.getsize(path) <= max_bytes:
+                    continue
+                if _pid_has_non_append_fd(svc_pid, path):
+                    logger.warning(
+                        f"⚠️ Log {path} mantido aberto sem O_APPEND por PID={svc_pid}; "
+                        "copytruncate ignorado para evitar buraco de bytes NUL."
+                    )
                     continue
                 for idx in range(keep - 1, 0, -1):
                     src = f"{path}.{idx}"
@@ -479,8 +520,11 @@ class SystemSupervisor:
                     if os.path.exists(src):
                         os.replace(src, dst)
                 shutil.copy2(path, f"{path}.1")
-                with open(path, "r+b") as fh:
-                    fh.truncate(0)
+                trunc_fd = os.open(path, os.O_WRONLY | os.O_APPEND)
+                try:
+                    os.ftruncate(trunc_fd, 0)
+                finally:
+                    os.close(trunc_fd)
                 rotated[path] = True
                 logger.info(f"🗂️ Log rotacionado (copytruncate): {path}")
             except Exception as e:

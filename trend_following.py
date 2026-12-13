@@ -71,7 +71,7 @@ class DailyTSMOMStrategy:
 
     def __init__(
         self,
-        lookbacks: List[int] = [20, 50, 100, 200],
+        lookbacks: Optional[List[int]] = None,
         target_vol_ann: float = 0.20,      # 20% a.a.
         vol_window: int = 30,              # Janela de vol 30 dias
         max_leverage: float = 1.5,         # Limite superior de alavancagem
@@ -81,7 +81,7 @@ class DailyTSMOMStrategy:
         slippage: float = 0.0003,          # 0.03% slippage
         annual_funding_rate: float = 0.0365,  # Funding padrão se não houver série específica (0.01%/dia ~ 3.65% a.a.)
     ):
-        self.lookbacks = sorted(lookbacks)
+        self.lookbacks = sorted(lookbacks if lookbacks is not None else [20, 50, 100, 200])
         self.target_vol_ann = target_vol_ann
         self.vol_window = vol_window
         self.max_leverage = max_leverage

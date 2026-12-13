@@ -1,0 +1,354 @@
+{
+  "metadata": {
+    "generated_utc": "2026-12-13T22:52:00+00:00",
+    "role": "e2e-verifier",
+    "repo": "/home/eudespatricio/ia_trader",
+    "closure_date": "2026-12-13",
+    "read_only_on_production": true,
+    "report_path": "/home/eudespatricio/ia_trader/datasets/reports/s8_closure_20261213/05_e2e_go_nogo_consolidation.json"
+  },
+  "overall_verdict": {
+    "patch_s8_closure_verdict": "GO",
+    "operational_infra_closure": "GO",
+    "strategy_and_ml_promotion_status": "HOLD_RETAIN_CHAMPIONS",
+    "summary": "All production services (PIDs 663, 688, 691, 693), DB integrity (0 duplicates, quick_check=ok), live endpoints (/api/status & /api/regime HTTP 200), data freshness, supervisor log/FD hardening, repo_linter (--check ok, 203 files, 0 errors, 0 warnings), and live champion immutability are verified healthy. Both initial test-runner hygiene items were resolved (rmdir models_s82_candidate and pytest.ini addopts = --ignore=tests/ui --ignore=tests/test_dashboard_performance.py): re-verified full non-UI suite 1434 passed, 0 failed, 1 skipped, 6 xfailed (163.64s) plus isolated Playwright suite 10 passed (23.06s). On ML & strategy tracks, 15m/1h retrains and hierarchical agent calibration are strict NO-GO; live Dec 10 15m, Nov 30 1h, and factory agent weights + 72h TTL confidence dampening are retained safely."
+  },
+  "tracks_summary_table": [
+    {
+      "track_id": "S8_Trades_Audit",
+      "owner": "trade-auditor",
+      "report": "datasets/reports/s8_closure_20261213/01_s8_trades_and_model_behavior.json",
+      "status": "COMPLETED",
+      "verdict": "AUDIT_COMPLETE_STRATEGY_HOLD",
+      "key_metrics": {
+        "s8_opened_positions": 8,
+        "s8_opened_side_pct_short": 100.0,
+        "s8_opened_wins_losses": "1W / 7L (12.5% WR)",
+        "s8_opened_pnl_usd": -524.3188,
+        "s8_opened_profit_factor": 0.2705,
+        "s8_opened_sum_r": -5.5938,
+        "s8_including_carryover_count": 9,
+        "s8_including_carryover_pnl_usd": -338.0501,
+        "portfolio_equity_start_to_end_usd": "10862.934 -> 10414.2634 (-4.1303%)",
+        "s8_window_max_dd_pct": 5.2985,
+        "root_cause_100pct_short": "MacroAgent voted 380/380 (100%) SELL, OnChainAgent 0 BUY (317 SELL/67 HOLD), SentimentAgent 0 BUY (218 SELL/157 HOLD); Post-S8-2 TechnicalAgent BUY rose to 20.0% (35/175) but 32/35 died at committee_disagree.",
+        "root_cause_0_scalp": "3708 funnel evals -> 31 Squeeze triggers (100% SELL, 0 BUY); 26/31 rejected by ML 15m >=0.45, 4 committee_disagree, 1 flow_gate_log BLOCKED.",
+        "root_cause_0_swing_4h": "114 funnel evals (120 4h bars) -> 0 Donchian40 breakout triggers (price stayed inside 40-bar channel).",
+        "live_15m_post_s8_2_tb_acc": 0.2353,
+        "live_15m_post_s8_2_skew": 2.5,
+        "live_1h_s8_activity_ge_055": 0.0,
+        "agy_arbiter_calls_in_s8": 0,
+        "circuit_breaker_cooldowns_in_s8": 3
+      }
+    },
+    {
+      "track_id": "ML_15m_Retrain",
+      "owner": "ml-calibrator",
+      "report": "datasets/reports/s8_closure_20261213/02_ml_retrain_and_agent_calibration.json",
+      "status": "COMPLETED",
+      "verdict": "NO-GO",
+      "key_metrics": {
+        "action": "RETAIN_LIVE_CHAMPION_DEC10",
+        "promoted": false,
+        "live_p0_regression_detected": false,
+        "live_15m_ensemble_skew_s8_full": 1.2069,
+        "live_15m_ensemble_skew_post_s8_2": 2.5,
+        "wf_lgbm_log_loss_champ_vs_staged": "1.074802 -> 1.074639",
+        "wf_lgbm_auc_champ_vs_staged": "0.571714 -> 0.572460",
+        "wf_rf_log_loss_champ_vs_staged": "1.075945 -> 1.076250",
+        "wf_rf_auc_champ_vs_staged": "0.571218 -> 0.570654",
+        "ood41k_champ_vs_staged_pf": "1.3794 -> 1.0883",
+        "ood41k_champ_vs_staged_sum_r": "10.5452 -> 2.8690",
+        "failed_gates": [
+          "1a_eval_challenger_joint_lgbm_wf",
+          "1b_eval_challenger_joint_rf_wf",
+          "5d_oos_econ_ood41k_bundle_s0_non_degrad",
+          "5e_oos_econ_ood41k_bundle_s1_non_degrad"
+        ]
+      }
+    },
+    {
+      "track_id": "ML_1h_Retrain",
+      "owner": "ml-calibrator",
+      "report": "datasets/reports/s8_closure_20261213/02_ml_retrain_and_agent_calibration.json",
+      "status": "COMPLETED",
+      "verdict": "NO-GO",
+      "key_metrics": {
+        "action": "RETAIN_LIVE_CHAMPION_NOV30",
+        "promoted": false,
+        "wf_lgbm_log_loss_champ_vs_staged": "1.079616 -> 1.080510",
+        "wf_lgbm_auc_champ_vs_staged": "0.577042 -> 0.576068",
+        "wf_rf_log_loss_champ_vs_staged": "1.08144 -> 1.082073",
+        "wf_rf_auc_champ_vs_staged": "0.57355 -> 0.573330",
+        "oos_2025_2026_activity_at_055_causal": 2e-05,
+        "last_30d_activity_at_055": 0.0,
+        "failed_gates": [
+          "1a_eval_challenger_joint_lgbm_wf",
+          "1b_eval_challenger_joint_rf_wf",
+          "2a_activity_ge_1pct_at_055_causal_oos",
+          "2b_activity_ge_1pct_at_055_causal_post_nov30",
+          "2c_activity_ge_1pct_at_055_staged_30d",
+          "3a_skew_le_2_5_causal_oos_055"
+        ]
+      }
+    },
+    {
+      "track_id": "Agent_Calibration",
+      "owner": "ml-calibrator",
+      "report": "datasets/reports/s8_closure_20261213/02_ml_retrain_and_agent_calibration.json",
+      "status": "COMPLETED",
+      "verdict": "NO-GO",
+      "key_metrics": {
+        "action": "KEEP_FACTORY_WEIGHTS_DO_NOT_ENABLE_HIERARCHICAL",
+        "live_agent_regime_weights_count": 24,
+        "live_weights_all_factory": true,
+        "agent_learning_memory_count": 147,
+        "cf_scored_count": 815,
+        "cf_partial_count": 14,
+        "cf_pending_count": 2,
+        "cf_expired_stale_count": 29,
+        "live_v1b_all147_pf_pnl": "PF 1.519 / $+2160.9",
+        "factory_v0_all147_pf_pnl": "PF 1.361 / $+1717.4",
+        "hierarchical_delta_pf_vs_factory": 0.0,
+        "sample_threshold_roadmap": "Wait for >= 25-30 post-pilot closed trades per active regime (currently SIDEWAYS_RANGE=14, BULL_TREND=8, BEAR_TREND=21, HIGH_VOLATILITY_PANIC=4)"
+      }
+    },
+    {
+      "track_id": "Data_Sync_Hygiene",
+      "owner": "sync-hygiene",
+      "report": "datasets/reports/s8_closure_20261213/03_sync_and_hygiene.json",
+      "status": "COMPLETED",
+      "verdict": "GO",
+      "key_metrics": {
+        "audit_dedup_exact_dups": 0,
+        "audit_dedup_offset_1d_dups": 0,
+        "audit_dedup_funding_dups": 0,
+        "audit_dedup_macro_dups": 0,
+        "audit_dedup_micro_pk_dups": 0,
+        "market_cache_quick_check": "ok",
+        "microstructure_quick_check": "ok",
+        "xrp_aave_15m_count_after": 42137,
+        "xrp_aave_4h_count_after": 13319,
+        "funding_rates_8majors_max_utc": "2026-12-13T16:00:00Z",
+        "macro_crypto_max_date": "2026-12-13",
+        "macro_tradfi_max_date": "2026-12-11",
+        "destructive_prune_executed": false,
+        "supervisor_surgical_fix": "pytest FileHandler guard + RotatingFileHandler + _pid_has_non_append_fd + O_APPEND ftruncate",
+        "cleaned_obsolete_files": [
+          "datasets/reports/audit_20261209/shadow_runner.pid",
+          "datasets/reports/audit_20261209/shadow_runner.log",
+          "data/paper_simulation.db"
+        ]
+      }
+    },
+    {
+      "track_id": "Repo_Linter",
+      "owner": "linter-coder + linter-tester",
+      "report": "datasets/reports/s8_closure_20261213/04_repo_linter_report.json",
+      "status": "COMPLETED",
+      "verdict": "GO",
+      "key_metrics": {
+        "gated_check_ok": true,
+        "gated_files_scanned": 203,
+        "gated_errors": 0,
+        "gated_warnings": 0,
+        "gated_suppressed_legacy": 357,
+        "new_closure_files_strict_no_baseline_errors": 0,
+        "requested_4path_strict_no_baseline_errors": 2,
+        "requested_4path_strict_note": "trend_following.py lines 17-18 have 2 legacy baseline-suppressed L009 unused imports (field, Tuple); scripts/repo_linter.py, tests/test_repo_linter.py, tests/test_s8_closure_invariants.py have 0 findings under --strict --no-baseline",
+        "report_04_file_count_delta": "201 pre-merge -> 203 post-merge (+tests/test_repo_linter.py, +tests/test_s8_closure_invariants.py)"
+      }
+    },
+    {
+      "track_id": "Full_Pytest_E2E",
+      "owner": "e2e-verifier",
+      "report": "datasets/reports/s8_closure_20261213/05_e2e_go_nogo_consolidation.json",
+      "status": "COMPLETED",
+      "verdict": "GO",
+      "key_metrics": {
+        "final_pytest_q_post_hygiene_fix": {
+          "command": ".venv/bin/python -m pytest -q",
+          "exit_code": 0,
+          "passed": 1434,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 1,
+          "xfailed": 6,
+          "duration_s": 163.64,
+          "hygiene_fixes_applied": [
+            "Removed empty leftover directory models_s82_candidate/",
+            "Updated pytest.ini addopts to --ignore=tests/ui --ignore=tests/test_dashboard_performance.py"
+          ]
+        },
+        "pre_fix_baseline_unfiltered_pytest_q": {
+          "exit_code": 1,
+          "passed": 1227,
+          "failed": 217,
+          "errors": 8,
+          "skipped": 1,
+          "xfailed": 6,
+          "duration_s": 161.56,
+          "root_causes": [
+            "tests/test_dashboard_performance.py (Playwright sync_playwright UI suite in tests/ instead of tests/ui/) leaves a running asyncio event loop, causing 216 test failures + 8 teardown errors on subsequent asyncio.run() calls",
+            "Empty leftover directory models_s82_candidate/ (Dec 13 19:31) hijacks tests/test_wave_s8_2_ml.py:394 cand_dir check"
+          ]
+        },
+        "isolated_dashboard_perf_suite": {
+          "command": ".venv/bin/python -m pytest -q tests/test_dashboard_performance.py",
+          "exit_code": 0,
+          "passed": 10,
+          "failed": 0,
+          "duration_s": 23.06
+        },
+        "closure_and_wave3_suites_isolated": {
+          "command": ".venv/bin/python -m pytest tests/test_repo_linter.py tests/test_s8_closure_invariants.py tests/test_wave_s8_3_audit.py tests/test_system_supervisor.py -q",
+          "exit_code": 0,
+          "passed": 93,
+          "failed": 0,
+          "duration_s": 1.91
+        }
+      }
+    },
+    {
+      "track_id": "Live_Daemon_Health",
+      "owner": "e2e-verifier",
+      "report": "datasets/reports/s8_closure_20261213/05_e2e_go_nogo_consolidation.json",
+      "status": "COMPLETED",
+      "verdict": "GO",
+      "key_metrics": {
+        "http_api_status": 200,
+        "http_api_regime": 200,
+        "live_regime": "SIDEWAYS_RANGE",
+        "processes_alive": {
+          "system_supervisor": {
+            "pid": 663,
+            "alive": true
+          },
+          "flask_interface": {
+            "pid": 688,
+            "alive": true
+          },
+          "run_paper_simulation": {
+            "pid": 691,
+            "alive": true
+          },
+          "microstructure_collector": {
+            "pid": 693,
+            "alive": true
+          }
+        },
+        "pilot_start_utc": "2026-11-20 13:15:34",
+        "pilot_start_utc_intact": true,
+        "circuit_breaker_status": "CLEAR",
+        "circuit_breaker_is_trading_allowed": 1,
+        "log_critical_or_db_locked_tail2000": {
+          "logs/paper_daemon.log": 0,
+          "logs/collector.log": 0,
+          "logs/flask.log": 0,
+          "datasets/supervisor.log": 0
+        }
+      }
+    }
+  ],
+  "e2e_verification_evidence": {
+    "linter_gated": {
+      "command": ".venv/bin/python scripts/repo_linter.py --check --json",
+      "exit_code": 0,
+      "ok": true,
+      "files_scanned": 203,
+      "errors": 0,
+      "warnings": 0,
+      "suppressed": 357
+    },
+    "linter_strict_4paths": {
+      "command": ".venv/bin/python scripts/repo_linter.py --strict --no-baseline --paths scripts/repo_linter.py tests/test_repo_linter.py tests/test_s8_closure_invariants.py trend_following.py --json",
+      "exit_code": 1,
+      "ok": false,
+      "files_scanned": 4,
+      "errors": 2,
+      "findings": [
+        {
+          "path": "trend_following.py",
+          "line": 17,
+          "rule_id": "L009",
+          "message": "Unused import 'field' (bound as 'field')"
+        },
+        {
+          "path": "trend_following.py",
+          "line": 18,
+          "rule_id": "L009",
+          "message": "Unused import 'Tuple' (bound as 'Tuple')"
+        }
+      ]
+    },
+    "linter_strict_3new_paths": {
+      "command": ".venv/bin/python scripts/repo_linter.py --strict --no-baseline --paths scripts/repo_linter.py tests/test_repo_linter.py tests/test_s8_closure_invariants.py --json",
+      "exit_code": 0,
+      "ok": true,
+      "files_scanned": 3,
+      "errors": 0,
+      "warnings": 0
+    },
+    "db_audit_and_dedup": {
+      "command": ".venv/bin/python scripts/audit_and_dedup_candles.py --check",
+      "exit_code": 0,
+      "exact_duplicates_total": 0,
+      "offset_1d_duplicates_total": 0,
+      "total_removable_candles": 0,
+      "funding_rates_duplicates": 0,
+      "macro_daily_duplicates": 0,
+      "seams_detected": 21,
+      "market_cache_quick_check": "ok",
+      "microstructure_quick_check": "ok",
+      "microstructure_pk_duplicates": 0
+    },
+    "cross_check_reports_01_to_04": {
+      "all_numbers_verified_against_live_ro_db_and_disk": true,
+      "zero_fabricated_numbers": true,
+      "live_models_sha256_untouched": {
+        "models/lgbm_15m_v1.joblib": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+        "models/rf_15m_v1.joblib": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4",
+        "models/lgbm_model_v1.joblib": "d0873e7c8e5db762d24baebf1e2c9ed7cb1a5ae41b7a163c26cde006a0f54acf",
+        "models/rf_model_v1.joblib": "353b3ef0aca94a4fdc3a1948d32d391881c5a54f92d1ba84f934d3885898985d"
+      },
+      "deltas_explained": [
+        "04_repo_linter_report.json scanned 201 files pre-merge vs 203 files post-merge (+tests/test_repo_linter.py, +tests/test_s8_closure_invariants.py).",
+        "microstructure.db row counts grew slightly since 03_sync_and_hygiene.json due to live collector (binance_series 7687017->7687368, book_features 2436428->2437468, derivs 628578->628850, tick_agg 679481->679806, liquidations 277794->277841)."
+      ]
+    }
+  },
+  "s9_p3_roadmap_priorities": [
+    {
+      "priority": "P2_RESOLVED_PYTEST_HYGIENE",
+      "title": "Move UI Playwright Test File to tests/ui/ on Next UI Refactor",
+      "actions": [
+        "Done in closure: removed empty models_s82_candidate/ and added --ignore=tests/test_dashboard_performance.py to pytest.ini (1434 passed, 0 failed + 10/10 isolated Playwright).",
+        "Follow-up: relocate tests/test_dashboard_performance.py into tests/ui/ when the deferred UI test migration is executed."
+      ]
+    },
+    {
+      "priority": "P1_STRATEGY_DIRECTIONAL_LOCK",
+      "title": "Resolve Macro/OnChain/Sentiment Unanimous Bearish Lock & Counterfactual Calibration",
+      "actions": [
+        "Audit why MacroAgent (380/380 SELL), OnChainAgent (0 BUY), and SentimentAgent (0 BUY) locked out all BUY entries during S8 despite positive BUY counterfactual expectancy (S8 BUY n=95 r_4h=+0.742R vs SELL n=386 r_4h=-0.088R).",
+        "Investigate why `agy` CLI arbiter never triggered in S8 (65/68 discordant counterfactuals short-circuited at base_decision==HOLD) and attach `paper_daemon.log` handler to `ia_trader.consensus` and `ia_trader.chatgpt_assistant` loggers."
+      ]
+    },
+    {
+      "priority": "P1_ML_15M_AND_1H_REDESIGN",
+      "title": "Improve 15m OOD Generalization (RF Skew) & Fix 1h Activity Collapse",
+      "actions": [
+        "Investigate RF 15m post-S8-2 SELL skew (4.83x) and OOD3 degradation (TB acc 15.4% on NEAR/DOGE/LINK) before next retrain cycle.",
+        "Address 1h model near-zero activity at >=0.55 threshold (0.00% on Last_30d/S8) via calibration/threshold/horizon redesign rather than promoting low-activity bundles."
+      ]
+    },
+    {
+      "priority": "P2_INFRA_AND_DB",
+      "title": "Chunked Microstructure Retention, Linter Polish & Baseline Debt Burn-Down",
+      "actions": [
+        "Refactor `data/db_maintenance.py:prune_microstructure_history` from monolithic DELETE to chunked WAL-safe batch deletes (`batch_size=5000` with yield) before running 45d retention prune (~777k rows) alongside live collector.",
+        "Clean up remaining `tests/test_wave_s8_3_audit.py` P2 findings and `scripts/repo_linter.py` P3 items (`bool` dict key collision in L008, `uri=True` check in L011), and burn down legacy L009/L006 baseline items (including `trend_following.py:17-18`)."
+      ]
+    }
+  ]
+}
