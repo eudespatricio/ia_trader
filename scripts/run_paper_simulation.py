@@ -466,9 +466,13 @@ class PaperTradingDaemon:
                         )
                 elif judge is not None:
                     judge.llm_timeout_seconds = max(float(getattr(judge, "llm_timeout_seconds", 24.0) or 24.0), 24.0)
-        self.loader = loader or DataLoader()
+        self.loader = loader or DataLoader(db_path=self.engine.db_path)
         self.fe = fe or FeatureEngineer()
-        self.scanner = golden_pot_agent or GoldenPotAgent(min_volume_usd=20_000_000.0, cache_ttl_seconds=300)
+        self.scanner = golden_pot_agent or GoldenPotAgent(
+            min_volume_usd=20_000_000.0,
+            db_path=self.engine.db_path,
+            cache_ttl_seconds=300,
+        )
         self.tape_agent = tape_agent or TapeReadingAgent()
         self.last_tape: Optional[Dict[str, object]] = None   # último voto do tape (telemetria)
         self.is_running = False
@@ -3268,6 +3272,44 @@ class PaperTradingDaemon:
                 if getattr(self, "_ml_retrain_proc", None) is proc:
                     self._ml_retrain_proc = None
 
+    @staticmethod
+    def _format_wf_metrics_summary(rep: Dict[str, Any]) -> str:
+        """Formata métricas OOS Walk-Forward (N, F1, ECE, LogLoss, AUC, shares) quando presentes."""
+        if not isinstance(rep, dict):
+            return ""
+        parts: List[str] = []
+        n_samples = rep.get("samples_evaluated")
+        if n_samples is not None:
+            try:
+                parts.append(f"N={int(n_samples)}")
+            except (TypeError, ValueError) as exc:
+                logger.debug(f"Ignorando samples_evaluated inválido no resumo WF: {exc}")
+        for label, keys in (
+            ("F1", ("challenger_f1_macro", "f1_macro")),
+            ("ECE", ("challenger_ece", "ece")),
+            ("LogLoss", ("challenger_log_loss", "log_loss")),
+            ("AUC", ("challenger_roc_auc_ovr", "roc_auc_ovr")),
+        ):
+            for key in keys:
+                val = rep.get(key)
+                if val is not None:
+                    try:
+                        parts.append(f"{label}={float(val):.4f}")
+                    except (TypeError, ValueError) as exc:
+                        logger.debug(f"Ignorando métrica WF inválida ({key}): {exc}")
+                    break
+        shares = rep.get("predicted_class_shares")
+        if isinstance(shares, dict) and shares:
+            clean_shares: Dict[str, float] = {}
+            for k, v in shares.items():
+                try:
+                    clean_shares[str(k)] = round(float(v), 4)
+                except (TypeError, ValueError):
+                    continue
+            if clean_shares:
+                parts.append(f"predicted_class_shares={clean_shares}")
+        return " | ".join(parts)
+
     def _run_ml_retrain_subprocess(
         self,
         mode: str,
@@ -3428,14 +3470,26 @@ class PaperTradingDaemon:
         raw_reports: Dict[str, Any] = payload[report_key]
         reports: Dict[str, Dict[str, Any]] = {}
         log_prefix = "[ML EVOLUTION 24H:15m" if str(mode) == "15m" else "[ML EVOLUTION 24H"
+        wf_markers = ("Walk-Forward", "ECE=", "predicted_class_shares", "F1")
+        wf_lines = [
+            ln.strip()
+            for ln in (stderr_raw or "").splitlines()
+            if ln.strip() and any(marker in ln for marker in wf_markers)
+        ]
+        if wf_lines:
+            wf_diag = "\n".join(wf_lines[-10:])[:1200]
+            logger.info(f"{log_prefix}:{mode}] WF stderr summary:\n{wf_diag}")
+
         for mt, rep in raw_reports.items():
             rep_dict = rep if isinstance(rep, dict) else {"status": "ERROR", "model_type": str(mt), "error": repr(rep)}
             reports[str(mt)] = rep_dict
             detail = rep_dict.get("rationale") or rep_dict.get("reason") or rep_dict.get("error")
+            wf_summary = self._format_wf_metrics_summary(rep_dict)
+            suffix = f" | {wf_summary}" if wf_summary else ""
             if rep_dict.get("status") == "ERROR":
-                logger.warning(f"{log_prefix}:{mt}] Falha no retreinamento: {detail}")
+                logger.warning(f"{log_prefix}:{mt}] Falha no retreinamento: {detail}{suffix}")
             else:
-                logger.info(f"{log_prefix}:{mt}] {rep_dict.get('status')}: {detail}")
+                logger.info(f"{log_prefix}:{mt}] {rep_dict.get('status')}: {detail}{suffix}")
         return reports
 
     def _run_daily_ml_retrain_models(self, db_path: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
@@ -3463,7 +3517,9 @@ class PaperTradingDaemon:
                     rep = mgr.run_retraining_cycle(model_type=mt, calibration_method="platt")
                     reports[mt] = rep
                     detail = rep.get("rationale") or rep.get("reason")
-                    logger.info(f"[ML EVOLUTION 24H:{mt}] {rep.get('status')}: {detail}")
+                    wf_summary = self._format_wf_metrics_summary(rep)
+                    suffix = f" | {wf_summary}" if wf_summary else ""
+                    logger.info(f"[ML EVOLUTION 24H:{mt}] {rep.get('status')}: {detail}{suffix}")
                 except Exception as exc:  # noqa: BLE001
                     logger.warning(f"[ML EVOLUTION 24H:{mt}] Falha no retreinamento: {exc}")
                     reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
@@ -3500,7 +3556,9 @@ class PaperTradingDaemon:
                     rep = mgr.run_15m_retraining_cycle(model_type=mt, calibration_method="platt")
                     reports[mt] = rep
                     detail = rep.get("rationale") or rep.get("reason")
-                    logger.info(f"[ML EVOLUTION 24H:15m:{mt}] {rep.get('status')}: {detail}")
+                    wf_summary = self._format_wf_metrics_summary(rep)
+                    suffix = f" | {wf_summary}" if wf_summary else ""
+                    logger.info(f"[ML EVOLUTION 24H:15m:{mt}] {rep.get('status')}: {detail}{suffix}")
                 except Exception as exc:  # noqa: BLE001
                     logger.warning(f"[ML EVOLUTION 24H:15m:{mt}] Falha no retreinamento 15m: {exc}")
                     reports[mt] = {"status": "ERROR", "model_type": mt, "error": str(exc)}
@@ -3740,6 +3798,9 @@ class PaperTradingDaemon:
                 self._ml_retrain_task = None
             await self.loader.close()
             logger.info("Daemon de Paper Trading encerrado graciosamente.")
+
+
+_format_wf_metrics_summary = PaperTradingDaemon._format_wf_metrics_summary
 
 
 async def main():

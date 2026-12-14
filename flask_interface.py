@@ -140,7 +140,7 @@ def verify_login(username: Any, password: Any) -> Optional[bool]:
 
 
 _LOOPBACK_ADDRS = ("127.0.0.1", "::1")
-_PROXY_HEADERS = ("X-Forwarded-For", "X-Real-IP", "Forwarded", "CF-Connecting-IP", "True-Client-IP")
+_PROXY_HEADERS = ("X-Forwarded-For", "X-Real-IP", "Forwarded", "CF-Connecting-IP", "True-Client-IP", "CF-Ray")
 
 
 def _config_access_allowed() -> bool:
@@ -157,6 +157,17 @@ def _config_access_allowed() -> bool:
 
 def _config_forbidden():
     return jsonify({"status": "error", "msg": "Acesso a /api/config restrito a localhost ou JWT válido"}), 403
+
+
+def _privileged_access_allowed() -> bool:
+    """Rotas privilegiadas só aceitam loopback direto (sem header de proxy) ou JWT válido."""
+    return _config_access_allowed()
+
+
+def _privileged_forbidden(route_label: Optional[str] = None):
+    target = route_label or "rota privilegiada"
+    msg = f"Acesso a {target} restrito a localhost ou JWT válido"
+    return jsonify({"status": "error", "msg": msg, "message": msg}), 403
 
 
 # ============================================================================
@@ -1532,6 +1543,8 @@ def api_chart(symbol: str, timeframe: str):
 @app.route("/api/refresh-symbol/<symbol>/<timeframe>", methods=["POST", "GET"])
 def refresh_symbol(symbol: str, timeframe: str):
     """Atualiza o cache SQLite sob demanda com dados públicos da Bitget."""
+    if not _privileged_access_allowed():
+        return _privileged_forbidden("/api/refresh-symbol")
     sym = symbol.upper()
     tf = timeframe.lower()
     dl = None
@@ -1750,6 +1763,8 @@ def api_get_simulation_settings():
 @app.route("/api/simulation/settings", methods=["POST"])
 def api_update_simulation_settings():
     """Atualiza o modo de operação e os limites do robô de simulação."""
+    if not _privileged_access_allowed():
+        return _privileged_forbidden("/api/simulation/settings")
     data = request.get_json(silent=True) or {}
     mode = data.get("operation_mode") or data.get("mode")
     reset_quotas = bool(data.get("reset_today_quotas") or data.get("reset_quotas"))
@@ -2828,6 +2843,8 @@ def api_telemetry_circuit_breaker():
 @app.route("/api/telemetry/circuit-breaker/reset", methods=["POST"])
 def api_circuit_breaker_reset():
     """Reset manual supervisionado do circuit breaker."""
+    if not _privileged_access_allowed():
+        return _privileged_forbidden("/api/telemetry/circuit-breaker/reset")
     try:
         data = request.get_json(silent=True) or {}
         note = data.get("note", "Reset manual via Dashboard")
@@ -2850,6 +2867,8 @@ def api_circuit_breaker_reset():
 @app.route("/api/telemetry/emergency-stop", methods=["POST"])
 def api_emergency_stop():
     """Parada total de emergência imediata."""
+    if not _privileged_access_allowed():
+        return _privileged_forbidden("/api/telemetry/emergency-stop")
     try:
         data = request.get_json(silent=True) or {}
         reason = data.get("reason", "Parada de emergência acionada via API/Dashboard")
@@ -3069,6 +3088,8 @@ def api_educational_explain():
 @app.route("/api/voice/command", methods=["POST"])
 def api_voice_command():
     """Processa comandos em linguagem natural (voz ou texto)."""
+    if not _privileged_access_allowed():
+        return _privileged_forbidden("/api/voice/command")
     data = request.get_json(silent=True) or {}
     command_str = data.get("command") or data.get("transcript") or ""
     from voice_commands import VoiceCommandDispatcher

@@ -143,25 +143,26 @@ def _paper_engine(tmp_path):
     return PaperTradingEngine(initial_capital=10_000.0, db_path=str(tmp_path / "p.db"), restore=False)
 
 
-@pytest.mark.xfail(reason="Backtest/A-B/phase4 NUNCA passam volume_sma/atr_median; piloto idem: vetos VOLATILITY_SPIKE "
-                          "e ILLIQUIDITY do RiskSentinel são inertes em AMBOS (docs/AB_CONSENSO_RESULTADOS.md). "
-                          "Paridade existe, mas a FUNCIONALIDADE não: fonte de verdade = implementar no contexto de ambos.",
-                   strict=False)
 def test_pilot_context_feeds_sentinel_baselines():
-    from data.feature_engineering import FeatureEngineer
-    import pandas as pd
+    from data.live_context_enricher import LiveContextEnricher
     df = pa.load_closed_candles("BTCUSDT", 900)
     feat = pa.build_features(df)
-    ctx = feat.iloc[-1].to_dict()   # exatamente o que evaluate_swing_opportunities passa
+    enricher = LiveContextEnricher(
+        cache_db_path=pa.DB_PATH,
+        micro_db_path=os.path.join(ROOT, "datasets", "microstructure.db"),
+    )
+    ctx = enricher.enrich("BTCUSDT", feat.iloc[-1], feat, int(feat.iloc[-1]["timestamp"]), timeframe="1h")
     assert ctx.get("volume_sma") and ctx.get("atr_median")
 
 
-@pytest.mark.xfail(reason="Sentiment/Macro/OnChain recebem contexto vazio no piloto (sem fear_and_greed/dxy/vix/stablecoin) "
-                          "-> sempre HOLD 'sem dados'; backtest phase4 usa F&G/DXY/VIX/stablecoins reais (D-1).",
-                   strict=False)
 def test_pilot_context_feeds_macro_sentiment_onchain():
+    from data.live_context_enricher import LiveContextEnricher
     feat = pa.build_features(pa.load_closed_candles("BTCUSDT", 900))
-    ctx = feat.iloc[-1].to_dict()
+    enricher = LiveContextEnricher(
+        cache_db_path=pa.DB_PATH,
+        micro_db_path=os.path.join(ROOT, "datasets", "microstructure.db"),
+    )
+    ctx = enricher.enrich("BTCUSDT", feat.iloc[-1], feat, int(feat.iloc[-1]["timestamp"]), timeframe="1h")
     assert all(ctx.get(k) is not None for k in ("fear_and_greed", "dxy_ret_5d", "vix_value", "stablecoin_growth_pct_30d"))
 
 

@@ -76,15 +76,17 @@ def boot_mean_ci(x, n=5000, seed=42):
 
 
 def load():
-    c = sqlite3.connect(DB)
-    d = {
-        "trades": pd.read_sql("select rowid as _rowid, * from paper_trades order by timestamp", c),
-        "pos": pd.read_sql("select * from paper_positions", c),
-        "pf": pd.read_sql("select * from paper_portfolio order by timestamp", c),
-        "cb": pd.read_sql("select * from circuit_breaker_events order by timestamp", c),
-        "set": pd.read_sql("select * from simulation_settings", c),
-    }
-    c.close()
+    c = sqlite3.connect(f"file:{os.path.abspath(DB)}?mode=ro", uri=True, timeout=15.0)
+    try:
+        d = {
+            "trades": pd.read_sql("select rowid as _rowid, * from paper_trades order by timestamp", c),
+            "pos": pd.read_sql("select * from paper_positions", c),
+            "pf": pd.read_sql("select * from paper_portfolio order by timestamp", c),
+            "cb": pd.read_sql("select * from circuit_breaker_events order by timestamp", c),
+            "set": pd.read_sql("select * from simulation_settings", c),
+        }
+    finally:
+        c.close()
     return d
 
 
@@ -92,7 +94,8 @@ def build_positions(d):
     t = d["trades"].copy()
     t["notional"] = t.price * t.quantity
     t["is_open"] = t.action.str.startswith("OPEN")
-    t["cost"] = t.notional * COST_SIDE
+    t["is_funding"] = t.action == "FUNDING"
+    t["cost"] = np.where(t["is_funding"], 0.0, t.notional * COST_SIDE)
     # pnl nas linhas de fechamento já é líquido da taxa de saída BOOKED -> reconstitui bruto
     t["gross"] = np.where(t.is_open, 0.0, t.pnl + t.fee)
     closed_ids = set(d["pos"].loc[d["pos"].status == "CLOSED", "position_id"])
@@ -302,7 +305,7 @@ def main():
     weeks_pos = float("nan")
     if n:
         day = pd.to_datetime(P.t_close, unit="ms", utc=True).dt.floor("D")
-        s = (P.net_stress.groupby(day.values).sum() / INITIAL_CAPITAL)
+        s = (P.net_stress.groupby(day).sum() / INITIAL_CAPITAL)
         idx = pd.date_range(pd.Timestamp(start_ms, unit="ms", tz="UTC").floor("D"),
                             pd.Timestamp(now_ms, unit="ms", tz="UTC").floor("D"), freq="D")
         s = s.reindex(idx, fill_value=0.0)

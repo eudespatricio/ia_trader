@@ -94,6 +94,10 @@ class GoldenPotAgent:
     Opera em multi-pares com atualização assíncrona periódica e persistência SQLite.
     """
 
+    DEFAULT_DB_PATH = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datasets", "market_cache.db"
+    )
+
     def __init__(
         self,
         min_volume_usd: float = 20_000_000.0,
@@ -104,9 +108,7 @@ class GoldenPotAgent:
     ):
         self.min_volume_usd = float(min_volume_usd)
         self.cache_ttl_seconds = cache_ttl_seconds
-        self.db_path = db_path or os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datasets", "market_cache.db"
-        )
+        self.db_path = db_path or self.DEFAULT_DB_PATH
         self.binance = binance_connector or BinanceConnector()
         self.bitget = bitget_connector or BitgetConnector()
 

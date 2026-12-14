@@ -248,6 +248,13 @@ class PerformanceTracker:
             except Exception:
                 open_pos_ids = set()
 
+            open_fees_by_pos: Dict[str, float] = {}
+            for t in trades:
+                if str(t.get("action", "")).startswith("OPEN_"):
+                    pid = str(t.get("position_id") or "")
+                    if pid:
+                        open_fees_by_pos[pid] = open_fees_by_pos.get(pid, 0.0) + float(t.get("fee", 0.0) or 0.0)
+
             raw_closing = [
                 t for t in trades
                 if not str(t.get("action", "")).startswith("OPEN_")
@@ -275,11 +282,14 @@ class PerformanceTracker:
                 if all(str(l.get("action", "")) == "FUNDING" for l in legs):
                     continue
                 last_leg = legs[-1]
+                entry_fee = open_fees_by_pos.get(pid, 0.0)
+                exit_fee = sum(float(l.get("fee", 0.0) or 0.0) for l in legs)
                 closing_trades.append({
                     **last_leg,
                     "position_id": pid,
-                    "pnl": sum(float(l.get("pnl", 0.0)) for l in legs),
-                    "fee": sum(float(l.get("fee", 0.0)) for l in legs),
+                    "pnl": sum(float(l.get("pnl", 0.0) or 0.0) for l in legs) - entry_fee,
+                    "fee": exit_fee + entry_fee,
+                    "entry_fee": entry_fee,
                     "rationale": " | ".join(str(l.get("rationale", "")) for l in legs if l.get("rationale")),
                 })
 

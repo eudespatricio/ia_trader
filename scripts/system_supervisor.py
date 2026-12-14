@@ -27,7 +27,7 @@ _sys_dbc.path.insert(0, _os_dbc.path.dirname(_os_dbc.path.dirname(_os_dbc.path.a
 from db_conn import connect as _db_connect
 import subprocess
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Optional, Set
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PYTHON_BIN = os.path.join(BASE_DIR, ".venv", "bin", "python")
@@ -35,6 +35,7 @@ if not os.path.exists(PYTHON_BIN):
     PYTHON_BIN = sys.executable
 
 CLOUDFLARED_BIN = os.path.join(BASE_DIR, "bin", "cloudflared")
+TUNNEL_TARGET_URL = "http://127.0.0.1:5000"
 DB_PATH = os.path.join(BASE_DIR, "datasets", "market_cache.db")
 MICRO_DB_PATH = os.path.join(BASE_DIR, "datasets", "microstructure.db")
 DEFAULT_SERVICE_ENV = {
@@ -95,6 +96,60 @@ def _pid_has_non_append_fd(pid: Optional[int], target_path: str) -> bool:
         except (OSError, ValueError, IndexError):
             continue
     return False
+
+
+def _normalized_tunnel_targets(target_url: str) -> Set[str]:
+    """Normaliza a URL alvo do túnel incluindo equivalente loopback 127.0.0.1/localhost."""
+    base = (target_url or "").strip().rstrip("/")
+    if not base:
+        return set()
+    targets: Set[str] = {base}
+    if "://127.0.0.1" in base:
+        targets.add(base.replace("://127.0.0.1", "://localhost", 1))
+    elif "://localhost" in base:
+        targets.add(base.replace("://localhost", "://127.0.0.1", 1))
+    return targets
+
+
+def find_tunnel_pids(target_url: str = TUNNEL_TARGET_URL) -> List[int]:
+    """Retorna PIDs ordenados de `cloudflared tunnel` para a URL alvo exata via /proc."""
+    accepted_targets = _normalized_tunnel_targets(target_url)
+    if not accepted_targets:
+        return []
+    self_pid = os.getpid()
+    matched: List[int] = []
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return []
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        pid = int(entry)
+        if pid <= 0 or pid == self_pid:
+            continue
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                raw = fh.read()
+        except OSError:
+            continue
+        if not raw:
+            continue
+        raw_bytes = raw.encode("utf-8", errors="ignore") if isinstance(raw, str) else raw
+        argv = [part.decode("utf-8", errors="ignore") for part in raw_bytes.split(b"\x00") if part]
+        if not argv or os.path.basename(argv[0]) != "cloudflared":
+            continue
+        if "tunnel" not in argv[1:]:
+            continue
+        url_matched = False
+        for arg in argv[1:]:
+            cand = arg.split("=", 1)[1].rstrip("/") if arg.startswith("--url=") else arg.rstrip("/")
+            if cand in accepted_targets:
+                url_matched = True
+                break
+        if url_matched:
+            matched.append(pid)
+    return sorted(matched)
 
 
 class ServiceManager:
@@ -313,7 +368,7 @@ class SystemSupervisor:
         # 3. Serviço Cloudflare Tunnel
         self.tunnel_service = ServiceManager(
             name="cloudflare_tunnel",
-            cmd=[CLOUDFLARED_BIN, "tunnel", "--url", "http://127.0.0.1:5000"],
+            cmd=[CLOUDFLARED_BIN, "tunnel", "--url", TUNNEL_TARGET_URL],
             check_type="process"
         )
 
@@ -375,6 +430,70 @@ class SystemSupervisor:
         except Exception as e:
             logger.debug(f"Aviso ao persistir supervisor_state.json: {e}")
 
+    def cleanup_duplicate_tunnels(
+        self,
+        keep_pid: Optional[int] = None,
+        target_url: str = TUNNEL_TARGET_URL,
+        grace_s: float = 2.0,
+    ) -> List[int]:
+        """Encerra túneis `cloudflared` duplicados para `target_url`, preservando um único PID."""
+        pids = find_tunnel_pids(target_url=target_url)
+        if len(pids) <= 1:
+            return []
+        if keep_pid is not None and keep_pid in pids:
+            keeper = keep_pid
+        elif self.tunnel_service.pid is not None and self.tunnel_service.pid in pids:
+            keeper = self.tunnel_service.pid
+        else:
+            keeper = pids[0]
+
+        duplicates = [pid for pid in pids if pid != keeper]
+        sigkill_fallback = getattr(signal, "SIGKILL", signal.SIGTERM)
+        terminated: List[int] = []
+        pending_wait: List[int] = []
+
+        for pid in duplicates:
+            try:
+                os.kill(pid, signal.SIGTERM)
+                terminated.append(pid)
+                pending_wait.append(pid)
+            except ProcessLookupError:
+                continue
+            except OSError as exc:
+                logger.warning(f"⚠️ [cloudflare_tunnel] Falha ao encerrar duplicado PID={pid}: {exc}")
+
+        if pending_wait and grace_s > 0:
+            deadline = time.monotonic() + float(grace_s)
+            while pending_wait and time.monotonic() < deadline:
+                still_alive: List[int] = []
+                for pid in pending_wait:
+                    try:
+                        os.kill(pid, 0)
+                        still_alive.append(pid)
+                    except OSError:
+                        continue
+                if not still_alive:
+                    pending_wait = []
+                    break
+                pending_wait = still_alive
+                time.sleep(min(0.1, max(0.01, deadline - time.monotonic())))
+
+        for pid in pending_wait:
+            try:
+                os.kill(pid, 0)
+            except OSError:
+                continue
+            try:
+                os.kill(pid, sigkill_fallback)
+            except OSError as exc:
+                logger.warning(f"⚠️ [cloudflare_tunnel] Falha ao enviar SIGKILL ao duplicado PID={pid}: {exc}")
+
+        if terminated:
+            logger.warning(
+                f"🧹 [cloudflare_tunnel] Túneis duplicados encerrados={terminated}; PID preservado={keeper}."
+            )
+        return terminated
+
     def adopt_existing_processes(self):
         """Descobre processos já em execução no SO para não duplicar instâncias."""
         import subprocess
@@ -402,15 +521,15 @@ class SystemSupervisor:
             pass
 
         try:
-            # Procura cloudflared
-            out = subprocess.check_output(["pgrep", "-f", "cloudflared tunnel"], text=True, stderr=subprocess.DEVNULL)
-            pids = [int(p) for p in out.strip().split() if p.isdigit()]
+            # Procura cloudflared apontando exclusivamente para TUNNEL_TARGET_URL
+            pids = find_tunnel_pids(TUNNEL_TARGET_URL)
             if pids and not self.tunnel_service.is_running():
                 self.tunnel_service.pid = pids[0]
                 self.tunnel_service.start_time = time.time()
                 logger.info(f"🔗 [cloudflare_tunnel] Adotou túnel existente (PID={pids[0]}).")
-        except Exception:
-            pass
+            self.cleanup_duplicate_tunnels(keep_pid=self.tunnel_service.pid)
+        except Exception as exc:
+            logger.debug(f"Aviso ao adotar cloudflared: {exc}")
 
         try:
             # Procura o coletor de microestrutura
@@ -433,6 +552,9 @@ class SystemSupervisor:
                     svc.auto_heal()
             else:
                 svc.consecutive_failures = 0
+
+        if self.tunnel_service in self.services:
+            self.cleanup_duplicate_tunnels(keep_pid=self.tunnel_service.pid)
 
         self.maybe_checkpoint_wal()
         self.maybe_rotate_logs()

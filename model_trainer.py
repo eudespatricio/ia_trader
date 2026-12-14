@@ -595,6 +595,31 @@ class CalibratedMulticlassModel:
 # 4. MOTOR ORQUESTRADOR: ModelTrainer
 # =====================================================================
 
+def _resolve_effective_n_jobs(requested_n_jobs: Optional[int] = None) -> int:
+    """Resolve n_jobs respeitando teto opcional de ML_RETRAIN_MAX_THREADS / OMP_NUM_THREADS."""
+    env_cap: Optional[int] = None
+    for env_name in ("ML_RETRAIN_MAX_THREADS", "OMP_NUM_THREADS"):
+        raw = os.getenv(env_name)
+        if raw is None or not str(raw).strip():
+            continue
+        try:
+            parsed = int(str(raw).strip())
+            if parsed > 0:
+                env_cap = parsed
+                break
+        except (TypeError, ValueError):
+            continue
+
+    if requested_n_jobs is None:
+        return env_cap if env_cap is not None else 12
+    req = int(requested_n_jobs)
+    if req == 0:
+        return env_cap if env_cap is not None else 12
+    if env_cap is not None:
+        return env_cap if req < 0 else min(req, env_cap)
+    return req
+
+
 class ModelTrainer:
     """
     Gerenciador de treinamento, calibração e validação de modelos preditivos.
@@ -609,7 +634,7 @@ class ModelTrainer:
         multiple_tp: float = 1.5,
         multiple_sl: float = 1.0,
         confidence_threshold: float = 0.55,
-        n_jobs: int = 12,
+        n_jobs: Optional[int] = None,
         models_dir: Optional[str] = None,
         calibration_method: str = "none",
         class_weight: Optional[Union[str, Dict[int, float]]] = "balanced",
@@ -619,7 +644,7 @@ class ModelTrainer:
         self.multiple_tp = multiple_tp
         self.multiple_sl = multiple_sl
         self.confidence_threshold = confidence_threshold
-        self.n_jobs = n_jobs
+        self.n_jobs = _resolve_effective_n_jobs(n_jobs)
         self.models_dir = models_dir or self.DEFAULT_MODELS_DIR
         self.calibration_method = (calibration_method or "none").lower()
         self.class_weight = class_weight

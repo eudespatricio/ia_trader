@@ -1631,6 +1631,7 @@ class ModelEvolutionManager:
             "challenger_log_loss": round(challenger_ll, 6),
             "challenger_roc_auc_ovr": round(challenger_auc, 6),
             "challenger_ece": round(challenger_ece, 6),
+            "predicted_class_shares": dict(wf_res.get("predicted_class_shares") or {}),
             "emitted_signals_count": int(wf_res.get("emitted_signals_count", 0)),
             "rationale": rationale,
         }
@@ -1967,6 +1968,8 @@ class ModelEvolutionManager:
             "challenger_log_loss": round(float(wf_res.get("log_loss", 0.0)), 6),
             "challenger_roc_auc_ovr": round(float(wf_res.get("roc_auc_ovr", 0.0)), 6),
             "challenger_f1_macro": round(float(wf_res.get("f1_macro", 0.0)), 4),
+            "challenger_ece": round(float(wf_res.get("ece", 0.0)), 6),
+            "predicted_class_shares": dict(wf_res.get("predicted_class_shares") or {}),
             "anti_collapse_passed": anti_collapse_ok,
             "emitted_signals_count": int(wf_res.get("emitted_signals_count", 0)),
             "rationale": rationale,
