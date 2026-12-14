@@ -466,8 +466,14 @@ class RollbackGuard:
                     if self.loss_streak_baseline == 0:
                         self.loss_streak_baseline = self._seed_legacy_loss_streak_baseline(conn, row)
 
-                # Carrega baseline diário mais recente
-                drow = conn.execute("SELECT * FROM circuit_breaker_daily ORDER BY updated_at DESC LIMIT 1").fetchone()
+                # Carrega baseline diário de hoje (UTC) prioritariamente; fallback para o mais recente
+                day_str = time.strftime("%Y-%m-%d", time.gmtime())
+                drow = conn.execute(
+                    "SELECT * FROM circuit_breaker_daily WHERE day_str = ?",
+                    (day_str,),
+                ).fetchone()
+                if drow is None:
+                    drow = conn.execute("SELECT * FROM circuit_breaker_daily ORDER BY updated_at DESC LIMIT 1").fetchone()
                 if drow:
                     self.current_day_str = str(drow["day_str"])
                     self.day_start_equity = float(drow["day_start_equity"])
@@ -760,7 +766,7 @@ class RollbackGuard:
         """Retorna o objeto versionado de política de risco ativa."""
         return self.active_policy if self.status.is_rollback_active else RiskPolicy()
 
-    def can_open_new_position(self, symbol: str, strategy: str = "SCALP") -> Tuple[bool, str]:
+    def can_open_new_position(self, symbol: str = "BTCUSDT", strategy: str = "SCALP") -> Tuple[bool, str]:
         """
         Consulta instantânea para o motor de execução antes de enviar ordens.
         Retorna (True, "") ou (False, justificativa_do_bloqueio).

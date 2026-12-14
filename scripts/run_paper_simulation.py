@@ -119,6 +119,27 @@ POLL_BAR_MS = SCALP_BAR_MS            # vela do poll de posições (3m): só bar
 FUNDING_REFRESH_LIMIT = 10            # nº de registros de funding pedidos quando a liquidação ainda não está no cache
 SWING_CANDLE_LIMIT = 400          # velas 1h buscadas (sma_200 + folga após dropna)
 SWING_MIN_WARMUP_CANDLES = 250    # mínimo bruto para sma_200 válida em ao menos 50 linhas
+BTC_1D_SYNC_INTERVAL_MS = 3_600_000
+BTC_1D_CANDLE_LIMIT = 400
+DEFAULT_ARBITER_SHADOW_TIMEOUT_S: float = 30.0
+
+
+def _parse_positive_timeout(raw: Optional[str]) -> Optional[float]:
+    """Parseia timeout positivo e finito de variável de ambiente, logando warning se inválido."""
+    if raw is None:
+        return None
+    stripped = raw.strip()
+    if not stripped:
+        return None
+    try:
+        val = float(stripped)
+    except ValueError:
+        logger.warning("Timeout de arbiter inválido (%r); ignorando override.", raw)
+        return None
+    if not math.isfinite(val) or val <= 0.0:
+        logger.warning("Timeout de arbiter não-positivo/não-finito (%r); ignorando override.", raw)
+        return None
+    return val
 
 # --- GOLDEN_POT v3 (5m Momentum Radar de Altcoins) -------------------------------------------
 GP_TIMEFRAME = "5m"
@@ -571,18 +592,18 @@ class PaperTradingDaemon:
         self.directional_arbiter_mode: str = raw_arbiter_mode
         raw_hold_audit = (os.getenv("LLM_ARBITER_AUDIT_HOLD") or "1").strip().lower()
         self.arbiter_audit_hold_discordance: bool = raw_hold_audit not in ("0", "false", "no", "off", "")
-        default_budget = min(10.0, max(3.0, float(self.poll_interval) * 0.65))
-        raw_budget = os.getenv("LLM_ARBITER_LOOP_BUDGET_S")
-        if raw_budget is not None and raw_budget.strip():
-            try:
-                parsed_budget = float(raw_budget)
-                self.arbiter_loop_budget_s: float = (
-                    parsed_budget if (math.isfinite(parsed_budget) and parsed_budget > 0.0) else default_budget
-                )
-            except ValueError:
-                self.arbiter_loop_budget_s = default_budget
-        else:
-            self.arbiter_loop_budget_s = default_budget
+        default_active_budget = min(9.75, max(3.0, float(self.poll_interval) * 0.65))
+        env_loop_budget = _parse_positive_timeout(os.getenv("LLM_ARBITER_LOOP_BUDGET_S"))
+        env_shadow_timeout = _parse_positive_timeout(os.getenv("LLM_ARBITER_SHADOW_TIMEOUT_S"))
+        self.arbiter_loop_budget_s: float = (
+            env_loop_budget if env_loop_budget is not None else default_active_budget
+        )
+        self.arbiter_shadow_timeout_s: float = (
+            env_shadow_timeout
+            if env_shadow_timeout is not None
+            else (env_loop_budget if env_loop_budget is not None else DEFAULT_ARBITER_SHADOW_TIMEOUT_S)
+        )
+        self._last_btc_1d_sync_ms: Optional[int] = None
         self._arbiter_shadow_semaphore = asyncio.Semaphore(1)
         self._arbiter_shadow_tasks: Set[asyncio.Task] = set()
         self._arbiter_audited_bars: Set[Tuple[str, int]] = set()
@@ -3750,7 +3771,7 @@ class PaperTradingDaemon:
                         agent_calibration=eff_calib,
                         arbiter_mode="shadow",
                         audit_hold_discordance=True,
-                        llm_timeout_override=self.arbiter_loop_budget_s,
+                        llm_timeout_override=self.arbiter_shadow_timeout_s,
                     )
                     audit = dict(getattr(judge, "last_audit_record", None) or {})
                     audit.update({"symbol": sym, "bar_id": int(bar_id), "timestamp": int(ts)})
@@ -3809,35 +3830,43 @@ class PaperTradingDaemon:
             logger.warning(f"Aviso no check diário de ML: {e}")
 
     async def sync_due_candles_once(self, now_ms: Optional[int] = None) -> Dict[str, int]:
-        """Sincroniza candles fechados (5m/15m/1h) concorrentemente e deriva 4h a partir de 1h."""
+        """Sincroniza candles fechados (5m/15m/1h/1d BTC) concorrentemente e deriva 4h a partir de 1h."""
         sem = asyncio.Semaphore(6)
+        eff_now_ms = int(now_ms) if now_ms is not None else int(time.time() * 1000)
         syms_15m = list(dict.fromkeys(self.scalp_symbols))
         syms_1h = list(dict.fromkeys([*self.core_symbols, *self.scalp_symbols]))
-        syms_5m = list(dict.fromkeys(self._recent_gp_symbols))
+        syms_5m = list(dict.fromkeys(["BTCUSDT", *self._recent_gp_symbols]))
+        due_1d = (
+            self._last_btc_1d_sync_ms is None
+            or (eff_now_ms - self._last_btc_1d_sync_ms) >= BTC_1D_SYNC_INTERVAL_MS
+        )
 
-        async def _refresh_one(tf: str, sym: str, limit: int) -> Tuple[str, int]:
+        async def _refresh_one(tf: str, sym: str, limit: int) -> Tuple[str, int, bool]:
             async with sem:
                 try:
                     df = await self.loader.get_candles(
                         sym, tf, limit=limit, exchange="binance", force_refresh=False
                     )
-                    return tf, (1 if (df is not None and len(df) > 0) else 0)
+                    return tf, (1 if (df is not None and len(df) > 0) else 0), True
                 except Exception as exc:  # noqa: BLE001
                     logger.debug(f"[{sym}] Aviso no sync de candles {tf}: {exc}")
-                    return tf, 0
+                    return tf, 0, False
 
         tasks = (
             [_refresh_one("15m", s, SCALP_CANDLE_LIMIT) for s in syms_15m]
             + [_refresh_one("1h", s, SWING_CANDLE_LIMIT) for s in syms_1h]
             + [_refresh_one("5m", s, GP_CANDLE_LIMIT) for s in syms_5m]
+            + ([_refresh_one("1d", "BTCUSDT", BTC_1D_CANDLE_LIMIT)] if due_1d else [])
         )
-        counts: Dict[str, int] = {"5m": 0, "15m": 0, "1h": 0, "4h": 0}
+        counts: Dict[str, int] = {"5m": 0, "15m": 0, "1h": 0, "4h": 0, "1d": 0}
         if tasks:
             results = await asyncio.gather(*tasks, return_exceptions=True)
             for item in results:
-                if isinstance(item, tuple) and len(item) == 2:
-                    tf_k, inc = item
+                if isinstance(item, tuple) and len(item) == 3:
+                    tf_k, inc, ok = item
                     counts[tf_k] = counts.get(tf_k, 0) + max(0, int(inc))
+                    if tf_k == "1d" and ok:
+                        self._last_btc_1d_sync_ms = eff_now_ms
 
         if hasattr(self.loader, "sync_4h_from_1h"):
             try:

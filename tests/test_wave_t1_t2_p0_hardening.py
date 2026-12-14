@@ -297,7 +297,7 @@ def test_t2b_sync_due_candles_once_returns_four_timeframes(tmp_path, monkeypatch
     daemon = PaperTradingDaemon(engine=PaperTradingEngine(db_path=db_path, restore=False, core=_dummy_core()), loader=loader, enable_realtime_monitor=False)
     daemon.core_symbols, daemon.scalp_symbols = ["BTCUSDT"], ["BTCUSDT"]
     res = asyncio.run(daemon.sync_due_candles_once(now_ms=1_700_006_460_000))
-    assert set(res.keys()) == {"5m", "15m", "1h", "4h"} and all(isinstance(v, int) and v >= 0 for v in res.values())
+    assert set(res.keys()) == {"5m", "15m", "1h", "4h", "1d"} and all(isinstance(v, int) and v >= 0 for v in res.values())
 
 # --- T2c: Microstructure TTL, Pinning, Frozen Index Guard & Fail-Closed ---
 

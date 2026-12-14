@@ -269,7 +269,11 @@ def soft_epoch_reset_database(
         con.close()
 
     from rollback_guard import RollbackGuard
-    RollbackGuard(db_path=db_path).reset_circuit_breaker(operator_note=f"Soft epoch reset {reset_id}")
+    RollbackGuard(db_path=db_path).reset_circuit_breaker(
+        operator_note=f"Soft epoch reset {reset_id}",
+        current_loss_streak=0,
+        current_equity=float(initial_capital),
+    )
 
     con2 = sqlite3.connect(db_path, timeout=30.0)
     try:
@@ -304,18 +308,37 @@ def soft_epoch_reset_database(
 
 
 def verify_engine(db_path: str) -> Dict[str, Any]:
-    """PaperTradingEngine(restore=True) sobre o DB resetado deve iniciar limpo."""
+    """PaperTradingEngine(restore=True) e RollbackGuard sobre o DB resetado devem iniciar limpos."""
+    from rollback_guard import RollbackGuard
     from smart_trade import PaperTradingEngine
     eng = PaperTradingEngine(db_path=db_path, restore=True)
     m = eng.get_summary_metrics()
+    guard = RollbackGuard(db_path=db_path)
+    cb_allowed, cb_reason = guard.can_open_new_position("BTCUSDT", strategy="DIRECTIONAL")
+    cb_all_allowed = all(
+        guard.can_open_new_position("BTCUSDT", strategy=s)[0]
+        for s in ("SCALP", "GOLDEN_POT", "DIRECTIONAL", "SWING_4H")
+    )
     res = {
         "initial_capital": eng.initial_capital, "balance": eng.balance, "open_positions": len(eng.positions),
         "trade_history": len(eng.trade_history), "daily_scalps_count": eng.daily_scalps_count,
         "daily_golden_pots_count": eng.daily_golden_pots_count, "summary_metrics_ok": isinstance(m, dict),
+        "circuit_breaker_state": str(guard.status.state),
+        "circuit_breaker_allowed": bool(cb_allowed and cb_all_allowed),
+        "circuit_breaker_rollback_active": bool(guard.status.is_rollback_active),
+        "circuit_breaker_reason": str(cb_reason),
     }
-    res["ok"] = (res["balance"] == res["initial_capital"] and res["open_positions"] == 0
-                 and res["trade_history"] == 0 and res["daily_scalps_count"] == 0
-                 and res["daily_golden_pots_count"] == 0 and res["summary_metrics_ok"])
+    res["ok"] = (
+        res["balance"] == res["initial_capital"]
+        and res["open_positions"] == 0
+        and res["trade_history"] == 0
+        and res["daily_scalps_count"] == 0
+        and res["daily_golden_pots_count"] == 0
+        and res["summary_metrics_ok"]
+        and res["circuit_breaker_state"] == "CLEAR"
+        and res["circuit_breaker_allowed"] is True
+        and res["circuit_breaker_rollback_active"] is False
+    )
     return res
 
 

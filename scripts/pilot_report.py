@@ -32,6 +32,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 from statistical_rigor import (  # noqa: E402
     calculate_annualized_sharpe, deflated_sharpe_ratio, get_total_trials_count)
+from scripts.pilot_report_slices import build_strategy_observability, format_strategy_observability_lines  # noqa: E402
 
 DB = os.path.join(BASE, "datasets", "market_cache.db")
 SUP_STATE = os.path.join(BASE, "datasets", "supervisor_state.json")
@@ -99,7 +100,9 @@ def build_positions(d):
     t["cost"] = np.where(t["is_funding"], 0.0, t.notional * COST_SIDE)
     # pnl nas linhas de fechamento já é líquido da taxa de saída BOOKED -> reconstitui bruto
     t["gross"] = np.where(t.is_open, 0.0, t.pnl + t.fee)
-    closed_ids = set(d["pos"].loc[d["pos"].status == "CLOSED", "position_id"])
+    pos_df = d["pos"]
+    closed_ids = set(pos_df.loc[pos_df.status == "CLOSED", "position_id"])
+    strat_map = {str(p): str(s or "UNKNOWN").upper() for p, s in zip(pos_df.position_id, pos_df.strategy_type)} if "strategy_type" in pos_df.columns else {}
     rows = []
     for pid, g in t.groupby("position_id"):
         if pid not in closed_ids:
@@ -112,17 +115,17 @@ def build_positions(d):
         gross = float(x.gross.sum())
         cost = float(g.cost.sum())
         booked_fees = float(g.fee.sum())
-        rows.append(dict(pid=pid, symbol=g.symbol.iloc[0], t_open=int(o.timestamp.min()),
-                         t_close=int(x.timestamp.max()), entry_notional=entry_notional,
-                         gross=gross, cost_stress=cost, booked_fees=booked_fees,
-                         net_stress=gross - cost, net_booked=gross - booked_fees))
+        rows.append(dict(pid=pid, symbol=g.symbol.iloc[0], strategy_type=strat_map.get(str(pid), "UNKNOWN"),
+                         t_open=int(o.timestamp.min()), t_close=int(x.timestamp.max()),
+                         entry_notional=entry_notional, gross=gross, cost_stress=cost,
+                         booked_fees=booked_fees, net_stress=gross - cost, net_booked=gross - booked_fees))
     return t, pd.DataFrame(rows)
 
 
-def stress_equity(d, t):
+def stress_equity(d, t, start_ms=None):
     """Curva de equity em custos ESTRESSE: capital + bruto acumulado - custos estresse + MtM do snapshot."""
     pf = d["pf"]
-    pf = pf[pf.equity > 0]
+    pf = pf[(pf.equity > 0) & (pf.timestamp >= start_ms)] if (start_ms is not None and len(pf)) else pf[pf.equity > 0]
     eq = [(int(pf.timestamp.min()) if len(pf) else 0, INITIAL_CAPITAL)]
     tt = t.sort_values("timestamp")
     cum = (tt.gross - tt.cost).cumsum().values
@@ -329,9 +332,10 @@ def main():
             weeks_pos = float((w > 0).mean())
     R["sharpe_net_ann"], R["dsr"], R["weeks_positive_frac"] = sharpe, dsr_p, weeks_pos
 
-    eq, mdd = stress_equity(d, t)
+    eq, mdd = stress_equity(d, t, start_ms=start_ms)
     R["max_dd_stress_pct"] = mdd
     R["equity_stress_last"] = float(eq.iloc[-1])
+    R["by_strategy"], R["slice_ex_directional"] = build_strategy_observability(P, total_days)
 
     # ----- integridade -----
     R["manual_resets_in_window"] = int(len(resets))
@@ -476,6 +480,7 @@ def main():
               f"P&L estresse {pre['net_pnl_stress_usd']:+.2f} USD")
         if n < FUTILITY_N:
             print(f"N pós-reset={n} < {FUTILITY_N}: refutações R1-R7 desativadas (INCONCLUSIVO)")
+        print("\n".join(format_strategy_observability_lines(R["by_strategy"], R["slice_ex_directional"])))
         print("\nCRITÉRIOS DE APROVAÇÃO (todos obrigatórios):")
         for k, v, det in A:
             print(f"  [{'OK' if v else 'XX'}] {k}: {det}")

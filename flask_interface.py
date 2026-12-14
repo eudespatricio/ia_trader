@@ -3107,6 +3107,8 @@ def _get_cached_scanner_opportunities(
     db_path: str, ttl_s: float = _SCANNER_CACHE_TTL_S
 ) -> List[Dict[str, Any]]:
     """Executa PairScanner.scan_watchlist() com cache TTL thread-safe por caminho absoluto do DB."""
+    if not db_path or not os.path.exists(db_path):
+        raise sqlite3.OperationalError(f"Banco SQLite do scanner ausente: {db_path}")
     cache_key = os.path.abspath(db_path)
     now_mono = time.monotonic()
     with _SCANNER_CACHE_LOCK:

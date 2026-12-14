@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import sqlite3
 import sys
 import time
 from dataclasses import dataclass, field, asdict
@@ -33,6 +34,11 @@ if not logger.handlers:
     handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] [pair_scanner] %(message)s"))
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
+
+
+_REQUIRED_CANDLE_COLS = frozenset({
+    "timestamp", "open", "high", "low", "close", "volume", "symbol", "timeframe", "exchange",
+})
 
 
 @dataclass
@@ -63,6 +69,7 @@ class PairScanner:
         "BTCUSDT", "ETHUSDT", "SOLUSDT", "ENAUSDT", "BTWUSDT",
         "ZECUSDT", "BATUSDT", "OPUSDT", "STRKUSDT", "KORUUSDT"
     ]
+    _REQUIRED_CANDLE_COLS = _REQUIRED_CANDLE_COLS
 
     def __init__(
         self,
@@ -162,6 +169,29 @@ class PairScanner:
 
         return None
 
+    def _verify_candles_db_ro(self) -> None:
+        """Verifica em mode=ro se o SQLite existe e possui tabela/colunas mínimas de candles."""
+        if not self.db_path or not os.path.exists(self.db_path):
+            return
+        uri = f"file:{os.path.abspath(self.db_path)}?mode=ro"
+        with _db_connect(uri, uri=True, timeout=5.0) as conn:
+            tbl = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='candles'"
+            ).fetchone()
+            if not tbl:
+                raise sqlite3.OperationalError(
+                    f"Tabela 'candles' ausente no banco {self.db_path}"
+                )
+            cols = {
+                str(row[1]).lower()
+                for row in conn.execute("PRAGMA table_info(candles)").fetchall()
+            }
+            missing = sorted(_REQUIRED_CANDLE_COLS - cols)
+            if missing:
+                raise sqlite3.OperationalError(
+                    f"Colunas obrigatórias ausentes em 'candles' ({self.db_path}): {missing}"
+                )
+
     def _load_15m_candles_ro(self, symbol: str, limit: int = 96) -> pd.DataFrame:
         """Lê as últimas velas de 15m do SQLite em modo estritamente read-only (binance preferencial)."""
         if not self.db_path or not os.path.exists(self.db_path):
@@ -234,6 +264,11 @@ class PairScanner:
                 except Exception as exc:
                     logger.warning(f"Erro ao analisar velas em memória de {symbol}: {exc}")
         elif isinstance(symbols_or_candles, list):
+            try:
+                self._verify_candles_db_ro()
+            except sqlite3.Error as exc:
+                logger.warning(f"Falha ao validar banco de candles {self.db_path}: {exc}")
+                raise
             for symbol in symbols_or_candles:
                 try:
                     df = self._load_15m_candles_ro(symbol, limit=96)
@@ -241,6 +276,9 @@ class PairScanner:
                         opp = self.analyze_pair_candles(symbol, df)
                         if opp is not None:
                             opps.append(opp)
+                except (sqlite3.Error, pd.errors.DatabaseError) as exc:
+                    logger.warning(f"Erro SQLite/schema ao escanear velas 15m de {symbol} em {self.db_path}: {exc}")
+                    raise
                 except Exception as exc:
                     logger.warning(f"Erro ao escanear velas 15m de {symbol} em {self.db_path}: {exc}")
         elif symbols_or_candles is None:
