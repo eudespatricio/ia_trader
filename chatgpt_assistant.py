@@ -23,6 +23,7 @@ from antigravity_cli_arbiter import (
     DEFAULT_ANTIGRAVITY_FALLBACK_MODELS,
     DEFAULT_ANTIGRAVITY_MODEL,
     AntigravityAuthError,
+    AntigravityRateLimitError,
     resolve_agy_binary,
     resolve_antigravity_model_chain,
     run_agy_arbiter_async,
@@ -112,10 +113,12 @@ class ChatGPTAssistant:
         fallback_models: Optional[Sequence[str]] = None,
         cli_path: Optional[str] = None,
         auth_cooldown_s: float = ANTIGRAVITY_AUTH_COOLDOWN_S,
+        rate_limit_cooldown_s: float = 60.0,
     ):
         self.api_key = api_key
         self.cli_path = cli_path
         self.auth_cooldown_s = max(0.0, float(auth_cooldown_s))
+        self.rate_limit_cooldown_s = max(0.0, float(rate_limit_cooldown_s))
         self.provider = provider.lower()
         if model is None:
             if self.provider in ANTIGRAVITY_PROVIDERS:
@@ -139,6 +142,17 @@ class ChatGPTAssistant:
         self._last_missing_cli_warn_mono: Optional[float] = None
         self._last_antigravity_auth_warn_mono: Optional[float] = None
         self._last_antigravity_auth_error_mono: Optional[float] = None
+        self._last_antigravity_rate_limit_mono: Optional[float] = None
+
+    @staticmethod
+    def _fallback_dict(rationale: str, error_kind: str) -> Dict[str, Any]:
+        return {
+            "direction": "HOLD",
+            "confidence": 0.50,
+            "rationale": rationale,
+            "fallback": True,
+            "error_kind": error_kind,
+        }
 
     @staticmethod
     def _upgrade_legacy_gemini_model(raw: str) -> str:
@@ -291,12 +305,8 @@ class ChatGPTAssistant:
             return await asyncio.to_thread(_request_sync)
         except Exception as e:
             logger.warning("Falha na chamada ao Ollama local: %s. Retornando HOLD seguro.", e)
-            return {
-                "direction": "HOLD",
-                "confidence": 0.50,
-                "rationale": f"Falha/Timeout no Ollama: {e}",
-                "fallback": True,
-            }
+            err_kind = "timeout" if isinstance(e, (TimeoutError, asyncio.TimeoutError)) else "runtime"
+            return self._fallback_dict(f"Falha/Timeout no Ollama: {e}", err_kind)
 
     @staticmethod
     def _validate_arbiter_payload(
@@ -416,12 +426,7 @@ class ChatGPTAssistant:
             if self._last_missing_cli_warn_mono is None or (now_mono - self._last_missing_cli_warn_mono) >= MISSING_KEY_WARN_INTERVAL_S:
                 self._last_missing_cli_warn_mono = now_mono
                 logger.warning("Antigravity CLI ('agy') não encontrado no ambiente. Fallback determinístico ativo.")
-            return {
-                "direction": "HOLD",
-                "confidence": 0.50,
-                "rationale": "Antigravity CLI ('agy') não encontrado.",
-                "fallback": True,
-            }
+            return self._fallback_dict("Antigravity CLI ('agy') não encontrado.", "runtime")
 
         now_mono = time.monotonic()
         if (
@@ -429,15 +434,25 @@ class ChatGPTAssistant:
             and self._last_antigravity_auth_error_mono is not None
             and (now_mono - self._last_antigravity_auth_error_mono) < self.auth_cooldown_s
         ):
-            return {
-                "direction": "HOLD",
-                "confidence": 0.50,
-                "rationale": "Antigravity CLI aguardando login interativo ('agy'); fallback determinístico ativo.",
-                "fallback": True,
-            }
+            return self._fallback_dict(
+                "Antigravity CLI aguardando login interativo ('agy'); fallback determinístico ativo.",
+                "auth",
+            )
+
+        if (
+            self.rate_limit_cooldown_s > 0.0
+            and self._last_antigravity_rate_limit_mono is not None
+            and (now_mono - self._last_antigravity_rate_limit_mono) < self.rate_limit_cooldown_s
+        ):
+            return self._fallback_dict(
+                "Antigravity CLI em cooldown de rate limit (429); fallback determinístico ativo.",
+                "rate_limit",
+            )
 
         chain = self._resolve_antigravity_model_chain()
         errors: List[str] = []
+        last_error_kind = "runtime"
+        saw_rate_limit = False
 
         for idx, model_name in enumerate(chain):
             attempt_timeout = self._timeout_for_attempt(idx, model_name)
@@ -473,6 +488,7 @@ class ChatGPTAssistant:
                     provider_label="Antigravity CLI",
                 )
                 self._last_antigravity_auth_error_mono = None
+                self._last_antigravity_rate_limit_mono = None
                 if idx > 0:
                     logger.info(
                         "Árbitro Antigravity CLI resolvido via fallback '%s' (tentativa %d/%d).",
@@ -483,14 +499,33 @@ class ChatGPTAssistant:
                 return res
             except AntigravityAuthError as e:
                 errors.append(f"{model_name}: {e}")
+                last_error_kind = "auth"
                 err_mono = time.monotonic()
                 self._last_antigravity_auth_error_mono = err_mono
                 if self._last_antigravity_auth_warn_mono is None or (err_mono - self._last_antigravity_auth_warn_mono) >= MISSING_KEY_WARN_INTERVAL_S:
                     self._last_antigravity_auth_warn_mono = err_mono
                     logger.warning("Antigravity CLI requer login único ('agy' no terminal): %s. Fallback determinístico ativo.", e)
                 break
+            except AntigravityRateLimitError as e:
+                errors.append(f"{model_name}: {e}")
+                last_error_kind = "rate_limit"
+                saw_rate_limit = True
+                if not is_last:
+                    logger.warning(
+                        "Rate limit no Antigravity CLI '%s' (%s). Tentando fallback '%s'.",
+                        model_name,
+                        e,
+                        chain[idx + 1],
+                    )
+                else:
+                    logger.warning(
+                        "Rate limit na chamada ao Antigravity CLI '%s': %s. Ativando cooldown e fallback determinístico.",
+                        model_name,
+                        e,
+                    )
             except (asyncio.TimeoutError, TimeoutError):
                 errors.append(f"{model_name}: timeout {attempt_timeout:.1f}s")
+                last_error_kind = "timeout"
                 if not is_last:
                     logger.warning(
                         "Timeout no Antigravity CLI '%s' (%.1fs). Tentando fallback '%s'.",
@@ -504,8 +539,25 @@ class ChatGPTAssistant:
                         model_name,
                         attempt_timeout,
                     )
+            except ValueError as e:
+                errors.append(f"{model_name}: {e}")
+                last_error_kind = "invalid_json"
+                if not is_last:
+                    logger.warning(
+                        "JSON inválido no Antigravity CLI '%s' (%s). Tentando fallback '%s'.",
+                        model_name,
+                        e,
+                        chain[idx + 1],
+                    )
+                else:
+                    logger.warning(
+                        "JSON inválido na chamada ao Antigravity CLI '%s': %s. Ativando fallback determinístico.",
+                        model_name,
+                        e,
+                    )
             except Exception as e:
                 errors.append(f"{model_name}: {e}")
+                last_error_kind = "runtime"
                 if not is_last:
                     logger.warning(
                         "Falha no Antigravity CLI '%s' (%s). Tentando fallback '%s'.",
@@ -520,12 +572,13 @@ class ChatGPTAssistant:
                         e,
                     )
 
-        return {
-            "direction": "HOLD",
-            "confidence": 0.50,
-            "rationale": f"Falha/Timeout na cascata Antigravity CLI ({'; '.join(errors)})",
-            "fallback": True,
-        }
+        if saw_rate_limit and last_error_kind != "auth":
+            self._last_antigravity_rate_limit_mono = time.monotonic()
+
+        return self._fallback_dict(
+            f"Falha/Timeout na cascata Antigravity CLI ({'; '.join(errors)})",
+            last_error_kind,
+        )
 
     async def _call_gemini(self, prompt: str) -> Dict[str, Any]:
         """Chama a cascata Google Gemini (primário qualidade-primeiro + fallbacks rápidos) com store=False."""
@@ -535,15 +588,11 @@ class ChatGPTAssistant:
             if self._last_missing_key_warn_mono == 0.0 or (now_mono - self._last_missing_key_warn_mono) >= MISSING_KEY_WARN_INTERVAL_S:
                 self._last_missing_key_warn_mono = now_mono
                 logger.warning("Assistente Gemini habilitado mas sem chave de API (GEMINI_API_KEY). Fallback determinístico ativo.")
-            return {
-                "direction": "HOLD",
-                "confidence": 0.50,
-                "rationale": "Gemini API Key não configurada.",
-                "fallback": True,
-            }
+            return self._fallback_dict("Gemini API Key não configurada.", "auth")
 
         chain = self._resolve_gemini_model_chain()
         errors: List[str] = []
+        last_error_kind = "runtime"
 
         for idx, model_name in enumerate(chain):
             attempt_timeout = self._timeout_for_attempt(idx, model_name)
@@ -570,6 +619,7 @@ class ChatGPTAssistant:
             except asyncio.TimeoutError:
                 err_msg = f"{model_name}: timeout {attempt_timeout:.1f}s"
                 errors.append(err_msg)
+                last_error_kind = "timeout"
                 if not is_last:
                     logger.warning(
                         "Timeout no Google Gemini '%s' (%.1fs). Tentando fallback '%s'.",
@@ -583,9 +633,27 @@ class ChatGPTAssistant:
                         model_name,
                         attempt_timeout,
                     )
+            except ValueError as e:
+                err_msg = f"{model_name}: {e}"
+                errors.append(err_msg)
+                last_error_kind = "invalid_json"
+                if not is_last:
+                    logger.warning(
+                        "JSON inválido no Google Gemini '%s' (%s). Tentando fallback '%s'.",
+                        model_name,
+                        e,
+                        chain[idx + 1],
+                    )
+                else:
+                    logger.warning(
+                        "JSON inválido na chamada ao Google Gemini '%s': %s. Ativando fallback determinístico.",
+                        model_name,
+                        e,
+                    )
             except Exception as e:
                 err_msg = f"{model_name}: {e}"
                 errors.append(err_msg)
+                last_error_kind = "timeout" if isinstance(e, TimeoutError) else "runtime"
                 if not is_last:
                     logger.warning(
                         "Falha no Google Gemini '%s' (%s). Tentando fallback '%s'.",
@@ -600,10 +668,8 @@ class ChatGPTAssistant:
                         e,
                     )
 
-        return {
-            "direction": "HOLD",
-            "confidence": 0.50,
-            "rationale": f"Falha/Timeout na cascata Gemini ({'; '.join(errors)})",
-            "fallback": True,
-        }
+        return self._fallback_dict(
+            f"Falha/Timeout na cascata Gemini ({'; '.join(errors)})",
+            last_error_kind,
+        )
 

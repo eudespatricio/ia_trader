@@ -95,3 +95,51 @@ def test_reset_epoch_helper_none_without_marker():
     import pandas as pd
     d = {"set": pd.DataFrame({"key": [], "value": [], "updated_at": []})}
     assert pr.reset_epoch(d) == (None, 0)
+
+
+def test_a9_divergence_requires_positive_reference_alpha(env, capsys, monkeypatch):
+    con, tmp_path = env
+    now = datetime.now(timezone.utc)
+    reset = now - timedelta(days=35)
+    con.execute("INSERT INTO simulation_settings VALUES ('ledger_epoch_trade_rowid', '0', ?)",
+                (reset.strftime("%Y-%m-%d %H:%M:%S"),))
+    con.execute("INSERT INTO simulation_settings VALUES ('MANUAL_RESET', '0', ?)",
+                (reset.strftime("%Y-%m-%d %H:%M:%S"),))
+    for i in range(35):
+        pnl = -0.5 if i == 0 else 2.5
+        _add_closed(con, f"p{i}", reset + timedelta(days=i, minutes=5), reset + timedelta(days=i, minutes=15), pnl)
+    con.commit()
+    con.close()
+
+    neg_ref = tmp_path / "neg_ref.json"
+    neg_ref.write_text(json.dumps({
+        "strategy": "PORTFOLIO_4_STRATEGIES",
+        "expectancy_net_pct": -0.5,
+        "sharpe_net": -1.5,
+        "trades_per_day": 1.0,
+        "max_dd_pct": 50.0,
+    }), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pilot_report", "--ref", str(neg_ref), "--json"])
+    pr.main()
+    out_neg = json.loads(capsys.readouterr().out)
+    assert out_neg["divergence"]["expectancy_ok"] is False
+    assert out_neg["divergence"]["sharpe_ok"] is False
+    assert out_neg["divergence"]["reference_positive_alpha"] is False
+    assert out_neg["divergence"]["reference_strategy"] == "PORTFOLIO_4_STRATEGIES"
+
+    pos_ref = tmp_path / "pos_ref.json"
+    pos_ref.write_text(json.dumps({
+        "strategy": "SWING_4H",
+        "expectancy_net_pct": 0.5,
+        "sharpe_net": 0.5,
+        "trades_per_day": out_neg["divergence"]["trades_per_day"],
+        "max_dd_pct": 50.0,
+    }), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["pilot_report", "--ref", str(pos_ref), "--json"])
+    pr.main()
+    out_pos = json.loads(capsys.readouterr().out)
+    assert out_pos["divergence"]["expectancy_ok"] is True
+    assert out_pos["divergence"]["sharpe_ok"] is True
+    assert out_pos["divergence"]["freq_ok"] is True
+    assert out_pos["divergence"]["dd_ok"] is True
+    assert out_pos["divergence"]["reference_positive_alpha"] is True

@@ -454,15 +454,28 @@ def test_c5_1h_retraining_defaults_and_no_joint_gate_bypass(tmp_path, monkeypatc
     model_dir.mkdir(parents=True, exist_ok=True)
     _seed_cache_db(db_path, ("BTCUSDT",), n=900, timeframe="1h")
 
+    compat_champ_metrics = {
+        "log_loss": 0.05,
+        "roc_auc_ovr": 0.999,
+        "emitted_signals_accuracy": 0.999,
+        "f1_macro": 0.95,
+        "class_precisions": {"class_0_precision": 0.95, "class_1_precision": 0.95, "class_2_precision": 0.95},
+        "predicted_class_shares": {"class_0_share": 0.40, "class_1_share": 0.30, "class_2_share": 0.30},
+    }
     champ_path = model_dir / "lgbm_model_v1.joblib"
+    mgr = ModelEvolutionManager(db_path=db_path, model_dir=str(model_dir))
+    df_tmp_fe = FeatureEngineer().compute_all_features(_make_regime_ohlcv(n=300, seed=17, tf_ms=3_600_000), drop_na=False)
+    expected_ordered_33 = [
+        c for c in df_tmp_fe.select_dtypes(include=["number"]).columns
+        if c in EXPECTED_STATIONARY_F0_33
+    ]
     joblib.dump({
         "model": _SymmetricSkillEstimator(),
-        "feature_names": ["legacy_feat_a", "legacy_feat_b"],
-        "horizon": 5, "multiple_tp": 1.2, "multiple_sl": 1.2, "calibration_schema": None,
-        "metrics": {"log_loss": 0.05, "roc_auc_ovr": 0.999, "emitted_signals_accuracy": 0.999},
+        "feature_names": expected_ordered_33,
+        "horizon": 5, "multiple_tp": 1.2, "multiple_sl": 1.2, "calibration_schema": "dir_eq_platt_v1",
+        "metrics": compat_champ_metrics,
     }, champ_path)
 
-    mgr = ModelEvolutionManager(db_path=db_path, model_dir=str(model_dir))
     joint_calls: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
     orig_joint = mgr.evaluate_challenger_joint
 
@@ -472,14 +485,23 @@ def test_c5_1h_retraining_defaults_and_no_joint_gate_bypass(tmp_path, monkeypatc
 
     monkeypatch.setattr(mgr, "evaluate_challenger_joint", _spy_joint)
 
-    # Feature + calibration schema mismatch on default 1h spec must still go through evaluate_challenger_joint
+    # Compatible healthy 33-feat dir_eq_platt_v1 champion MUST still go through evaluate_challenger_joint
     res_def = mgr.run_retraining_cycle(symbol="BTCUSDT", symbols=("BTCUSDT",), timeframe="1h", model_type="lgbm")
     assert len(joint_calls) == 1 and res_def["status"] == "RETAINED"
+    assert joblib.load(champ_path)["feature_names"] == expected_ordered_33
 
-    # Target spec mismatch (h=16, tp=1.5, sl=1.5) + feature/cal mismatch must NOT bypass joint gate
+    # Legacy incompatible champion (feature + calibration schema + target spec mismatch) recovers via S9-B
+    joblib.dump({
+        "model": _SymmetricSkillEstimator(),
+        "feature_names": ["legacy_feat_a", "legacy_feat_b"],
+        "horizon": 5, "multiple_tp": 1.2, "multiple_sl": 1.2, "calibration_schema": None,
+        "metrics": compat_champ_metrics,
+    }, champ_path)
     res_mis = mgr.run_retraining_cycle(
         symbol="BTCUSDT", symbols=("BTCUSDT",), timeframe="1h", model_type="lgbm",
         horizon=16, multiple_tp=1.5, multiple_sl=1.5, class_weight=None,
     )
-    assert len(joint_calls) == 2 and res_mis["status"] == "RETAINED"
-    assert joblib.load(champ_path)["feature_names"] == ["legacy_feat_a", "legacy_feat_b"]
+    assert len(joint_calls) == 1 and res_mis["status"] == "PROMOTED"
+    assert res_mis["anti_collapse_passed"] is True
+    assert res_mis["recovery_reason"] is not None
+    assert joblib.load(champ_path)["feature_names"] == expected_ordered_33

@@ -18,13 +18,19 @@ Responsabilidades Principais:
 
 from __future__ import annotations
 
+import glob
+import hashlib
 import logging
+import os
+import shutil
 import sqlite3
 from db_conn import connect as _db_connect
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field, asdict
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import datetime, timezone
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("ia_trader.rollback_guard")
 if not logger.handlers:
@@ -98,6 +104,9 @@ class RollbackGuard:
         min_trades_for_degradation: int = 12,
         rolling_window_min_trades: int = 10,
         auto_rollback_enabled: bool = True,
+        model_dir: Optional[str] = None,
+        model_rollback_enabled: Optional[bool] = None,
+        on_model_rollback: Optional[Callable[[List[str]], None]] = None,
     ):
         self.db_path = db_path
         self.max_daily_drawdown_pct = float(max_daily_drawdown_pct)
@@ -108,6 +117,11 @@ class RollbackGuard:
         self.min_trades_for_degradation = int(min_trades_for_degradation)
         self.rolling_window_min_trades = int(rolling_window_min_trades)
         self.auto_rollback_enabled = auto_rollback_enabled
+        self.model_dir: Optional[str] = str(model_dir) if model_dir else None
+        self.model_rollback_enabled: bool = (
+            bool(self.model_dir) if model_rollback_enabled is None else bool(model_rollback_enabled)
+        )
+        self.on_model_rollback: Optional[Callable[[List[str]], None]] = on_model_rollback
 
         self.day_start_equity: Optional[float] = None
         self.high_water_equity_day: Optional[float] = None
@@ -118,6 +132,232 @@ class RollbackGuard:
 
         self._ensure_tables()
         self._load_persisted_state()
+
+    def configure_model_rollback(
+        self,
+        model_dir: str,
+        *,
+        enabled: bool = True,
+        on_model_rollback: Optional[Callable[[List[str]], None]] = None,
+    ) -> None:
+        """Configure model artifact directory and optional post-rollback cache callback."""
+        self.model_dir = str(model_dir) if model_dir else None
+        self.model_rollback_enabled = bool(enabled) if self.model_dir else False
+        self.on_model_rollback = on_model_rollback
+
+    @staticmethod
+    def _sha256_file(path: str) -> str:
+        digest = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(65536), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    @staticmethod
+    def _atomic_copy_file(src_path: str, dst_path: str, tmp_dir: str) -> None:
+        fd, tmp_path = tempfile.mkstemp(dir=tmp_dir, prefix=".tmp_rb_", suffix=".joblib")
+        try:
+            with os.fdopen(fd, "wb") as dst_fh, open(src_path, "rb") as src_fh:
+                shutil.copyfileobj(src_fh, dst_fh, length=65536)
+                dst_fh.flush()
+                os.fsync(dst_fh.fileno())
+            os.replace(tmp_path, dst_path)
+        except Exception:
+            if os.path.exists(tmp_path):
+                try:
+                    os.unlink(tmp_path)
+                except OSError as rm_exc:
+                    logger.debug("Aviso ao remover temporário %s: %s", tmp_path, rm_exc)
+            raise
+
+    @staticmethod
+    def _quarantine_live_file(live_path: str, model_dir: str, prefix: str) -> str:
+        q_dir = os.path.join(model_dir, "archive", "quarantine")
+        os.makedirs(q_dir, exist_ok=True)
+        ts_tag = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        q_path = os.path.join(q_dir, f"{prefix}_degraded_{ts_tag}.joblib")
+        if os.path.exists(q_path):
+            q_path = os.path.join(q_dir, f"{prefix}_degraded_{ts_tag}_{time.time_ns() % 1_000_000:06d}.joblib")
+        shutil.copy2(live_path, q_path)
+        return q_path
+
+    @staticmethod
+    def _validate_archive_candidate(
+        cand_path: str,
+        *,
+        prefix: str,
+        live_sha: Optional[str],
+        live_valid: bool,
+        live_clean: bool,
+        live_model_type: Optional[str],
+        require_schema_match: bool,
+        expected_calibration_schema: Optional[str],
+        dead_features: Any,
+        anti_collapse_fn: Callable[[Optional[Dict[str, Any]]], Tuple[bool, str]],
+    ) -> Tuple[bool, str, str]:
+        import joblib
+
+        cand_sha = RollbackGuard._sha256_file(cand_path)
+        if live_sha is not None and cand_sha == live_sha:
+            return False, "identical_sha256", cand_sha
+
+        try:
+            cand_payload = joblib.load(cand_path)
+        except Exception as exc:
+            return False, f"joblib_load_failed:{exc}", cand_sha
+
+        if not isinstance(cand_payload, dict):
+            return False, "payload_not_dict", cand_sha
+
+        cand_model = cand_payload.get("model")
+        if cand_model is None or not hasattr(cand_model, "predict_proba"):
+            return False, "missing_predict_proba", cand_sha
+
+        raw_feats = cand_payload.get("feature_names")
+        if raw_feats is None:
+            raw_feats = cand_payload.get("features")
+        if (
+            not isinstance(raw_feats, (list, tuple))
+            or len(raw_feats) == 0
+            or not all(isinstance(x, str) and bool(x.strip()) for x in raw_feats)
+        ):
+            return False, "invalid_feature_names", cand_sha
+        cand_features = [str(x) for x in raw_feats]
+
+        expected_type = "lgbm" if "lgbm" in prefix.lower() else ("rf" if "rf" in prefix.lower() else None)
+        cand_type = cand_payload.get("model_type")
+        if cand_type is not None:
+            cand_type_norm = str(cand_type).lower()
+            if expected_type and cand_type_norm != expected_type:
+                return False, f"model_type_mismatch:{cand_type_norm}!={expected_type}", cand_sha
+            if live_valid and live_model_type and cand_type_norm != live_model_type:
+                return False, f"live_model_type_mismatch:{cand_type_norm}!={live_model_type}", cand_sha
+
+        if require_schema_match:
+            if live_valid and live_clean and not dead_features.isdisjoint(cand_features):
+                return False, "dead_ml_features_present", cand_sha
+            if expected_calibration_schema is not None and cand_payload.get("calibration_schema") != expected_calibration_schema:
+                return False, f"calibration_schema_mismatch:{cand_payload.get('calibration_schema')!r}", cand_sha
+            cand_metrics = cand_payload.get("metrics")
+            if isinstance(cand_metrics, dict) and isinstance(cand_metrics.get("predicted_class_shares"), dict):
+                ok_ac, why_ac = anti_collapse_fn(cand_metrics)
+                if not ok_ac:
+                    return False, f"anti_collapse_failed:{why_ac}", cand_sha
+
+        return True, "ok", cand_sha
+
+    def rollback_model_artifacts(
+        self,
+        model_dir: Optional[str] = None,
+        *,
+        model_prefixes: Tuple[str, ...] = ("lgbm_model_v1", "rf_model_v1", "lgbm_15m_v1", "rf_15m_v1"),
+        require_schema_match: bool = True,
+        expected_calibration_schema: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Restore valid prior .joblib model artifacts from archive/ and quarantine degraded live files."""
+        import joblib
+        from model_trainer import DEAD_ML_FEATURES, check_multiclass_anti_collapse_gate
+
+        result: Dict[str, Any] = {
+            "rolled_back": [],
+            "skipped": {},
+            "quarantined": {},
+            "restored_from": {},
+            "sha256_before": {},
+            "sha256_after": {},
+        }
+        eff_dir = str(model_dir) if model_dir else self.model_dir
+        if not eff_dir or not os.path.isdir(eff_dir):
+            for prefix in model_prefixes:
+                result["skipped"][prefix] = "model_dir_missing"
+            return result
+
+        arch_dir = os.path.join(eff_dir, "archive")
+        if not os.path.isdir(arch_dir):
+            for prefix in model_prefixes:
+                result["skipped"][prefix] = "archive_dir_missing"
+            return result
+
+        for prefix in model_prefixes:
+            live_path = os.path.join(eff_dir, f"{prefix}.joblib")
+            live_sha: Optional[str] = None
+            live_valid = False
+            live_clean = False
+            live_model_type: Optional[str] = None
+            if os.path.exists(live_path):
+                live_sha = self._sha256_file(live_path)
+                result["sha256_before"][prefix] = live_sha
+                try:
+                    live_payload = joblib.load(live_path)
+                    if isinstance(live_payload, dict) and hasattr(live_payload.get("model"), "predict_proba"):
+                        live_valid = True
+                        live_feats = live_payload.get("feature_names") or live_payload.get("features") or []
+                        if isinstance(live_feats, (list, tuple)) and len(live_feats) > 0:
+                            live_clean = DEAD_ML_FEATURES.isdisjoint(str(x) for x in live_feats)
+                        raw_lt = live_payload.get("model_type")
+                        live_model_type = str(raw_lt).lower() if raw_lt is not None else None
+                except Exception:
+                    live_valid = False
+
+            candidates = glob.glob(os.path.join(arch_dir, f"{prefix}_*.joblib"))
+            candidates.sort(key=lambda p: (os.stat(p).st_mtime_ns, os.path.basename(p)), reverse=True)
+            if not candidates:
+                result["skipped"][prefix] = "no_archive_candidates"
+                continue
+
+            last_reject = "no_valid_archive"
+            restored = False
+            for cand_path in candidates:
+                ok, reason, cand_sha = self._validate_archive_candidate(
+                    cand_path,
+                    prefix=prefix,
+                    live_sha=live_sha,
+                    live_valid=live_valid,
+                    live_clean=live_clean,
+                    live_model_type=live_model_type,
+                    require_schema_match=require_schema_match,
+                    expected_calibration_schema=expected_calibration_schema,
+                    dead_features=DEAD_ML_FEATURES,
+                    anti_collapse_fn=check_multiclass_anti_collapse_gate,
+                )
+                if not ok:
+                    last_reject = reason
+                    continue
+
+                if os.path.exists(live_path):
+                    result["quarantined"][prefix] = self._quarantine_live_file(live_path, eff_dir, prefix)
+                self._atomic_copy_file(cand_path, live_path, eff_dir)
+                result["rolled_back"].append(prefix)
+                result["restored_from"][prefix] = cand_path
+                result["sha256_after"][prefix] = cand_sha
+                restored = True
+                break
+
+            if not restored:
+                result["skipped"][prefix] = last_reject
+
+        rolled_back: List[str] = result["rolled_back"]
+        if rolled_back:
+            if any(p.endswith("_model_v1") for p in rolled_back):
+                try:
+                    from agents.technical_agent import TechnicalAgent
+                    TechnicalAgent.invalidate_default_model_cache()
+                except Exception as exc:
+                    logger.debug(f"Aviso ao invalidar cache TechnicalAgent após rollback: {exc}")
+            if self.on_model_rollback is not None:
+                try:
+                    self.on_model_rollback(list(rolled_back))
+                except Exception as exc:
+                    logger.warning(f"Aviso no callback on_model_rollback: {exc}")
+            self._log_event(
+                "MODEL_ARTIFACT_ROLLBACK",
+                f"Artefatos ML revertidos para backup em archive/: {', '.join(rolled_back)}",
+                self.status.current_drawdown_pct,
+                self.status.consecutive_losses,
+                actions=["MODEL_ARTIFACT_ROLLBACK", *rolled_back],
+            )
+
+        return result
 
     def _get_connection(self) -> sqlite3.Connection:
         conn = _db_connect(self.db_path, timeout=15.0)
@@ -318,6 +558,16 @@ class RollbackGuard:
                     self._log_event("DEGRADATION_ROLLBACK_ACTIVATED", reason, current_dd, active_losses, actions=["ROLLBACK_TO_DEFENSIVE_MODE"])
                     self._persist_state()
                     logger.warning(f"🛡️ {reason}")
+                    if self.model_rollback_enabled and self.model_dir:
+                        try:
+                            rb_res = self.rollback_model_artifacts()
+                            action_tag = "MODEL_ARTIFACT_ROLLBACK" if rb_res.get("rolled_back") else "MODEL_ROLLBACK_SKIPPED"
+                        except Exception as exc:
+                            logger.warning(f"Aviso ao executar rollback de artefatos ML: {exc}")
+                            action_tag = "MODEL_ROLLBACK_SKIPPED"
+                        if action_tag not in self.status.actions_taken:
+                            self.status.actions_taken.append(action_tag)
+                        self._persist_state()
             elif self.status.is_rollback_active and rolling_count >= self.rolling_window_min_trades and rolling_wr >= 50.0 and rolling_pf >= 1.25:
                 reason = f"RECUPERAÇÃO DA DEGRADAÇÃO CONFIRMADA: Win Rate da janela móvel={rolling_wr:.1f}% e Profit Factor={rolling_pf:.2f} restauraram patamares seguros. Retornando para política de risco normal."
                 self.status.is_rollback_active = False

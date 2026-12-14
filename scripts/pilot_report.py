@@ -344,12 +344,25 @@ def main():
     div = {"reference_present": ref is not None}
     div_ok = False
     if ref and n:
-        e_ok = R["expectancy_net_stress_pct"] >= DIVERGENCE_MIN_RATIO * ref.get("expectancy_net_pct", float("inf"))
-        s_ok = (not math.isnan(sharpe)) and sharpe >= DIVERGENCE_MIN_RATIO * ref.get("sharpe_net", float("inf"))
+        ref_exp = float(ref.get("expectancy_net_pct") if ref.get("expectancy_net_pct") is not None else float("inf"))
+        ref_sharpe = float(ref.get("sharpe_net") if ref.get("sharpe_net") is not None else float("inf"))
+        ref_tpd = float(ref.get("trades_per_day") if ref.get("trades_per_day") is not None else float("inf"))
+        ref_dd = float(ref.get("max_dd_pct") if ref.get("max_dd_pct") is not None else 0.0)
         tpd = n / max(total_days, 1e-9)
-        f_ok = abs(tpd / ref.get("trades_per_day", float("inf")) - 1) <= FREQ_TOL
-        d_ok = mdd <= 1.5 * ref.get("max_dd_pct", 0.0)
-        div.update(expectancy_ok=e_ok, sharpe_ok=s_ok, freq_ok=f_ok, dd_ok=d_ok, trades_per_day=tpd)
+        e_ok = (ref_exp > 0.0) and (R["expectancy_net_stress_pct"] >= DIVERGENCE_MIN_RATIO * ref_exp)
+        s_ok = (ref_sharpe > 0.0) and (not math.isnan(sharpe)) and (sharpe >= DIVERGENCE_MIN_RATIO * ref_sharpe)
+        f_ok = (ref_tpd > 0.0 and math.isfinite(ref_tpd)) and (abs(tpd / ref_tpd - 1.0) <= FREQ_TOL)
+        d_ok = (ref_dd > 0.0) and (mdd <= 1.5 * ref_dd)
+        div.update(
+            expectancy_ok=e_ok,
+            sharpe_ok=s_ok,
+            freq_ok=f_ok,
+            dd_ok=d_ok,
+            trades_per_day=tpd,
+            reference_strategy=ref.get("strategy"),
+            reference_positive_alpha=bool(ref_exp > 0.0 and ref_sharpe > 0.0),
+            reference_trades_per_day=ref_tpd,
+        )
         div_ok = e_ok and s_ok and f_ok and d_ok
     R["divergence"] = div
 

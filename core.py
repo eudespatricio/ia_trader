@@ -249,6 +249,9 @@ class TradingCore:
         atr: float = 0.0,
         timestamp: int = 0,
         use_llm: bool = False,
+        arbiter_mode: Optional[str] = None,
+        audit_hold_discordance: Optional[bool] = None,
+        llm_timeout_override: Optional[float] = None,
     ) -> TradeSignal:
         """
         Avaliação assíncrona concorrente para Live Trading / Daemon de simulação.
@@ -314,14 +317,21 @@ class TradingCore:
         eff_weights = self._resolve_regime_weights(context)
         eff_calib = self._resolve_regime_calibration(context)
         regime_str = self._resolve_regime(context)
-        decision = await self.consensus_judge.judge_async(
-            signals=signals,
-            llm_assistant=self.llm_assistant,
-            weights_override=eff_weights,
-            use_llm=use_llm,
-            regime=regime_str,
-            agent_calibration=eff_calib,
-        )
+        judge_kwargs: Dict[str, Any] = {
+            "signals": signals,
+            "llm_assistant": self.llm_assistant,
+            "weights_override": eff_weights,
+            "use_llm": use_llm,
+            "regime": regime_str,
+            "agent_calibration": eff_calib,
+        }
+        if arbiter_mode is not None:
+            judge_kwargs["arbiter_mode"] = arbiter_mode
+        if audit_hold_discordance is not None:
+            judge_kwargs["audit_hold_discordance"] = audit_hold_discordance
+        if llm_timeout_override is not None:
+            judge_kwargs["llm_timeout_override"] = llm_timeout_override
+        decision = await self.consensus_judge.judge_async(**judge_kwargs)
 
         # 4. Checagem do Sentinela de Risco (Fase 2: Veto Estrutural dependente da direção candidata)
         if decision.direction in ("BUY", "SELL") and not decision.is_vetoed:
@@ -351,29 +361,16 @@ class TradingCore:
         sig.metrics["regime"] = regime_str
         return sig
 
-    def evaluate_multi_strategy(
-        self,
+    @staticmethod
+    def _build_multi_strategy_result(
+        *,
         symbol: str,
         current_price: float,
         context: Dict[str, Any],
-        annualized_funding_rate: float = 0.0,
-        timestamp: int = 0,
+        directional_signal: TradeSignal,
+        annualized_funding_rate: float,
+        timestamp: int,
     ) -> Dict[str, Any]:
-        """
-        Avaliação Multiestratégia Institucional Integrada:
-        1. Estratégia S1: Funding Carry Delta-Neutro (Spot Long + Perp Short).
-        2. Estratégia S2: Direcional Estrutural via Comitê com features curadas e filtro de regime.
-        3. Alocação Híbrida: Balanço dinâmico entre rendimento de funding e alfa direcional.
-        """
-        # 1. Avalia o sinal direcional do comitê com os filtros institucionais
-        directional_signal = self.evaluate_market_deterministic(
-            context=context,
-            symbol=symbol,
-            current_price=current_price,
-            atr=float(context.get("atr_14", current_price * 0.02)),
-            timestamp=timestamp,
-        )
-
         # 2. Avalia a oportunidade de Funding Carry Delta-Neutro
         funding_ann = float(annualized_funding_rate or context.get("funding_rate_annualized", 0.0))
         funding_z = float(context.get("funding_zscore", 0.0))
@@ -419,4 +416,68 @@ class TradingCore:
                 "cash_reserve_pct": round(cash_w * 100.0, 1),
             },
         }
+
+    def evaluate_multi_strategy(
+        self,
+        symbol: str,
+        current_price: float,
+        context: Dict[str, Any],
+        annualized_funding_rate: float = 0.0,
+        timestamp: int = 0,
+    ) -> Dict[str, Any]:
+        """
+        Avaliação Multiestratégia Institucional Integrada:
+        1. Estratégia S1: Funding Carry Delta-Neutro (Spot Long + Perp Short).
+        2. Estratégia S2: Direcional Estrutural via Comitê com features curadas e filtro de regime.
+        3. Alocação Híbrida: Balanço dinâmico entre rendimento de funding e alfa direcional.
+        """
+        # 1. Avalia o sinal direcional do comitê com os filtros institucionais
+        directional_signal = self.evaluate_market_deterministic(
+            context=context,
+            symbol=symbol,
+            current_price=current_price,
+            atr=float(context.get("atr_14", current_price * 0.02)),
+            timestamp=timestamp,
+        )
+        return self._build_multi_strategy_result(
+            symbol=symbol,
+            current_price=current_price,
+            context=context,
+            directional_signal=directional_signal,
+            annualized_funding_rate=annualized_funding_rate,
+            timestamp=timestamp,
+        )
+
+    async def evaluate_multi_strategy_async(
+        self,
+        symbol: str,
+        current_price: float,
+        context: Dict[str, Any],
+        annualized_funding_rate: float = 0.0,
+        timestamp: int = 0,
+        use_llm: bool = False,
+        arbiter_mode: Optional[str] = None,
+        audit_hold_discordance: Optional[bool] = None,
+        llm_timeout_override: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Versão assíncrona de `evaluate_multi_strategy` com suporte ao árbitro LLM."""
+        directional_signal = await self.evaluate_market_async(
+            context=context,
+            symbol=symbol,
+            current_price=current_price,
+            atr=float(context.get("atr_14", current_price * 0.02)),
+            timestamp=timestamp,
+            use_llm=use_llm,
+            arbiter_mode=arbiter_mode,
+            audit_hold_discordance=audit_hold_discordance,
+            llm_timeout_override=llm_timeout_override,
+        )
+        return self._build_multi_strategy_result(
+            symbol=symbol,
+            current_price=current_price,
+            context=context,
+            directional_signal=directional_signal,
+            annualized_funding_rate=annualized_funding_rate,
+            timestamp=timestamp,
+        )
 

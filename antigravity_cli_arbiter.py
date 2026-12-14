@@ -47,6 +47,13 @@ ANTIGRAVITY_AUTH_MARKERS: tuple[str, ...] = (
     "authentication failed",
     "please visit the url to log in",
 )
+ANTIGRAVITY_RATE_LIMIT_MARKERS: tuple[str, ...] = (
+    "429",
+    "resource_exhausted",
+    "rate limit",
+    "quota exceeded",
+    "too many requests",
+)
 TERMINAL_ABORT_REASONS: tuple[str, ...] = ("print_timeout", "interrupted", "error")
 ZERO_TOOL_PROMPT_RULE = (
     "Do not invoke tools, run shell commands, or read/edit files from disk; "
@@ -56,6 +63,10 @@ ZERO_TOOL_PROMPT_RULE = (
 
 class AntigravityAuthError(RuntimeError):
     """Indica ausência de sessão autenticada no Antigravity CLI (`agy`)."""
+
+
+class AntigravityRateLimitError(RuntimeError):
+    """Indica esgotamento de cota ou rate limit (429 / RESOURCE_EXHAUSTED) no Antigravity CLI (`agy`)."""
 
 
 def _is_executable_file(candidate: Optional[str]) -> Optional[str]:
@@ -146,6 +157,11 @@ def _looks_like_auth_error(text: str) -> bool:
     return any(marker in lowered for marker in ANTIGRAVITY_AUTH_MARKERS)
 
 
+def _looks_like_rate_limit_error(text: str) -> bool:
+    lowered = str(text or "").lower()
+    return any(marker in lowered for marker in ANTIGRAVITY_RATE_LIMIT_MARKERS)
+
+
 def _decode_stream(value: Any) -> str:
     if value is None:
         return ""
@@ -193,11 +209,17 @@ def parse_agy_json_envelope(stdout: str, stderr: str, returncode: int, model_nam
     finished_reason = str(envelope.get("finished_reason") or "").lower().strip() if isinstance(envelope, dict) else ""
     is_success = returncode == 0 and isinstance(envelope, dict) and status == "SUCCESS" and finished_reason not in TERMINAL_ABORT_REASONS
 
-    if not is_success and _looks_like_auth_error("\n".join(p for p in (env_err, raw_err, raw_out) if p)):
+    combined_err = "\n".join(p for p in (env_err, raw_err, raw_out) if p)
+    if not is_success and _looks_like_auth_error(combined_err):
         raise AntigravityAuthError(
             f"Antigravity CLI ({model_name}) sem sessão ativa; execute 'agy' no terminal para autenticar."
         )
-    if returncode == 3 or finished_reason == "print_timeout":
+    if not is_success and _looks_like_rate_limit_error(combined_err):
+        raise AntigravityRateLimitError(
+            f"Rate limit/quota excedida no Antigravity CLI ({model_name}): "
+            f"{env_err or raw_err or raw_out[:200]}"
+        )
+    if finished_reason == "print_timeout" or (returncode == 3 and finished_reason != "error"):
         raise TimeoutError(
             f"Timeout interno no Antigravity CLI ({model_name}, rc={returncode}, finished_reason={finished_reason or 'none'})"
         )

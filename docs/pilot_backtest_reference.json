@@ -1,46 +1,350 @@
 {
-  "strategy": "SWING_4H",
+  "strategy": "PORTFOLIO_4_STRATEGIES",
+  "active_strategies": [
+    "DIRECTIONAL",
+    "SCALP",
+    "GOLDEN_POT",
+    "SWING_4H"
+  ],
   "source_window": "OOS",
-  "expectancy_net_pct": 0.5663,
-  "sharpe_net": 0.9992,
-  "trades_per_day": 0.2661,
-  "max_dd_pct": 13.64,
+  "expectancy_net_pct": -0.0933,
+  "sharpe_net": -1.3861,
+  "trades_per_day": 3.5188,
+  "max_dd_pct": 62.35,
+  "cost_model": {
+    "initial_capital_usd": 10000.0,
+    "taker_fee_per_side": 0.0006,
+    "slippage_per_side": 0.0002,
+    "uniform_stress_cost_per_side": 0.0008,
+    "round_trip_stress_bps": 16.0,
+    "maker_discount_ignored": true,
+    "funding_model": "real_8h_funding_rates_with_1bp_fallback",
+    "golden_pot_5m_coverage": {
+      "start_utc": "2026-10-15T01:45:00Z",
+      "end_utc": "2026-12-14T03:25:00Z",
+      "coverage_days": 60.07,
+      "total_5m_candles": 960975,
+      "total_5m_symbols_in_db": 351,
+      "eligible_pure_crypto_altcoins": 294,
+      "contiguous_segments_ge_250": 938,
+      "note": "5m altcoin history in market_cache.db starts 2026-10-15T01:45:00Z (~60.07d); GOLDEN_POT contributes 0 trades prior to 2026-10-15. See windows.OOS_5M_OVERLAP_60D for simultaneous 4-strategy window."
+    },
+    "scalp_15m_coverage": {
+      "start_utc": "2025-10-01T00:00:00Z",
+      "end_utc": "2026-12-14T15:00:00Z",
+      "note": "BTC/DOGE/LINK/NEAR cover full OOS >=2025-11-20; ETH starts 2025-12-24; SOL starts 2026-02-03."
+    }
+  },
   "windows": {
     "IS": {
-      "trades_count": 518,
+      "trades_count": 3881,
       "days": 2150.0,
-      "trades_per_day": 0.2409,
-      "win_rate_pct": 39.19,
-      "profit_factor": 1.615,
-      "expectancy_net_pct": 0.9138,
-      "sharpe_net": 1.2744,
-      "max_dd_pct": 14.65,
-      "net_pnl_usd": 24883.14,
-      "net_pnl_pct": 248.83
+      "trades_per_day": 1.8051,
+      "win_rate_pct": 40.99,
+      "profit_factor": 0.936,
+      "expectancy_net_pct": 0.0267,
+      "sharpe_net": -0.9043,
+      "max_dd_pct": 95.39,
+      "net_pnl_usd": -8856.37,
+      "net_pnl_pct": -88.56
     },
     "OOS": {
-      "trades_count": 101,
-      "days": 379.5,
-      "trades_per_day": 0.2661,
-      "win_rate_pct": 32.67,
-      "profit_factor": 1.44,
-      "expectancy_net_pct": 0.5663,
-      "sharpe_net": 0.9992,
-      "max_dd_pct": 13.64,
-      "net_pnl_usd": 2345.28,
-      "net_pnl_pct": 23.45
+      "trades_count": 1371,
+      "days": 389.62,
+      "trades_per_day": 3.5188,
+      "win_rate_pct": 44.2,
+      "profit_factor": 0.844,
+      "expectancy_net_pct": -0.0933,
+      "sharpe_net": -1.3861,
+      "max_dd_pct": 62.35,
+      "net_pnl_usd": -5157.77,
+      "net_pnl_pct": -51.58
     },
     "FULL": {
-      "trades_count": 620,
-      "days": 2529.5,
-      "trades_per_day": 0.2451,
-      "win_rate_pct": 38.23,
-      "profit_factor": 1.583,
-      "expectancy_net_pct": 0.8836,
-      "sharpe_net": 1.2341,
-      "max_dd_pct": 14.65,
-      "net_pnl_usd": 33909.51,
-      "net_pnl_pct": 339.1
+      "trades_count": 5236,
+      "days": 2539.62,
+      "trades_per_day": 2.0617,
+      "win_rate_pct": 41.81,
+      "profit_factor": 0.934,
+      "expectancy_net_pct": 0.0041,
+      "sharpe_net": -0.9803,
+      "max_dd_pct": 97.89,
+      "net_pnl_usd": -9429.36,
+      "net_pnl_pct": -94.29
+    },
+    "OOS_5M_OVERLAP_60D": {
+      "trades_count": 356,
+      "days": 60.55,
+      "trades_per_day": 5.8792,
+      "win_rate_pct": 53.65,
+      "profit_factor": 1.129,
+      "expectancy_net_pct": -0.0538,
+      "sharpe_net": 2.0104,
+      "max_dd_pct": 11.95,
+      "net_pnl_usd": 1577.65,
+      "net_pnl_pct": 15.78
+    },
+    "PILOT_WINDOW": {
+      "trades_count": 145,
+      "days": 24.07,
+      "trades_per_day": 6.0235,
+      "win_rate_pct": 53.1,
+      "profit_factor": 1.016,
+      "expectancy_net_pct": -0.1754,
+      "sharpe_net": 0.4871,
+      "max_dd_pct": 11.95,
+      "net_pnl_usd": 82.23,
+      "net_pnl_pct": 0.82
+    }
+  },
+  "per_strategy": {
+    "DIRECTIONAL": {
+      "IS": {
+        "trades_count": 3443,
+        "days": 2150.0,
+        "trades_per_day": 1.6014,
+        "win_rate_pct": 41.1,
+        "profit_factor": 0.83,
+        "expectancy_net_pct": -0.1423,
+        "sharpe_net": -1.7842,
+        "max_dd_pct": 97.25,
+        "net_pnl_usd": -9653.46,
+        "net_pnl_pct": -96.53
+      },
+      "OOS": {
+        "trades_count": 1097,
+        "days": 389.62,
+        "trades_per_day": 2.8155,
+        "win_rate_pct": 42.3,
+        "profit_factor": 0.808,
+        "expectancy_net_pct": -0.1039,
+        "sharpe_net": -1.8096,
+        "max_dd_pct": 64.09,
+        "net_pnl_usd": -5687.72,
+        "net_pnl_pct": -56.88
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 184,
+        "days": 60.55,
+        "trades_per_day": 3.0387,
+        "win_rate_pct": 48.37,
+        "profit_factor": 1.124,
+        "expectancy_net_pct": 0.0815,
+        "sharpe_net": 1.6499,
+        "max_dd_pct": 10.35,
+        "net_pnl_usd": 1170.91,
+        "net_pnl_pct": 11.71
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 76,
+        "days": 24.07,
+        "trades_per_day": 3.1571,
+        "win_rate_pct": 46.05,
+        "profit_factor": 1.04,
+        "expectancy_net_pct": 0.0435,
+        "sharpe_net": 0.7085,
+        "max_dd_pct": 10.35,
+        "net_pnl_usd": 171.17,
+        "net_pnl_pct": 1.71
+      },
+      "FULL": {
+        "trades_count": 4540,
+        "days": 2539.62,
+        "trades_per_day": 1.7877,
+        "win_rate_pct": 41.39,
+        "profit_factor": 0.83,
+        "expectancy_net_pct": -0.133,
+        "sharpe_net": -1.7829,
+        "max_dd_pct": 98.86,
+        "net_pnl_usd": -9851.89,
+        "net_pnl_pct": -98.52
+      }
+    },
+    "SCALP": {
+      "IS": {
+        "trades_count": 0,
+        "days": 2150.0,
+        "trades_per_day": 0.0,
+        "win_rate_pct": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_net_pct": 0.0,
+        "sharpe_net": 0.0,
+        "max_dd_pct": 0.0,
+        "net_pnl_usd": 0.0,
+        "net_pnl_pct": 0.0
+      },
+      "OOS": {
+        "trades_count": 56,
+        "days": 389.62,
+        "trades_per_day": 0.1437,
+        "win_rate_pct": 50.0,
+        "profit_factor": 1.132,
+        "expectancy_net_pct": 0.0135,
+        "sharpe_net": 0.4383,
+        "max_dd_pct": 2.76,
+        "net_pnl_usd": 200.39,
+        "net_pnl_pct": 2.0
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 19,
+        "days": 60.55,
+        "trades_per_day": 0.3138,
+        "win_rate_pct": 42.11,
+        "profit_factor": 0.826,
+        "expectancy_net_pct": -0.1141,
+        "sharpe_net": -0.914,
+        "max_dd_pct": 2.76,
+        "net_pnl_usd": -104.06,
+        "net_pnl_pct": -1.04
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 6,
+        "days": 24.07,
+        "trades_per_day": 0.2492,
+        "win_rate_pct": 16.67,
+        "profit_factor": 0.241,
+        "expectancy_net_pct": -0.6515,
+        "sharpe_net": -6.2608,
+        "max_dd_pct": 2.18,
+        "net_pnl_usd": -217.69,
+        "net_pnl_pct": -2.18
+      },
+      "FULL": {
+        "trades_count": 56,
+        "days": 2539.62,
+        "trades_per_day": 0.0221,
+        "win_rate_pct": 50.0,
+        "profit_factor": 1.132,
+        "expectancy_net_pct": 0.0135,
+        "sharpe_net": 0.1719,
+        "max_dd_pct": 2.76,
+        "net_pnl_usd": 200.39,
+        "net_pnl_pct": 2.0
+      }
+    },
+    "GOLDEN_POT": {
+      "IS": {
+        "trades_count": 0,
+        "days": 2150.0,
+        "trades_per_day": 0.0,
+        "win_rate_pct": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_net_pct": 0.0,
+        "sharpe_net": 0.0,
+        "max_dd_pct": 0.0,
+        "net_pnl_usd": 0.0,
+        "net_pnl_pct": 0.0
+      },
+      "OOS": {
+        "trades_count": 148,
+        "days": 389.62,
+        "trades_per_day": 0.3799,
+        "win_rate_pct": 61.49,
+        "profit_factor": 1.052,
+        "expectancy_net_pct": -0.3501,
+        "sharpe_net": 0.2789,
+        "max_dd_pct": 1.39,
+        "net_pnl_usd": 83.12,
+        "net_pnl_pct": 0.83
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 148,
+        "days": 60.55,
+        "trades_per_day": 2.4442,
+        "win_rate_pct": 61.49,
+        "profit_factor": 1.052,
+        "expectancy_net_pct": -0.3501,
+        "sharpe_net": 0.7006,
+        "max_dd_pct": 1.39,
+        "net_pnl_usd": 83.12,
+        "net_pnl_pct": 0.83
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 64,
+        "days": 24.07,
+        "trades_per_day": 2.6586,
+        "win_rate_pct": 64.06,
+        "profit_factor": 1.164,
+        "expectancy_net_pct": -0.3018,
+        "sharpe_net": 2.0467,
+        "max_dd_pct": 1.39,
+        "net_pnl_usd": 109.72,
+        "net_pnl_pct": 1.1
+      },
+      "FULL": {
+        "trades_count": 148,
+        "days": 2539.62,
+        "trades_per_day": 0.0583,
+        "win_rate_pct": 61.49,
+        "profit_factor": 1.052,
+        "expectancy_net_pct": -0.3501,
+        "sharpe_net": 0.1094,
+        "max_dd_pct": 1.39,
+        "net_pnl_usd": 83.12,
+        "net_pnl_pct": 0.83
+      }
+    },
+    "SWING_4H": {
+      "IS": {
+        "trades_count": 438,
+        "days": 2150.0,
+        "trades_per_day": 0.2037,
+        "win_rate_pct": 40.18,
+        "profit_factor": 1.784,
+        "expectancy_net_pct": 1.3553,
+        "sharpe_net": 1.3423,
+        "max_dd_pct": 10.5,
+        "net_pnl_usd": 24922.52,
+        "net_pnl_pct": 249.23
+      },
+      "OOS": {
+        "trades_count": 76,
+        "days": 389.62,
+        "trades_per_day": 0.1951,
+        "win_rate_pct": 32.89,
+        "profit_factor": 1.455,
+        "expectancy_net_pct": 0.4658,
+        "sharpe_net": 0.9402,
+        "max_dd_pct": 9.53,
+        "net_pnl_usd": 1654.37,
+        "net_pnl_pct": 16.54
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 9,
+        "days": 60.55,
+        "trades_per_day": 0.1486,
+        "win_rate_pct": 44.44,
+        "profit_factor": 2.007,
+        "expectancy_net_pct": 1.9997,
+        "sharpe_net": 1.6994,
+        "max_dd_pct": 2.57,
+        "net_pnl_usd": 407.32,
+        "net_pnl_pct": 4.07
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 2,
+        "days": 24.07,
+        "trades_per_day": 0.0831,
+        "win_rate_pct": 0.0,
+        "profit_factor": 0.0,
+        "expectancy_net_pct": -4.2832,
+        "sharpe_net": -3.821,
+        "max_dd_pct": 1.4,
+        "net_pnl_usd": -139.98,
+        "net_pnl_pct": -1.4
+      },
+      "FULL": {
+        "trades_count": 514,
+        "days": 2539.62,
+        "trades_per_day": 0.2024,
+        "win_rate_pct": 39.11,
+        "profit_factor": 1.691,
+        "expectancy_net_pct": 1.2238,
+        "sharpe_net": 1.3079,
+        "max_dd_pct": 10.5,
+        "net_pnl_usd": 32167.55,
+        "net_pnl_pct": 321.68
+      }
     }
   }
 }

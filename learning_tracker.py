@@ -1393,6 +1393,185 @@ class ModelEvolutionManager:
             return df_sym
         return df_sym.drop_duplicates(subset=["timestamp"]).sort_values("timestamp").reset_index(drop=True)
 
+    @staticmethod
+    def _inspect_champion_artifact(
+        filepath: str,
+        filename: str,
+        timeframe: str,
+        model_type: str,
+        force_promote: bool,
+    ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+        """Read existing champion metadata and enforce SKIPPED_V2_GUARD."""
+        from model_trainer import ModelTrainer
+
+        info: Dict[str, Any] = {
+            "champ_exists": False,
+            "champ_metrics": {},
+            "champ_is_two_stage": False,
+            "champ_spec": None,
+            "champ_features": [],
+            "champ_cal_schema": None,
+        }
+        if not os.path.exists(filepath):
+            return None, info
+        try:
+            champ_payload = ModelTrainer.load_model(filepath)
+        except Exception as exc:
+            logger.warning(f"Aviso ao ler Champion atual ({filepath}): {exc}")
+            return None, info
+
+        if not isinstance(champ_payload, dict):
+            return None, info
+
+        fp = champ_payload.get("feature_pipeline")
+        sv = champ_payload.get("schema_version")
+        if not force_promote and (
+            fp in ("ml_features_v2", "ml_features_v3")
+            or (sv is not None and str(sv).startswith(("2.", "3.")))
+        ):
+            return {
+                "status": "SKIPPED_V2_GUARD",
+                "timeframe": timeframe,
+                "model_type": model_type,
+                "rationale": (
+                    f"Retreinamento v1 bloqueado (SKIPPED_V2_GUARD): Champion atual ({filename}) "
+                    f"opera com schema avancado (feature_pipeline={fp!r}, schema_version={sv!r})."
+                ),
+            }, info
+
+        info["champ_exists"] = True
+        info["champ_is_two_stage"] = bool(champ_payload.get("two_stage", False))
+        loaded_metrics = champ_payload.get("metrics")
+        if isinstance(loaded_metrics, dict):
+            info["champ_metrics"] = dict(loaded_metrics)
+        try:
+            c_h = int(champ_payload["horizon"]) if champ_payload.get("horizon") is not None else None
+            c_tp = float(champ_payload["multiple_tp"]) if champ_payload.get("multiple_tp") is not None else None
+            c_sl = float(champ_payload["multiple_sl"]) if champ_payload.get("multiple_sl") is not None else None
+            info["champ_spec"] = (c_h, c_tp, c_sl)
+        except (TypeError, ValueError):
+            info["champ_spec"] = None
+        raw_cf = champ_payload.get("feature_names") or champ_payload.get("features")
+        if isinstance(raw_cf, (list, tuple)) and len(raw_cf) > 0:
+            info["champ_features"] = [str(x) for x in raw_cf]
+        info["champ_cal_schema"] = champ_payload.get("calibration_schema")
+        return None, info
+
+    @staticmethod
+    def _prepare_f0_stationary_features(
+        symbol_raw_dfs: Dict[str, pd.DataFrame],
+    ) -> Tuple[List[str], Dict[str, pd.DataFrame], List[str]]:
+        """Compute strict F0_TechOnly stationary features across loaded symbols."""
+        from data.feature_engineering import FeatureEngineer
+        from model_trainer import DEAD_ML_FEATURES, F0_TECH_NON_STATIONARY_EXTRA
+
+        symbols_used = list(symbol_raw_dfs.keys())
+        fe = FeatureEngineer()
+        per_symbol_feats: Dict[str, pd.DataFrame] = {}
+        for sym in symbols_used:
+            # F0_TechOnly estrito: sem merge macro/on-chain
+            df_feat = fe.compute_all_features(symbol_raw_dfs[sym], drop_na=False)
+            # Restaura NaN nativo onde não há BSL/SSL ativo (evitando falso 0.0% de distância S/R)
+            if "nearest_bsl" in df_feat.columns and "dist_resistance_pct" in df_feat.columns:
+                no_bsl = df_feat["nearest_bsl"].isna() | (df_feat["nearest_bsl"] <= 0.0)
+                df_feat.loc[no_bsl, "dist_resistance_pct"] = np.nan
+            if "nearest_ssl" in df_feat.columns and "dist_support_pct" in df_feat.columns:
+                no_ssl = df_feat["nearest_ssl"].isna() | (df_feat["nearest_ssl"] <= 0.0)
+                df_feat.loc[no_ssl, "dist_support_pct"] = np.nan
+            if len(df_feat) > 210:
+                df_feat = df_feat.iloc[210:].reset_index(drop=True)
+            per_symbol_feats[sym] = df_feat
+
+        non_stationary = (
+            {
+                "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
+                "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
+                "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
+            }
+            | set(DEAD_ML_FEATURES)
+            | set(F0_TECH_NON_STATIONARY_EXTRA)
+        )
+        structural_optional_nan = {"dist_resistance_pct", "dist_support_pct"}
+        ref_df = per_symbol_feats[symbols_used[0]]
+        feature_cols = [
+            c for c in ref_df.select_dtypes(include=["number"]).columns
+            if c not in non_stationary
+            and all(c in d.columns for d in per_symbol_feats.values())
+            and (
+                c in structural_optional_nan
+                or all(d[c].notna().mean() > 0.95 for d in per_symbol_feats.values())
+            )
+        ]
+        return symbols_used, per_symbol_feats, feature_cols
+
+    @staticmethod
+    def _assess_champion_recovery(
+        *,
+        champ_info: Dict[str, Any],
+        feature_cols: List[str],
+        horizon: int,
+        multiple_tp: float,
+        multiple_sl: float,
+        cal_method_norm: str,
+        require_cal_schema_without_features: bool = False,
+    ) -> Tuple[bool, str, bool, str]:
+        """Evaluate whether an existing champion is collapsed or schema/spec incompatible."""
+        from model_trainer import check_multiclass_anti_collapse_gate
+
+        if not champ_info.get("champ_exists"):
+            return False, "", False, ""
+
+        champ_metrics: Dict[str, Any] = champ_info.get("champ_metrics") or {}
+        ok_cp, why_cp = check_multiclass_anti_collapse_gate(champ_metrics)
+        if not ok_cp:
+            return True, why_cp, False, ""
+
+        champ_spec = champ_info.get("champ_spec")
+        if champ_spec is not None:
+            c_h, c_tp, c_sl = champ_spec
+            spec_mismatch = (
+                (c_h is not None and c_h != int(horizon))
+                or (c_tp is not None and abs(c_tp - float(multiple_tp)) > 1e-9)
+                or (c_sl is not None and abs(c_sl - float(multiple_sl)) > 1e-9)
+            )
+            if spec_mismatch:
+                return (
+                    False,
+                    "",
+                    True,
+                    f"target_spec_mismatch(champ=({c_h},{c_tp},{c_sl})!=({horizon},{multiple_tp},{multiple_sl}))",
+                )
+
+        if not isinstance(champ_metrics.get("predicted_class_shares"), dict):
+            return False, "", True, "legacy_champion_missing_predicted_class_shares"
+
+        champ_features: List[str] = champ_info.get("champ_features") or []
+        champ_cal_schema = champ_info.get("champ_cal_schema")
+        if champ_features:
+            if champ_features != list(feature_cols):
+                return (
+                    False,
+                    "",
+                    True,
+                    f"feature_schema_mismatch(champ={len(champ_features)}!=challenger={len(feature_cols)})",
+                )
+            if cal_method_norm == "platt" and champ_cal_schema != "dir_eq_platt_v1":
+                return (
+                    False,
+                    "",
+                    True,
+                    f"calibration_schema_mismatch(champ={champ_cal_schema!r}!='dir_eq_platt_v1')",
+                )
+        elif require_cal_schema_without_features and cal_method_norm == "platt" and champ_cal_schema != "dir_eq_platt_v1":
+            return (
+                False,
+                "",
+                True,
+                f"calibration_schema_mismatch(champ={champ_cal_schema!r}!='dir_eq_platt_v1')",
+            )
+
+        return False, "", False, ""
+
     def run_retraining_cycle(
         self,
         symbol: str = "BTCUSDT",
@@ -1416,11 +1595,9 @@ class ModelEvolutionManager:
         """
         import shutil
         from datetime import datetime, timezone
-        from data.feature_engineering import FeatureEngineer
         from model_trainer import (
-            DEAD_ML_FEATURES,
-            F0_TECH_NON_STATIONARY_EXTRA,
             ModelTrainer,
+            check_multiclass_anti_collapse_gate,
         )
 
         model_type_norm = model_type.lower()
@@ -1428,36 +1605,16 @@ class ModelEvolutionManager:
         expected_cal_schema = "dir_eq_platt_v1" if cal_method_norm == "platt" else cal_method_norm
         filename = f"{model_type}_model_v1.joblib"
         filepath = os.path.join(self.model_dir, filename)
-        champ_metrics: Dict[str, Any] = {}
-        champion_acc = 0.0
-        champion_global = 0.0
-        if os.path.exists(filepath):
-            try:
-                champ_payload = ModelTrainer.load_model(filepath)
-                if isinstance(champ_payload, dict):
-                    fp = champ_payload.get("feature_pipeline")
-                    sv = champ_payload.get("schema_version")
-                    if not force_promote and (
-                        fp in ("ml_features_v2", "ml_features_v3")
-                        or (sv is not None and str(sv).startswith(("2.", "3.")))
-                    ):
-                        return {
-                            "status": "SKIPPED_V2_GUARD",
-                            "symbol": symbol,
-                            "timeframe": timeframe,
-                            "model_type": model_type,
-                            "rationale": (
-                                f"Retreinamento v1 bloqueado (SKIPPED_V2_GUARD): Champion atual ({filename}) "
-                                f"opera com schema avancado (feature_pipeline={fp!r}, schema_version={sv!r})."
-                            ),
-                        }
-                    loaded_metrics = champ_payload.get("metrics", {})
-                    if isinstance(loaded_metrics, dict):
-                        champ_metrics = dict(loaded_metrics)
-                        champion_acc = float(champ_metrics.get("emitted_signals_accuracy", 0.0))
-                        champion_global = float(champ_metrics.get("global_accuracy", 0.0))
-            except Exception as exc:
-                logger.warning(f"Aviso ao ler Champion atual ({filepath}): {exc}")
+        skip_resp, champ_info = self._inspect_champion_artifact(
+            filepath, filename, timeframe, model_type, force_promote
+        )
+        if skip_resp is not None:
+            skip_resp["symbol"] = symbol
+            return skip_resp
+
+        champ_metrics: Dict[str, Any] = champ_info["champ_metrics"]
+        champion_acc = float(champ_metrics.get("emitted_signals_accuracy", 0.0))
+        champion_global = float(champ_metrics.get("global_accuracy", 0.0))
 
         if symbols is not None:
             candidate_symbols = tuple(dict.fromkeys(str(s) for s in symbols if s))
@@ -1480,44 +1637,8 @@ class ModelEvolutionManager:
                 "reason": f"Candles insuficientes (< 500) para {candidate_symbols} {timeframe}.",
             }
 
-        symbols_used = list(symbol_raw_dfs.keys())
-        fe = FeatureEngineer()
-        per_symbol_feats: Dict[str, pd.DataFrame] = {}
-        for sym in symbols_used:
-            # F0_TechOnly estrito: sem merge macro/on-chain
-            df_feat = fe.compute_all_features(symbol_raw_dfs[sym], drop_na=False)
-            # Restaura NaN nativo onde não há BSL/SSL ativo (evitando falso 0.0% de distância S/R)
-            if "nearest_bsl" in df_feat.columns and "dist_resistance_pct" in df_feat.columns:
-                no_bsl = df_feat["nearest_bsl"].isna() | (df_feat["nearest_bsl"] <= 0.0)
-                df_feat.loc[no_bsl, "dist_resistance_pct"] = np.nan
-            if "nearest_ssl" in df_feat.columns and "dist_support_pct" in df_feat.columns:
-                no_ssl = df_feat["nearest_ssl"].isna() | (df_feat["nearest_ssl"] <= 0.0)
-                df_feat.loc[no_ssl, "dist_support_pct"] = np.nan
-            if len(df_feat) > 210:
-                df_feat = df_feat.iloc[210:].reset_index(drop=True)
-            per_symbol_feats[sym] = df_feat
-
-        # Seleciona apenas features estacionárias/normalizadas para evitar overfitting de nível de preço
-        non_stationary = (
-            {
-                "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
-                "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
-                "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
-            }
-            | set(DEAD_ML_FEATURES)
-            | set(F0_TECH_NON_STATIONARY_EXTRA)
-        )
+        symbols_used, per_symbol_feats, feature_cols = self._prepare_f0_stationary_features(symbol_raw_dfs)
         structural_optional_nan = {"dist_resistance_pct", "dist_support_pct"}
-        ref_df = per_symbol_feats[symbols_used[0]]
-        feature_cols = [
-            c for c in ref_df.select_dtypes(include=["number"]).columns
-            if c not in non_stationary
-            and all(c in d.columns for d in per_symbol_feats.values())
-            and (
-                c in structural_optional_nan
-                or all(d[c].notna().mean() > 0.95 for d in per_symbol_feats.values())
-            )
-        ]
 
         trainer = ModelTrainer(
             model_type=model_type,
@@ -1560,8 +1681,10 @@ class ModelEvolutionManager:
         X = X_cat.iloc[sort_order].reset_index(drop=True)
         y = y_cat.iloc[sort_order].reset_index(drop=True)
         ts_arr = ts_cat[sort_order]
+        embargo_ms = float(horizon) * 3_600_000.0 if str(timeframe).lower() == "1h" else None
 
-        wf_res = trainer.train_walk_forward(X, y, n_splits=4, timestamps=ts_arr)
+        wf_res = trainer.train_walk_forward(X, y, n_splits=4, timestamps=ts_arr, embargo_ms=embargo_ms)
+        anti_collapse_ok, anti_collapse_why = check_multiclass_anti_collapse_gate(wf_res)
 
         challenger_acc = float(wf_res.get("emitted_signals_accuracy", 0.0))
         challenger_global = float(wf_res.get("global_accuracy", 0.0))
@@ -1570,6 +1693,8 @@ class ModelEvolutionManager:
         challenger_auc = float(wf_res.get("roc_auc_ovr", 0.0))
         challenger_ece = float(wf_res.get("ece", 0.0))
 
+        champ_collapse_why = ""
+        champ_incompat_why = ""
         if force_promote:
             promoted = True
             rationale = (
@@ -1577,16 +1702,43 @@ class ModelEvolutionManager:
                 f"(acc={challenger_acc:.4f}, global={challenger_global:.4f}, "
                 f"log_loss={challenger_ll:.4f}, roc_auc_ovr={challenger_auc:.4f})."
             )
-        elif use_economic_gate:
-            promoted, rationale = self.evaluate_challenger_economic(
-                champion_metrics=champ_metrics,
-                challenger_metrics=wf_res,
-            )
+        elif not anti_collapse_ok:
+            promoted = False
+            rationale = f"PROMOÇÃO REJEITADA (ANTI-COLLAPSE): {anti_collapse_why}."
         else:
-            promoted, rationale = self.evaluate_challenger_joint(
-                champion_metrics=champ_metrics,
-                challenger_metrics=wf_res,
+            champ_collapsed, champ_collapse_why, champ_incompatible, champ_incompat_why = (
+                self._assess_champion_recovery(
+                    champ_info=champ_info,
+                    feature_cols=feature_cols,
+                    horizon=horizon,
+                    multiple_tp=multiple_tp,
+                    multiple_sl=multiple_sl,
+                    cal_method_norm=cal_method_norm,
+                    require_cal_schema_without_features=True,
+                )
             )
+            if use_economic_gate:
+                promoted, rationale = self.evaluate_challenger_economic(
+                    champion_metrics=None if (champ_collapsed or champ_incompatible) else champ_metrics,
+                    challenger_metrics=wf_res,
+                )
+            elif champ_collapsed:
+                promoted = True
+                rationale = (
+                    f"PROMOÇÃO APROVADA (RECOVERY ANTI-COLLAPSE): champion atual degenerado "
+                    f"({champ_collapse_why}); substituído por challenger saudável."
+                )
+            elif champ_incompatible:
+                promoted = True
+                rationale = (
+                    f"PROMOÇÃO APROVADA (RECOVERY ANTI-COLLAPSE): baseline anterior incompatível "
+                    f"({champ_incompat_why}); substituído por challenger saudável."
+                )
+            else:
+                promoted, rationale = self.evaluate_challenger_joint(
+                    champion_metrics=champ_metrics,
+                    challenger_metrics=wf_res,
+                )
 
         if promoted:
             if os.path.exists(filepath):
@@ -1600,6 +1752,7 @@ class ModelEvolutionManager:
                 y,
                 save_name=filename,
                 timestamps=ts_arr,
+                embargo_ms=embargo_ms,
                 extra_metadata={
                     "symbols_used": list(symbols_used),
                     "calibration_method": cal_method_norm,
@@ -1632,6 +1785,8 @@ class ModelEvolutionManager:
             "challenger_roc_auc_ovr": round(challenger_auc, 6),
             "challenger_ece": round(challenger_ece, 6),
             "predicted_class_shares": dict(wf_res.get("predicted_class_shares") or {}),
+            "anti_collapse_passed": anti_collapse_ok,
+            "recovery_reason": champ_collapse_why or champ_incompat_why or None,
             "emitted_signals_count": int(wf_res.get("emitted_signals_count", 0)),
             "rationale": rationale,
         }
@@ -1652,11 +1807,8 @@ class ModelEvolutionManager:
         """Executa ciclo Champion-Challenger dedicado para o ensemble 15m SCALP."""
         import shutil
         from datetime import datetime, timezone
-        from data.feature_engineering import FeatureEngineer
         from ml_two_stage import TwoStageMetaModel, evaluate_two_stage_walk_forward
         from model_trainer import (
-            DEAD_ML_FEATURES,
-            F0_TECH_NON_STATIONARY_EXTRA,
             ModelTrainer,
             _atomic_joblib_dump,
             _slim_eval_metrics,
@@ -1670,43 +1822,14 @@ class ModelEvolutionManager:
         os.makedirs(self.model_dir, exist_ok=True)
         filename = f"{model_type_norm}_15m_v1.joblib"
         filepath = os.path.join(self.model_dir, filename)
-        champ_metrics: Dict[str, Any] = {}
-        champ_is_two_stage = False
-        champ_spec: Optional[Tuple[Optional[int], Optional[float], Optional[float]]] = None
-        champ_features: List[str] = []
-        champ_cal_schema: Optional[Any] = None
-        if os.path.exists(filepath):
-            try:
-                champ_payload = ModelTrainer.load_model(filepath)
-                if isinstance(champ_payload, dict):
-                    fp = champ_payload.get("feature_pipeline")
-                    sv = champ_payload.get("schema_version")
-                    champ_is_two_stage = bool(champ_payload.get("two_stage", False))
-                    if not force_promote and (
-                        fp in ("ml_features_v2", "ml_features_v3")
-                        or (sv is not None and str(sv).startswith(("2.", "3.")))
-                    ):
-                        return {
-                            "status": "SKIPPED_V2_GUARD",
-                            "timeframe": "15m",
-                            "model_type": model_type_norm,
-                            "rationale": f"Champion 15m atual ({filename}) opera com schema {fp or sv}.",
-                        }
-                    if isinstance(champ_payload.get("metrics"), dict):
-                        champ_metrics = dict(champ_payload["metrics"])
-                    try:
-                        c_h = int(champ_payload["horizon"]) if champ_payload.get("horizon") is not None else None
-                        c_tp = float(champ_payload["multiple_tp"]) if champ_payload.get("multiple_tp") is not None else None
-                        c_sl = float(champ_payload["multiple_sl"]) if champ_payload.get("multiple_sl") is not None else None
-                        champ_spec = (c_h, c_tp, c_sl)
-                    except (TypeError, ValueError):
-                        champ_spec = None
-                    raw_cf15 = champ_payload.get("feature_names")
-                    if isinstance(raw_cf15, (list, tuple)) and len(raw_cf15) > 0:
-                        champ_features = [str(x) for x in raw_cf15]
-                    champ_cal_schema = champ_payload.get("calibration_schema")
-            except Exception as exc:
-                logger.warning(f"Aviso ao ler Champion 15m atual ({filepath}): {exc}")
+        skip_resp, champ_info = self._inspect_champion_artifact(
+            filepath, filename, "15m", model_type_norm, force_promote
+        )
+        if skip_resp is not None:
+            return skip_resp
+
+        champ_metrics: Dict[str, Any] = champ_info["champ_metrics"]
+        champ_is_two_stage = bool(champ_info["champ_is_two_stage"])
 
         candidate_symbols = tuple(dict.fromkeys(str(s) for s in symbols if s))
         symbol_raw_dfs: Dict[str, pd.DataFrame] = {}
@@ -1725,41 +1848,8 @@ class ModelEvolutionManager:
                 "reason": f"Candles insuficientes (< 500) para {candidate_symbols} 15m.",
             }
 
-        symbols_used = list(symbol_raw_dfs.keys())
-        fe = FeatureEngineer()
-        per_symbol_feats: Dict[str, pd.DataFrame] = {}
-        for sym in symbols_used:
-            df_feat = fe.compute_all_features(symbol_raw_dfs[sym], drop_na=False)
-            if "nearest_bsl" in df_feat.columns and "dist_resistance_pct" in df_feat.columns:
-                no_bsl = df_feat["nearest_bsl"].isna() | (df_feat["nearest_bsl"] <= 0.0)
-                df_feat.loc[no_bsl, "dist_resistance_pct"] = np.nan
-            if "nearest_ssl" in df_feat.columns and "dist_support_pct" in df_feat.columns:
-                no_ssl = df_feat["nearest_ssl"].isna() | (df_feat["nearest_ssl"] <= 0.0)
-                df_feat.loc[no_ssl, "dist_support_pct"] = np.nan
-            if len(df_feat) > 210:
-                df_feat = df_feat.iloc[210:].reset_index(drop=True)
-            per_symbol_feats[sym] = df_feat
-
-        non_stationary = (
-            {
-                "timestamp", "open", "high", "low", "close", "volume", "quote_volume",
-                "sma_20", "sma_50", "sma_200", "ema_9", "ema_21", "bb_high", "bb_mid", "bb_low",
-                "obv", "vol_sma_20", "atr_14", "nearest_bsl", "nearest_ssl",
-            }
-            | set(DEAD_ML_FEATURES)
-            | set(F0_TECH_NON_STATIONARY_EXTRA)
-        )
+        symbols_used, per_symbol_feats, feature_cols = self._prepare_f0_stationary_features(symbol_raw_dfs)
         structural_optional_nan = {"dist_resistance_pct", "dist_support_pct"}
-        ref_df = per_symbol_feats[symbols_used[0]]
-        feature_cols = [
-            c for c in ref_df.select_dtypes(include=["number"]).columns
-            if c not in non_stationary
-            and all(c in d.columns for d in per_symbol_feats.values())
-            and (
-                c in structural_optional_nan
-                or all(d[c].notna().mean() > 0.95 for d in per_symbol_feats.values())
-            )
-        ]
 
         is_lgbm = model_type_norm == "lgbm"
         base_cols = ["timestamp", "open", "high", "low", "close", "atr_14"]
@@ -1856,43 +1946,19 @@ class ModelEvolutionManager:
                 promoted = False
                 rationale = f"PROMOÇÃO REJEITADA (ANTI-COLLAPSE): {anti_collapse_why}."
             else:
-                champ_collapsed = False
-                champ_collapse_why = ""
-                champ_incompatible = False
-                champ_incompat_why = ""
-                if champ_metrics and not champ_is_two_stage:
-                    ok_cp, why_cp = check_multiclass_anti_collapse_gate(champ_metrics)
-                    if not ok_cp:
-                        champ_collapsed = True
-                        champ_collapse_why = why_cp
-                    else:
-                        if champ_spec is not None:
-                            c_h, c_tp, c_sl = champ_spec
-                            spec_mismatch = (
-                                (c_h is not None and c_h != int(horizon))
-                                or (c_tp is not None and abs(c_tp - float(multiple_tp)) > 1e-9)
-                                or (c_sl is not None and abs(c_sl - float(multiple_sl)) > 1e-9)
-                            )
-                            if spec_mismatch:
-                                champ_incompatible = True
-                                champ_incompat_why = (
-                                    f"target_spec_mismatch(champ=({c_h},{c_tp},{c_sl})!=({horizon},{multiple_tp},{multiple_sl}))"
-                                )
-                        if not champ_incompatible and not isinstance(champ_metrics.get("predicted_class_shares"), dict):
-                            champ_incompatible = True
-                            champ_incompat_why = "legacy_champion_missing_predicted_class_shares"
-                        if not champ_incompatible and champ_features:
-                            if champ_features != list(feature_cols):
-                                champ_incompatible = True
-                                champ_incompat_why = (
-                                    f"feature_schema_mismatch(champ={len(champ_features)}!=challenger={len(feature_cols)})"
-                                )
-                            elif cal_method_norm == "platt" and champ_cal_schema != "dir_eq_platt_v1":
-                                champ_incompatible = True
-                                champ_incompat_why = (
-                                    f"calibration_schema_mismatch(champ={champ_cal_schema!r}!='dir_eq_platt_v1')"
-                                )
-
+                champ_collapsed, champ_collapse_why, champ_incompatible, champ_incompat_why = (
+                    (False, "", False, "")
+                    if champ_is_two_stage
+                    else self._assess_champion_recovery(
+                        champ_info=champ_info,
+                        feature_cols=feature_cols,
+                        horizon=horizon,
+                        multiple_tp=multiple_tp,
+                        multiple_sl=multiple_sl,
+                        cal_method_norm=cal_method_norm,
+                        require_cal_schema_without_features=False,
+                    )
+                )
                 if champ_collapsed:
                     promoted = True
                     rationale = (

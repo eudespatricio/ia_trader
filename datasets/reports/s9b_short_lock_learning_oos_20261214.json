@@ -1,0 +1,4088 @@
+{
+  "metadata": {
+    "generated_utc": "2026-12-14T14:41:09.119107+00:00",
+    "runtime_s": 162.45,
+    "read_only_db": true,
+    "db_header_unchanged": true,
+    "prior_trials_n": 206,
+    "prior_s6_s7_sharpe_var": 4.0611,
+    "logged_trial_ids": [
+      "TRIAL_0207",
+      "TRIAL_0208",
+      "TRIAL_0209",
+      "TRIAL_0210",
+      "TRIAL_0211",
+      "TRIAL_0212",
+      "TRIAL_0213",
+      "TRIAL_0214",
+      "TRIAL_0215",
+      "TRIAL_0216",
+      "TRIAL_0217"
+    ]
+  },
+  "part_a_str01_short_lock": {
+    "family_pbo": 0.4008,
+    "variants": {
+      "B0_PROD": {
+        "WF_2024": {
+          "n_trades": 1761,
+          "n_long": 989,
+          "n_short": 772,
+          "short_share_pct": 43.84,
+          "trade_skew": 1.2811,
+          "wr_pct": 39.52,
+          "pf_stress": 0.7961,
+          "sum_r": -249.4636,
+          "avg_r": -0.1417,
+          "long_wr_pct": 39.94,
+          "long_pf": 0.8014,
+          "long_sum_r": -136.4373,
+          "short_wr_pct": 38.99,
+          "short_pf": 0.7893,
+          "short_sum_r": -113.0263,
+          "max_dd_pct": 93.97,
+          "net_pnl_usd": -9297.51,
+          "sharpe_net": -3.6453,
+          "dsr": 0.0
+        },
+        "WF_2025": {
+          "n_trades": 1681,
+          "n_long": 908,
+          "n_short": 773,
+          "short_share_pct": 45.98,
+          "trade_skew": 1.1746,
+          "wr_pct": 41.05,
+          "pf_stress": 0.8146,
+          "sum_r": -213.0775,
+          "avg_r": -0.1268,
+          "long_wr_pct": 40.97,
+          "long_pf": 0.8072,
+          "long_sum_r": -120.8075,
+          "short_wr_pct": 41.14,
+          "short_pf": 0.8234,
+          "short_sum_r": -92.2699,
+          "max_dd_pct": 90.17,
+          "net_pnl_usd": -8980.21,
+          "sharpe_net": -3.126,
+          "dsr": 0.0
+        },
+        "WF_2026": {
+          "n_trades": 1522,
+          "n_long": 665,
+          "n_short": 857,
+          "short_share_pct": 56.31,
+          "trade_skew": 1.2887,
+          "wr_pct": 40.41,
+          "pf_stress": 0.7921,
+          "sum_r": -223.9186,
+          "avg_r": -0.1471,
+          "long_wr_pct": 37.74,
+          "long_pf": 0.6955,
+          "long_sum_r": -151.3079,
+          "short_wr_pct": 42.47,
+          "short_pf": 0.8749,
+          "short_sum_r": -72.6106,
+          "max_dd_pct": 92.72,
+          "net_pnl_usd": -9076.49,
+          "sharpe_net": -3.2275,
+          "dsr": 0.0
+        },
+        "OOS_2025_2026": {
+          "n_trades": 3201,
+          "n_long": 1571,
+          "n_short": 1630,
+          "short_share_pct": 50.92,
+          "trade_skew": 1.0376,
+          "wr_pct": 40.74,
+          "pf_stress": 0.8034,
+          "sum_r": -437.5112,
+          "avg_r": -0.1367,
+          "long_wr_pct": 39.59,
+          "long_pf": 0.7571,
+          "long_sum_r": -272.6306,
+          "short_wr_pct": 41.84,
+          "short_pf": 0.8505,
+          "short_sum_r": -164.8806,
+          "max_dd_pct": 99.21,
+          "net_pnl_usd": -9906.28,
+          "sharpe_net": -3.1829,
+          "dsr": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 974,
+              "wr_pct": 40.76,
+              "pf_stress": 0.7215,
+              "sum_r": -198.8466,
+              "avg_r": -0.2042,
+              "n_long": 488,
+              "long_pf": 0.6756,
+              "long_sum_r": -119.2864,
+              "n_short": 486,
+              "short_pf": 0.7703,
+              "short_sum_r": -79.5603,
+              "exit_reasons": {
+                "SL": 575,
+                "TRAIL": 220,
+                "BE": 170,
+                "TIMEOUT": 9
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 258,
+                  "pf": 0.6541,
+                  "sum_r": -68.5832,
+                  "wr_pct": 37.6
+                },
+                "BEAR_TREND": {
+                  "n": 262,
+                  "pf": 0.9349,
+                  "sum_r": -10.8695,
+                  "wr_pct": 46.95
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 452,
+                  "pf": 0.662,
+                  "sum_r": -117.156,
+                  "wr_pct": 39.16
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.2378,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 1101,
+              "wr_pct": 39.42,
+              "pf_stress": 0.7707,
+              "sum_r": -176.7322,
+              "avg_r": -0.1605,
+              "n_long": 539,
+              "long_pf": 0.7215,
+              "long_sum_r": -108.7374,
+              "n_short": 562,
+              "short_pf": 0.8212,
+              "short_sum_r": -67.9947,
+              "exit_reasons": {
+                "TRAIL": 245,
+                "SL": 666,
+                "BE": 182,
+                "TIMEOUT": 8
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 279,
+                  "pf": 0.6719,
+                  "sum_r": -67.8352,
+                  "wr_pct": 35.84
+                },
+                "BEAR_TREND": {
+                  "n": 286,
+                  "pf": 0.9418,
+                  "sum_r": -10.731,
+                  "wr_pct": 43.01
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 535,
+                  "pf": 0.7357,
+                  "sum_r": -100.2569,
+                  "wr_pct": 39.25
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 1126,
+              "wr_pct": 42.01,
+              "pf_stress": 0.9163,
+              "sum_r": -61.9324,
+              "avg_r": -0.055,
+              "n_long": 544,
+              "long_pf": 0.8775,
+              "long_sum_r": -44.6068,
+              "n_short": 582,
+              "short_pf": 0.9539,
+              "short_sum_r": -17.3256,
+              "exit_reasons": {
+                "SL": 653,
+                "TRAIL": 289,
+                "BE": 179,
+                "TIMEOUT": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 280,
+                  "pf": 0.7988,
+                  "sum_r": -38.395,
+                  "wr_pct": 40.0
+                },
+                "BEAR_TREND": {
+                  "n": 285,
+                  "pf": 0.8518,
+                  "sum_r": -28.5172,
+                  "wr_pct": 39.65
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 559,
+                  "pf": 1.0155,
+                  "sum_r": 5.5292,
+                  "wr_pct": 44.19
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.5102,
+                  "sum_r": -0.5495,
+                  "wr_pct": 50.0
+                }
+              }
+            }
+          }
+        },
+        "Pilot_Recent": {
+          "n_trades": 93,
+          "n_long": 12,
+          "n_short": 81,
+          "short_share_pct": 87.1,
+          "trade_skew": 6.75,
+          "wr_pct": 43.01,
+          "pf_stress": 0.9618,
+          "sum_r": -2.2649,
+          "avg_r": -0.0244,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.3656,
+          "long_sum_r": -6.6616,
+          "short_wr_pct": 45.68,
+          "short_pf": 1.0903,
+          "short_sum_r": 4.3967,
+          "max_dd_pct": 15.0,
+          "net_pnl_usd": -307.88,
+          "sharpe_net": -0.2583,
+          "dsr": 0.3363,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 22,
+              "wr_pct": 45.45,
+              "pf_stress": 1.2057,
+              "sum_r": 2.766,
+              "avg_r": 0.1257,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 19,
+              "short_pf": 1.4208,
+              "short_sum_r": 4.659,
+              "exit_reasons": {
+                "TRAIL": 7,
+                "SL": 12,
+                "BE": 2,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 4,
+                  "pf": 0.1368,
+                  "sum_r": -3.0422,
+                  "wr_pct": 25.0
+                },
+                "BEAR_TREND": {
+                  "n": 9,
+                  "pf": 3.5412,
+                  "sum_r": 8.411,
+                  "wr_pct": 66.67
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 8,
+                  "pf": 0.7193,
+                  "sum_r": -1.5646,
+                  "wr_pct": 37.5
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 37,
+              "wr_pct": 35.14,
+              "pf_stress": 0.6396,
+              "sum_r": -9.6532,
+              "avg_r": -0.2609,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 34,
+              "short_pf": 0.738,
+              "short_sum_r": -6.083,
+              "exit_reasons": {
+                "BE": 5,
+                "SL": 24,
+                "TRAIL": 7,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 10,
+                  "pf": 0.0516,
+                  "sum_r": -9.7048,
+                  "wr_pct": 10.0
+                },
+                "BEAR_TREND": {
+                  "n": 12,
+                  "pf": 0.733,
+                  "sum_r": -2.0665,
+                  "wr_pct": 41.67
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 14,
+                  "pf": 1.0031,
+                  "sum_r": 0.027,
+                  "wr_pct": 42.86
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 34,
+              "wr_pct": 50.0,
+              "pf_stress": 1.2435,
+              "sum_r": 4.6223,
+              "avg_r": 0.136,
+              "n_long": 6,
+              "long_pf": 0.737,
+              "long_sum_r": -1.1984,
+              "n_short": 28,
+              "short_pf": 1.4034,
+              "short_sum_r": 5.8207,
+              "exit_reasons": {
+                "BE": 8,
+                "TRAIL": 9,
+                "SL": 17
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.49,
+                  "sum_r": -2.9033,
+                  "wr_pct": 37.5
+                },
+                "BEAR_TREND": {
+                  "n": 12,
+                  "pf": 2.1018,
+                  "sum_r": 6.0282,
+                  "wr_pct": 58.33
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 13,
+                  "pf": 1.1183,
+                  "sum_r": 0.9252,
+                  "wr_pct": 46.15
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S7_S8_Tail": {
+          "n_trades": 54,
+          "n_long": 7,
+          "n_short": 47,
+          "short_share_pct": 87.04,
+          "trade_skew": 6.7143,
+          "wr_pct": 42.59,
+          "pf_stress": 0.8817,
+          "sum_r": -4.0892,
+          "avg_r": -0.0757,
+          "long_wr_pct": 14.29,
+          "long_pf": 0.0681,
+          "long_sum_r": -6.5942,
+          "short_wr_pct": 46.81,
+          "short_pf": 1.0911,
+          "short_sum_r": 2.505,
+          "max_dd_pct": 15.0,
+          "net_pnl_usd": -445.26,
+          "sharpe_net": -1.021,
+          "dsr": 0.3191,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 11,
+              "wr_pct": 36.36,
+              "pf_stress": 0.7077,
+              "sum_r": -2.2896,
+              "avg_r": -0.2081,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 8,
+              "short_pf": 0.9273,
+              "short_sum_r": -0.3966,
+              "exit_reasons": {
+                "SL": 7,
+                "TRAIL": 2,
+                "BE": 1,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 3,
+                  "pf": 0.203,
+                  "sum_r": -1.893,
+                  "wr_pct": 33.33
+                },
+                "BEAR_TREND": {
+                  "n": 5,
+                  "pf": 2.2713,
+                  "sum_r": 2.8328,
+                  "wr_pct": 60.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.1912,
+                  "wr_pct": 0.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 24,
+              "wr_pct": 37.5,
+              "pf_stress": 0.7077,
+              "sum_r": -4.8923,
+              "avg_r": -0.2038,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 21,
+              "short_pf": 0.8996,
+              "short_sum_r": -1.3221,
+              "exit_reasons": {
+                "SL": 15,
+                "TRAIL": 5,
+                "BE": 3,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.0664,
+                  "sum_r": -7.4304,
+                  "wr_pct": 12.5
+                },
+                "BEAR_TREND": {
+                  "n": 8,
+                  "pf": 1.1631,
+                  "sum_r": 0.7228,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 7,
+                  "pf": 0.9366,
+                  "sum_r": -0.2757,
+                  "wr_pct": 42.86
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 19,
+              "wr_pct": 52.63,
+              "pf_stress": 1.3093,
+              "sum_r": 3.0927,
+              "avg_r": 0.1628,
+              "n_long": 1,
+              "long_pf": 0.0,
+              "long_sum_r": -1.131,
+              "n_short": 18,
+              "short_pf": 1.4763,
+              "short_sum_r": 4.2236,
+              "exit_reasons": {
+                "SL": 9,
+                "TRAIL": 5,
+                "BE": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 6,
+                  "pf": 0.8185,
+                  "sum_r": -0.6185,
+                  "wr_pct": 50.0
+                },
+                "BEAR_TREND": {
+                  "n": 5,
+                  "pf": 1.3193,
+                  "sum_r": 1.0509,
+                  "wr_pct": 40.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 7,
+                  "pf": 1.6329,
+                  "sum_r": 2.0881,
+                  "wr_pct": 57.14
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S8_Only": {
+          "n_trades": 38,
+          "n_long": 4,
+          "n_short": 34,
+          "short_share_pct": 89.47,
+          "trade_skew": 8.5,
+          "wr_pct": 36.84,
+          "pf_stress": 0.5544,
+          "sum_r": -12.0174,
+          "avg_r": -0.3162,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.1324,
+          "long_sum_r": -3.1594,
+          "short_wr_pct": 38.24,
+          "short_pf": 0.6203,
+          "short_sum_r": -8.858,
+          "max_dd_pct": 12.83,
+          "net_pnl_usd": -1155.21,
+          "sharpe_net": -7.5332,
+          "dsr": 0.149
+        },
+        "pbo_vs_b0": 0.0,
+        "pbo_family": 0.4008
+      },
+      "S1_SIDEWAYS_CTX_NEUTRAL": {
+        "WF_2024": {
+          "n_trades": 1712,
+          "n_long": 935,
+          "n_short": 777,
+          "short_share_pct": 45.39,
+          "trade_skew": 1.2033,
+          "wr_pct": 39.37,
+          "pf_stress": 0.7924,
+          "sum_r": -247.9714,
+          "avg_r": -0.1448,
+          "long_wr_pct": 39.14,
+          "long_pf": 0.7782,
+          "long_sum_r": -146.4221,
+          "short_wr_pct": 39.64,
+          "short_pf": 0.8099,
+          "short_sum_r": -101.5493,
+          "max_dd_pct": 94.06,
+          "net_pnl_usd": -9284.88,
+          "sharpe_net": -3.6487,
+          "dsr": 0.0
+        },
+        "WF_2025": {
+          "n_trades": 1632,
+          "n_long": 845,
+          "n_short": 787,
+          "short_share_pct": 48.22,
+          "trade_skew": 1.0737,
+          "wr_pct": 41.18,
+          "pf_stress": 0.8321,
+          "sum_r": -186.9503,
+          "avg_r": -0.1146,
+          "long_wr_pct": 40.83,
+          "long_pf": 0.8132,
+          "long_sum_r": -109.0294,
+          "short_wr_pct": 41.55,
+          "short_pf": 0.8529,
+          "short_sum_r": -77.9209,
+          "max_dd_pct": 87.16,
+          "net_pnl_usd": -8673.71,
+          "sharpe_net": -2.8814,
+          "dsr": 0.0
+        },
+        "WF_2026": {
+          "n_trades": 1446,
+          "n_long": 650,
+          "n_short": 796,
+          "short_share_pct": 55.05,
+          "trade_skew": 1.2246,
+          "wr_pct": 39.14,
+          "pf_stress": 0.7554,
+          "sum_r": -255.8012,
+          "avg_r": -0.1769,
+          "long_wr_pct": 36.31,
+          "long_pf": 0.6458,
+          "long_sum_r": -176.0158,
+          "short_wr_pct": 41.46,
+          "short_pf": 0.8547,
+          "short_sum_r": -79.7854,
+          "max_dd_pct": 94.12,
+          "net_pnl_usd": -9323.99,
+          "sharpe_net": -3.7639,
+          "dsr": 0.0
+        },
+        "OOS_2025_2026": {
+          "n_trades": 3078,
+          "n_long": 1495,
+          "n_short": 1583,
+          "short_share_pct": 51.43,
+          "trade_skew": 1.0589,
+          "wr_pct": 40.22,
+          "pf_stress": 0.7949,
+          "sum_r": -442.7515,
+          "avg_r": -0.1438,
+          "long_wr_pct": 38.86,
+          "long_pf": 0.7362,
+          "long_sum_r": -285.0453,
+          "short_wr_pct": 41.5,
+          "short_pf": 0.8538,
+          "short_sum_r": -157.7063,
+          "max_dd_pct": 99.21,
+          "net_pnl_usd": -9910.34,
+          "sharpe_net": -3.3258,
+          "dsr": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 917,
+              "wr_pct": 40.24,
+              "pf_stress": 0.7147,
+              "sum_r": -193.8935,
+              "avg_r": -0.2114,
+              "n_long": 452,
+              "long_pf": 0.7112,
+              "long_sum_r": -97.3121,
+              "n_short": 465,
+              "short_pf": 0.7181,
+              "short_sum_r": -96.5814,
+              "exit_reasons": {
+                "SL": 547,
+                "TRAIL": 206,
+                "BE": 156,
+                "TIMEOUT": 8
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 271,
+                  "pf": 0.6419,
+                  "sum_r": -74.6523,
+                  "wr_pct": 37.27
+                },
+                "BEAR_TREND": {
+                  "n": 274,
+                  "pf": 0.9014,
+                  "sum_r": -17.7753,
+                  "wr_pct": 45.26
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 370,
+                  "pf": 0.6563,
+                  "sum_r": -99.2281,
+                  "wr_pct": 38.92
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.2378,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 1064,
+              "wr_pct": 38.91,
+              "pf_stress": 0.7768,
+              "sum_r": -167.6161,
+              "avg_r": -0.1575,
+              "n_long": 522,
+              "long_pf": 0.6709,
+              "long_sum_r": -128.0946,
+              "n_short": 542,
+              "short_pf": 0.8908,
+              "short_sum_r": -39.5215,
+              "exit_reasons": {
+                "SL": 650,
+                "TRAIL": 242,
+                "BE": 167,
+                "TIMEOUT": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 308,
+                  "pf": 0.6773,
+                  "sum_r": -73.124,
+                  "wr_pct": 36.36
+                },
+                "BEAR_TREND": {
+                  "n": 297,
+                  "pf": 0.9251,
+                  "sum_r": -14.546,
+                  "wr_pct": 42.42
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 458,
+                  "pf": 0.7517,
+                  "sum_r": -82.0372,
+                  "wr_pct": 38.21
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 1097,
+              "wr_pct": 41.48,
+              "pf_stress": 0.8885,
+              "sum_r": -81.2419,
+              "avg_r": -0.0741,
+              "n_long": 521,
+              "long_pf": 0.8316,
+              "long_sum_r": -59.6385,
+              "n_short": 576,
+              "short_pf": 0.9423,
+              "short_sum_r": -21.6034,
+              "exit_reasons": {
+                "SL": 642,
+                "TRAIL": 272,
+                "BE": 177,
+                "TIMEOUT": 6
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 288,
+                  "pf": 0.7475,
+                  "sum_r": -50.7272,
+                  "wr_pct": 38.54
+                },
+                "BEAR_TREND": {
+                  "n": 289,
+                  "pf": 0.8408,
+                  "sum_r": -31.2296,
+                  "wr_pct": 39.45
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 518,
+                  "pf": 1.0038,
+                  "sum_r": 1.2644,
+                  "wr_pct": 44.21
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.5102,
+                  "sum_r": -0.5495,
+                  "wr_pct": 50.0
+                }
+              }
+            }
+          }
+        },
+        "Pilot_Recent": {
+          "n_trades": 90,
+          "n_long": 12,
+          "n_short": 78,
+          "short_share_pct": 86.67,
+          "trade_skew": 6.5,
+          "wr_pct": 40.0,
+          "pf_stress": 0.842,
+          "sum_r": -9.5284,
+          "avg_r": -0.1059,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.3656,
+          "long_sum_r": -6.6616,
+          "short_wr_pct": 42.31,
+          "short_pf": 0.9425,
+          "short_sum_r": -2.8668,
+          "max_dd_pct": 19.84,
+          "net_pnl_usd": -982.59,
+          "sharpe_net": -2.0553,
+          "dsr": 0.1961,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 21,
+              "wr_pct": 42.86,
+              "pf_stress": 1.0876,
+              "sum_r": 1.1738,
+              "avg_r": 0.0559,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 18,
+              "short_pf": 1.2782,
+              "short_sum_r": 3.0668,
+              "exit_reasons": {
+                "TRAIL": 6,
+                "SL": 12,
+                "BE": 2,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 6,
+                  "pf": 0.0835,
+                  "sum_r": -5.2936,
+                  "wr_pct": 16.67
+                },
+                "BEAR_TREND": {
+                  "n": 10,
+                  "pf": 2.6704,
+                  "sum_r": 7.381,
+                  "wr_pct": 60.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 4,
+                  "pf": 1.0575,
+                  "sum_r": 0.1246,
+                  "wr_pct": 50.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 33,
+              "wr_pct": 27.27,
+              "pf_stress": 0.4047,
+              "sum_r": -15.9301,
+              "avg_r": -0.4827,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 30,
+              "short_pf": 0.467,
+              "short_sum_r": -12.3599,
+              "exit_reasons": {
+                "BE": 4,
+                "SL": 24,
+                "TRAIL": 4,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 11,
+                  "pf": 0.0465,
+                  "sum_r": -10.8272,
+                  "wr_pct": 9.09
+                },
+                "BEAR_TREND": {
+                  "n": 16,
+                  "pf": 0.8255,
+                  "sum_r": -1.7362,
+                  "wr_pct": 43.75
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 5,
+                  "pf": 0.0,
+                  "sum_r": -5.4577,
+                  "wr_pct": 0.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 36,
+              "wr_pct": 50.0,
+              "pf_stress": 1.2593,
+              "sum_r": 5.2279,
+              "avg_r": 0.1452,
+              "n_long": 6,
+              "long_pf": 0.737,
+              "long_sum_r": -1.1984,
+              "n_short": 30,
+              "short_pf": 1.4119,
+              "short_sum_r": 6.4263,
+              "exit_reasons": {
+                "BE": 8,
+                "TRAIL": 10,
+                "SL": 18
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 9,
+                  "pf": 0.7906,
+                  "sum_r": -1.1919,
+                  "wr_pct": 44.44
+                },
+                "BEAR_TREND": {
+                  "n": 13,
+                  "pf": 2.2122,
+                  "sum_r": 6.6256,
+                  "wr_pct": 61.54
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 13,
+                  "pf": 0.9136,
+                  "sum_r": -0.7781,
+                  "wr_pct": 38.46
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S7_S8_Tail": {
+          "n_trades": 53,
+          "n_long": 7,
+          "n_short": 46,
+          "short_share_pct": 86.79,
+          "trade_skew": 6.5714,
+          "wr_pct": 41.51,
+          "pf_stress": 0.8285,
+          "sum_r": -5.9314,
+          "avg_r": -0.1119,
+          "long_wr_pct": 14.29,
+          "long_pf": 0.0681,
+          "long_sum_r": -6.5942,
+          "short_wr_pct": 45.65,
+          "short_pf": 1.0241,
+          "short_sum_r": 0.6628,
+          "max_dd_pct": 16.53,
+          "net_pnl_usd": -618.13,
+          "sharpe_net": -1.967,
+          "dsr": 0.2601,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 12,
+              "wr_pct": 33.33,
+              "pf_stress": 0.6204,
+              "sum_r": -3.3923,
+              "avg_r": -0.2827,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 9,
+              "short_pf": 0.7715,
+              "short_sum_r": -1.4993,
+              "exit_reasons": {
+                "SL": 8,
+                "TRAIL": 2,
+                "BE": 1,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 4,
+                  "pf": 0.1379,
+                  "sum_r": -3.0148,
+                  "wr_pct": 25.0
+                },
+                "BEAR_TREND": {
+                  "n": 6,
+                  "pf": 1.5166,
+                  "sum_r": 1.7239,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0632,
+                  "wr_pct": 0.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 22,
+              "wr_pct": 31.82,
+              "pf_stress": 0.4961,
+              "sum_r": -8.4291,
+              "avg_r": -0.3831,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 19,
+              "short_pf": 0.6307,
+              "short_sum_r": -4.8589,
+              "exit_reasons": {
+                "SL": 15,
+                "TRAIL": 3,
+                "BE": 3,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.0664,
+                  "sum_r": -7.4289,
+                  "wr_pct": 12.5
+                },
+                "BEAR_TREND": {
+                  "n": 10,
+                  "pf": 1.026,
+                  "sum_r": 0.1438,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 3,
+                  "pf": 0.0,
+                  "sum_r": -3.235,
+                  "wr_pct": 0.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 19,
+              "wr_pct": 57.89,
+              "pf_stress": 1.6608,
+              "sum_r": 5.89,
+              "avg_r": 0.31,
+              "n_long": 1,
+              "long_pf": 0.0,
+              "long_sum_r": -1.131,
+              "n_short": 18,
+              "short_pf": 1.9022,
+              "short_sum_r": 7.021,
+              "exit_reasons": {
+                "SL": 8,
+                "TRAIL": 6,
+                "BE": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 7,
+                  "pf": 1.3207,
+                  "sum_r": 1.0929,
+                  "wr_pct": 57.14
+                },
+                "BEAR_TREND": {
+                  "n": 5,
+                  "pf": 2.2182,
+                  "sum_r": 2.6717,
+                  "wr_pct": 60.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 6,
+                  "pf": 1.469,
+                  "sum_r": 1.5532,
+                  "wr_pct": 50.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S8_Only": {
+          "n_trades": 36,
+          "n_long": 4,
+          "n_short": 32,
+          "short_share_pct": 88.89,
+          "trade_skew": 8.0,
+          "wr_pct": 38.89,
+          "pf_stress": 0.5505,
+          "sum_r": -11.1425,
+          "avg_r": -0.3095,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.1324,
+          "long_sum_r": -3.1594,
+          "short_wr_pct": 40.62,
+          "short_pf": 0.6225,
+          "short_sum_r": -7.9831,
+          "max_dd_pct": 12.04,
+          "net_pnl_usd": -1075.07,
+          "sharpe_net": -10.3798,
+          "dsr": 0.101
+        },
+        "pbo_vs_b0": 0.4206,
+        "pbo_family": 0.4008
+      },
+      "S2_SIDEWAYS_CTX_DAMPEN_015": {
+        "WF_2024": {
+          "n_trades": 1785,
+          "n_long": 991,
+          "n_short": 794,
+          "short_share_pct": 44.48,
+          "trade_skew": 1.2481,
+          "wr_pct": 39.55,
+          "pf_stress": 0.8013,
+          "sum_r": -246.4082,
+          "avg_r": -0.138,
+          "long_wr_pct": 40.36,
+          "long_pf": 0.82,
+          "long_sum_r": -123.1952,
+          "short_wr_pct": 38.54,
+          "short_pf": 0.7783,
+          "short_sum_r": -123.2131,
+          "max_dd_pct": 93.79,
+          "net_pnl_usd": -9278.12,
+          "sharpe_net": -3.6197,
+          "dsr": 0.0
+        },
+        "WF_2025": {
+          "n_trades": 1709,
+          "n_long": 906,
+          "n_short": 803,
+          "short_share_pct": 46.99,
+          "trade_skew": 1.1283,
+          "wr_pct": 41.31,
+          "pf_stress": 0.8298,
+          "sum_r": -197.8031,
+          "avg_r": -0.1157,
+          "long_wr_pct": 41.28,
+          "long_pf": 0.8183,
+          "long_sum_r": -112.9438,
+          "short_wr_pct": 41.34,
+          "short_pf": 0.8431,
+          "short_sum_r": -84.8593,
+          "max_dd_pct": 88.59,
+          "net_pnl_usd": -8816.45,
+          "sharpe_net": -2.8792,
+          "dsr": 0.0
+        },
+        "WF_2026": {
+          "n_trades": 1548,
+          "n_long": 679,
+          "n_short": 869,
+          "short_share_pct": 56.14,
+          "trade_skew": 1.2798,
+          "wr_pct": 39.99,
+          "pf_stress": 0.7791,
+          "sum_r": -243.5917,
+          "avg_r": -0.1574,
+          "long_wr_pct": 37.41,
+          "long_pf": 0.6837,
+          "long_sum_r": -161.2193,
+          "short_wr_pct": 42.0,
+          "short_pf": 0.8611,
+          "short_sum_r": -82.3724,
+          "max_dd_pct": 93.94,
+          "net_pnl_usd": -9243.06,
+          "sharpe_net": -3.4851,
+          "dsr": 0.0
+        },
+        "OOS_2025_2026": {
+          "n_trades": 3255,
+          "n_long": 1583,
+          "n_short": 1672,
+          "short_share_pct": 51.37,
+          "trade_skew": 1.0562,
+          "wr_pct": 40.68,
+          "pf_stress": 0.8048,
+          "sum_r": -441.91,
+          "avg_r": -0.1358,
+          "long_wr_pct": 39.61,
+          "long_pf": 0.7569,
+          "long_sum_r": -274.6783,
+          "short_wr_pct": 41.69,
+          "short_pf": 0.8525,
+          "short_sum_r": -167.2317,
+          "max_dd_pct": 99.26,
+          "net_pnl_usd": -9910.85,
+          "sharpe_net": -3.189,
+          "dsr": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 976,
+              "wr_pct": 41.09,
+              "pf_stress": 0.7332,
+              "sum_r": -189.6743,
+              "avg_r": -0.1943,
+              "n_long": 487,
+              "long_pf": 0.6994,
+              "long_sum_r": -109.2316,
+              "n_short": 489,
+              "short_pf": 0.7685,
+              "short_sum_r": -80.4427,
+              "exit_reasons": {
+                "SL": 573,
+                "TRAIL": 223,
+                "BE": 170,
+                "TIMEOUT": 10
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 258,
+                  "pf": 0.6898,
+                  "sum_r": -60.5474,
+                  "wr_pct": 38.37
+                },
+                "BEAR_TREND": {
+                  "n": 261,
+                  "pf": 0.9108,
+                  "sum_r": -14.9655,
+                  "wr_pct": 46.36
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 455,
+                  "pf": 0.6762,
+                  "sum_r": -111.9235,
+                  "wr_pct": 39.78
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.2378,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 1118,
+              "wr_pct": 39.36,
+              "pf_stress": 0.7757,
+              "sum_r": -175.8116,
+              "avg_r": -0.1573,
+              "n_long": 547,
+              "long_pf": 0.7105,
+              "long_sum_r": -115.1192,
+              "n_short": 571,
+              "short_pf": 0.8428,
+              "short_sum_r": -60.6924,
+              "exit_reasons": {
+                "SL": 677,
+                "TRAIL": 252,
+                "BE": 182,
+                "TIMEOUT": 7
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 279,
+                  "pf": 0.6951,
+                  "sum_r": -62.3161,
+                  "wr_pct": 36.56
+                },
+                "BEAR_TREND": {
+                  "n": 282,
+                  "pf": 0.9711,
+                  "sum_r": -5.2453,
+                  "wr_pct": 43.26
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 556,
+                  "pf": 0.7229,
+                  "sum_r": -110.3413,
+                  "wr_pct": 38.67
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 1161,
+              "wr_pct": 41.6,
+              "pf_stress": 0.9006,
+              "sum_r": -76.4241,
+              "avg_r": -0.0658,
+              "n_long": 549,
+              "long_pf": 0.8636,
+              "long_sum_r": -50.3276,
+              "n_short": 612,
+              "short_pf": 0.9348,
+              "short_sum_r": -26.0965,
+              "exit_reasons": {
+                "SL": 678,
+                "TRAIL": 293,
+                "BE": 185,
+                "TIMEOUT": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 280,
+                  "pf": 0.7633,
+                  "sum_r": -45.9959,
+                  "wr_pct": 38.93
+                },
+                "BEAR_TREND": {
+                  "n": 286,
+                  "pf": 0.8393,
+                  "sum_r": -31.3023,
+                  "wr_pct": 39.16
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 593,
+                  "pf": 1.0038,
+                  "sum_r": 1.4236,
+                  "wr_pct": 44.01
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.5102,
+                  "sum_r": -0.5495,
+                  "wr_pct": 50.0
+                }
+              }
+            }
+          }
+        },
+        "Pilot_Recent": {
+          "n_trades": 92,
+          "n_long": 12,
+          "n_short": 80,
+          "short_share_pct": 86.96,
+          "trade_skew": 6.6667,
+          "wr_pct": 43.48,
+          "pf_stress": 0.9806,
+          "sum_r": -1.1273,
+          "avg_r": -0.0123,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.3656,
+          "long_sum_r": -6.6616,
+          "short_wr_pct": 46.25,
+          "short_pf": 1.1163,
+          "short_sum_r": 5.5342,
+          "max_dd_pct": 15.0,
+          "net_pnl_usd": -196.36,
+          "sharpe_net": -0.0378,
+          "dsr": 0.357,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 22,
+              "wr_pct": 45.45,
+              "pf_stress": 1.2057,
+              "sum_r": 2.766,
+              "avg_r": 0.1257,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 19,
+              "short_pf": 1.4208,
+              "short_sum_r": 4.659,
+              "exit_reasons": {
+                "TRAIL": 7,
+                "SL": 12,
+                "BE": 2,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 4,
+                  "pf": 0.1368,
+                  "sum_r": -3.0422,
+                  "wr_pct": 25.0
+                },
+                "BEAR_TREND": {
+                  "n": 9,
+                  "pf": 3.5412,
+                  "sum_r": 8.411,
+                  "wr_pct": 66.67
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 8,
+                  "pf": 0.7193,
+                  "sum_r": -1.5646,
+                  "wr_pct": 37.5
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 36,
+              "wr_pct": 36.11,
+              "pf_stress": 0.668,
+              "sum_r": -8.5157,
+              "avg_r": -0.2365,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 33,
+              "short_pf": 0.776,
+              "short_sum_r": -4.9455,
+              "exit_reasons": {
+                "BE": 5,
+                "SL": 23,
+                "TRAIL": 7,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 11,
+                  "pf": 0.0465,
+                  "sum_r": -10.8287,
+                  "wr_pct": 9.09
+                },
+                "BEAR_TREND": {
+                  "n": 12,
+                  "pf": 0.733,
+                  "sum_r": -2.0665,
+                  "wr_pct": 41.67
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 12,
+                  "pf": 1.3492,
+                  "sum_r": 2.2885,
+                  "wr_pct": 50.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 34,
+              "wr_pct": 50.0,
+              "pf_stress": 1.2435,
+              "sum_r": 4.6223,
+              "avg_r": 0.136,
+              "n_long": 6,
+              "long_pf": 0.737,
+              "long_sum_r": -1.1984,
+              "n_short": 28,
+              "short_pf": 1.4034,
+              "short_sum_r": 5.8207,
+              "exit_reasons": {
+                "BE": 8,
+                "TRAIL": 9,
+                "SL": 17
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.49,
+                  "sum_r": -2.9033,
+                  "wr_pct": 37.5
+                },
+                "BEAR_TREND": {
+                  "n": 12,
+                  "pf": 2.1018,
+                  "sum_r": 6.0282,
+                  "wr_pct": 58.33
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 13,
+                  "pf": 1.1183,
+                  "sum_r": 0.9252,
+                  "wr_pct": 46.15
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S7_S8_Tail": {
+          "n_trades": 54,
+          "n_long": 7,
+          "n_short": 47,
+          "short_share_pct": 87.04,
+          "trade_skew": 6.7143,
+          "wr_pct": 42.59,
+          "pf_stress": 0.8817,
+          "sum_r": -4.0892,
+          "avg_r": -0.0757,
+          "long_wr_pct": 14.29,
+          "long_pf": 0.0681,
+          "long_sum_r": -6.5942,
+          "short_wr_pct": 46.81,
+          "short_pf": 1.0911,
+          "short_sum_r": 2.505,
+          "max_dd_pct": 15.0,
+          "net_pnl_usd": -445.26,
+          "sharpe_net": -1.021,
+          "dsr": 0.3191,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 11,
+              "wr_pct": 36.36,
+              "pf_stress": 0.7077,
+              "sum_r": -2.2896,
+              "avg_r": -0.2081,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 8,
+              "short_pf": 0.9273,
+              "short_sum_r": -0.3966,
+              "exit_reasons": {
+                "SL": 7,
+                "TRAIL": 2,
+                "BE": 1,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 3,
+                  "pf": 0.203,
+                  "sum_r": -1.893,
+                  "wr_pct": 33.33
+                },
+                "BEAR_TREND": {
+                  "n": 5,
+                  "pf": 2.2713,
+                  "sum_r": 2.8328,
+                  "wr_pct": 60.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.1912,
+                  "wr_pct": 0.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 24,
+              "wr_pct": 37.5,
+              "pf_stress": 0.7077,
+              "sum_r": -4.8923,
+              "avg_r": -0.2038,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 21,
+              "short_pf": 0.8996,
+              "short_sum_r": -1.3221,
+              "exit_reasons": {
+                "SL": 15,
+                "TRAIL": 5,
+                "BE": 3,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.0664,
+                  "sum_r": -7.4304,
+                  "wr_pct": 12.5
+                },
+                "BEAR_TREND": {
+                  "n": 8,
+                  "pf": 1.1631,
+                  "sum_r": 0.7228,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 7,
+                  "pf": 0.9366,
+                  "sum_r": -0.2757,
+                  "wr_pct": 42.86
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 19,
+              "wr_pct": 52.63,
+              "pf_stress": 1.3093,
+              "sum_r": 3.0927,
+              "avg_r": 0.1628,
+              "n_long": 1,
+              "long_pf": 0.0,
+              "long_sum_r": -1.131,
+              "n_short": 18,
+              "short_pf": 1.4763,
+              "short_sum_r": 4.2236,
+              "exit_reasons": {
+                "SL": 9,
+                "TRAIL": 5,
+                "BE": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 6,
+                  "pf": 0.8185,
+                  "sum_r": -0.6185,
+                  "wr_pct": 50.0
+                },
+                "BEAR_TREND": {
+                  "n": 5,
+                  "pf": 1.3193,
+                  "sum_r": 1.0509,
+                  "wr_pct": 40.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 7,
+                  "pf": 1.6329,
+                  "sum_r": 2.0881,
+                  "wr_pct": 57.14
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S8_Only": {
+          "n_trades": 38,
+          "n_long": 4,
+          "n_short": 34,
+          "short_share_pct": 89.47,
+          "trade_skew": 8.5,
+          "wr_pct": 36.84,
+          "pf_stress": 0.5544,
+          "sum_r": -12.0174,
+          "avg_r": -0.3162,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.1324,
+          "long_sum_r": -3.1594,
+          "short_wr_pct": 38.24,
+          "short_pf": 0.6203,
+          "short_sum_r": -8.858,
+          "max_dd_pct": 12.83,
+          "net_pnl_usd": -1155.21,
+          "sharpe_net": -7.5332,
+          "dsr": 0.149
+        },
+        "pbo_vs_b0": 0.9921,
+        "pbo_family": 0.4008
+      },
+      "S3_MACRO_ABSTAIN_SIDEWAYS": {
+        "WF_2024": {
+          "n_trades": 1709,
+          "n_long": 966,
+          "n_short": 743,
+          "short_share_pct": 43.48,
+          "trade_skew": 1.3001,
+          "wr_pct": 39.67,
+          "pf_stress": 0.795,
+          "sum_r": -243.2003,
+          "avg_r": -0.1423,
+          "long_wr_pct": 39.54,
+          "long_pf": 0.7785,
+          "long_sum_r": -149.9107,
+          "short_wr_pct": 39.84,
+          "short_pf": 0.8169,
+          "short_sum_r": -93.2895,
+          "max_dd_pct": 94.11,
+          "net_pnl_usd": -9248.68,
+          "sharpe_net": -3.595,
+          "dsr": 0.0
+        },
+        "WF_2025": {
+          "n_trades": 1629,
+          "n_long": 861,
+          "n_short": 768,
+          "short_share_pct": 47.15,
+          "trade_skew": 1.1211,
+          "wr_pct": 41.01,
+          "pf_stress": 0.8172,
+          "sum_r": -203.7066,
+          "avg_r": -0.1251,
+          "long_wr_pct": 41.11,
+          "long_pf": 0.8219,
+          "long_sum_r": -105.3335,
+          "short_wr_pct": 40.89,
+          "short_pf": 0.8118,
+          "short_sum_r": -98.3731,
+          "max_dd_pct": 89.23,
+          "net_pnl_usd": -8876.18,
+          "sharpe_net": -3.0768,
+          "dsr": 0.0
+        },
+        "WF_2026": {
+          "n_trades": 1471,
+          "n_long": 652,
+          "n_short": 819,
+          "short_share_pct": 55.68,
+          "trade_skew": 1.2561,
+          "wr_pct": 39.09,
+          "pf_stress": 0.7569,
+          "sum_r": -258.9487,
+          "avg_r": -0.176,
+          "long_wr_pct": 35.74,
+          "long_pf": 0.6358,
+          "long_sum_r": -183.1436,
+          "short_wr_pct": 41.76,
+          "short_pf": 0.8652,
+          "short_sum_r": -75.8051,
+          "max_dd_pct": 94.36,
+          "net_pnl_usd": -9346.64,
+          "sharpe_net": -3.8442,
+          "dsr": 0.0
+        },
+        "OOS_2025_2026": {
+          "n_trades": 3100,
+          "n_long": 1513,
+          "n_short": 1587,
+          "short_share_pct": 51.19,
+          "trade_skew": 1.0489,
+          "wr_pct": 40.1,
+          "pf_stress": 0.7878,
+          "sum_r": -462.6553,
+          "avg_r": -0.1492,
+          "long_wr_pct": 38.8,
+          "long_pf": 0.7364,
+          "long_sum_r": -288.4771,
+          "short_wr_pct": 41.34,
+          "short_pf": 0.8395,
+          "short_sum_r": -174.1782,
+          "max_dd_pct": 99.38,
+          "net_pnl_usd": -9926.57,
+          "sharpe_net": -3.4598,
+          "dsr": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 925,
+              "wr_pct": 40.76,
+              "pf_stress": 0.7218,
+              "sum_r": -188.9115,
+              "avg_r": -0.2042,
+              "n_long": 450,
+              "long_pf": 0.7128,
+              "long_sum_r": -96.1604,
+              "n_short": 475,
+              "short_pf": 0.7305,
+              "short_sum_r": -92.7511,
+              "exit_reasons": {
+                "SL": 547,
+                "TRAIL": 207,
+                "BE": 162,
+                "TIMEOUT": 9
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 264,
+                  "pf": 0.6675,
+                  "sum_r": -66.8681,
+                  "wr_pct": 37.88
+                },
+                "BEAR_TREND": {
+                  "n": 270,
+                  "pf": 0.898,
+                  "sum_r": -17.6574,
+                  "wr_pct": 46.67
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 389,
+                  "pf": 0.6623,
+                  "sum_r": -102.1481,
+                  "wr_pct": 38.82
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.2378,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 1064,
+              "wr_pct": 39.0,
+              "pf_stress": 0.7751,
+              "sum_r": -169.1453,
+              "avg_r": -0.159,
+              "n_long": 529,
+              "long_pf": 0.6908,
+              "long_sum_r": -120.7545,
+              "n_short": 535,
+              "short_pf": 0.8661,
+              "short_sum_r": -48.3908,
+              "exit_reasons": {
+                "TRAIL": 238,
+                "SL": 649,
+                "BE": 172,
+                "TIMEOUT": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 300,
+                  "pf": 0.6598,
+                  "sum_r": -76.0215,
+                  "wr_pct": 35.67
+                },
+                "BEAR_TREND": {
+                  "n": 292,
+                  "pf": 0.9479,
+                  "sum_r": -9.8148,
+                  "wr_pct": 43.15
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 471,
+                  "pf": 0.749,
+                  "sum_r": -85.4001,
+                  "wr_pct": 38.43
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 1111,
+              "wr_pct": 40.59,
+              "pf_stress": 0.8603,
+              "sum_r": -104.5985,
+              "avg_r": -0.0941,
+              "n_long": 534,
+              "long_pf": 0.8061,
+              "long_sum_r": -71.5622,
+              "n_short": 577,
+              "short_pf": 0.913,
+              "short_sum_r": -33.0363,
+              "exit_reasons": {
+                "SL": 660,
+                "TRAIL": 274,
+                "BE": 171,
+                "TIMEOUT": 6
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 293,
+                  "pf": 0.7407,
+                  "sum_r": -53.0289,
+                  "wr_pct": 38.57
+                },
+                "BEAR_TREND": {
+                  "n": 293,
+                  "pf": 0.8372,
+                  "sum_r": -32.6225,
+                  "wr_pct": 38.91
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 523,
+                  "pf": 0.9463,
+                  "sum_r": -18.3977,
+                  "wr_pct": 42.64
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.5102,
+                  "sum_r": -0.5495,
+                  "wr_pct": 50.0
+                }
+              }
+            }
+          }
+        },
+        "Pilot_Recent": {
+          "n_trades": 89,
+          "n_long": 12,
+          "n_short": 77,
+          "short_share_pct": 86.52,
+          "trade_skew": 6.4167,
+          "wr_pct": 40.45,
+          "pf_stress": 0.8611,
+          "sum_r": -8.2235,
+          "avg_r": -0.0924,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.3656,
+          "long_sum_r": -6.6616,
+          "short_wr_pct": 42.86,
+          "short_pf": 0.9679,
+          "short_sum_r": -1.5619,
+          "max_dd_pct": 18.78,
+          "net_pnl_usd": -863.8,
+          "sharpe_net": -1.6046,
+          "dsr": 0.2259,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 21,
+              "wr_pct": 42.86,
+              "pf_stress": 1.0872,
+              "sum_r": 1.1686,
+              "avg_r": 0.0556,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 18,
+              "short_pf": 1.2776,
+              "short_sum_r": 3.0616,
+              "exit_reasons": {
+                "TRAIL": 6,
+                "SL": 12,
+                "BE": 2,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 5,
+                  "pf": 0.1036,
+                  "sum_r": -4.1718,
+                  "wr_pct": 20.0
+                },
+                "BEAR_TREND": {
+                  "n": 10,
+                  "pf": 2.6704,
+                  "sum_r": 7.381,
+                  "wr_pct": 60.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 5,
+                  "pf": 0.6956,
+                  "sum_r": -1.0025,
+                  "wr_pct": 40.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 32,
+              "wr_pct": 31.25,
+              "pf_stress": 0.5182,
+              "sum_r": -11.8194,
+              "avg_r": -0.3694,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 29,
+              "short_pf": 0.6065,
+              "short_sum_r": -8.2492,
+              "exit_reasons": {
+                "BE": 4,
+                "SL": 22,
+                "TRAIL": 5,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 11,
+                  "pf": 0.0465,
+                  "sum_r": -10.8272,
+                  "wr_pct": 9.09
+                },
+                "BEAR_TREND": {
+                  "n": 14,
+                  "pf": 0.8691,
+                  "sum_r": -1.1572,
+                  "wr_pct": 42.86
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 6,
+                  "pf": 0.5558,
+                  "sum_r": -1.9259,
+                  "wr_pct": 33.33
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 36,
+              "wr_pct": 47.22,
+              "pf_stress": 1.1142,
+              "sum_r": 2.4273,
+              "avg_r": 0.0674,
+              "n_long": 6,
+              "long_pf": 0.737,
+              "long_sum_r": -1.1984,
+              "n_short": 30,
+              "short_pf": 1.2172,
+              "short_sum_r": 3.6257,
+              "exit_reasons": {
+                "BE": 8,
+                "TRAIL": 9,
+                "SL": 19
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.49,
+                  "sum_r": -2.9033,
+                  "wr_pct": 37.5
+                },
+                "BEAR_TREND": {
+                  "n": 13,
+                  "pf": 1.7625,
+                  "sum_r": 5.0048,
+                  "wr_pct": 53.85
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 14,
+                  "pf": 0.9726,
+                  "sum_r": -0.2464,
+                  "wr_pct": 42.86
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S7_S8_Tail": {
+          "n_trades": 52,
+          "n_long": 7,
+          "n_short": 45,
+          "short_share_pct": 86.54,
+          "trade_skew": 6.4286,
+          "wr_pct": 40.38,
+          "pf_stress": 0.8177,
+          "sum_r": -6.3007,
+          "avg_r": -0.1212,
+          "long_wr_pct": 14.29,
+          "long_pf": 0.0681,
+          "long_sum_r": -6.5942,
+          "short_wr_pct": 44.44,
+          "short_pf": 1.0107,
+          "short_sum_r": 0.2934,
+          "max_dd_pct": 16.84,
+          "net_pnl_usd": -652.82,
+          "sharpe_net": -1.8121,
+          "dsr": 0.2688,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 12,
+              "wr_pct": 33.33,
+              "pf_stress": 0.62,
+              "sum_r": -3.3975,
+              "avg_r": -0.2831,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 9,
+              "short_pf": 0.7708,
+              "short_sum_r": -1.5046,
+              "exit_reasons": {
+                "SL": 8,
+                "TRAIL": 2,
+                "BE": 1,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 3,
+                  "pf": 0.203,
+                  "sum_r": -1.893,
+                  "wr_pct": 33.33
+                },
+                "BEAR_TREND": {
+                  "n": 6,
+                  "pf": 1.5166,
+                  "sum_r": 1.7239,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.1903,
+                  "wr_pct": 0.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 21,
+              "wr_pct": 33.33,
+              "pf_stress": 0.6165,
+              "sum_r": -5.9926,
+              "avg_r": -0.2854,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 18,
+              "short_pf": 0.7991,
+              "short_sum_r": -2.4224,
+              "exit_reasons": {
+                "SL": 14,
+                "TRAIL": 4,
+                "BE": 2,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.0664,
+                  "sum_r": -7.4289,
+                  "wr_pct": 12.5
+                },
+                "BEAR_TREND": {
+                  "n": 8,
+                  "pf": 1.1631,
+                  "sum_r": 0.7228,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 4,
+                  "pf": 0.5745,
+                  "sum_r": -1.3775,
+                  "wr_pct": 25.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 19,
+              "wr_pct": 52.63,
+              "pf_stress": 1.3089,
+              "sum_r": 3.0894,
+              "avg_r": 0.1626,
+              "n_long": 1,
+              "long_pf": 0.0,
+              "long_sum_r": -1.131,
+              "n_short": 18,
+              "short_pf": 1.4758,
+              "short_sum_r": 4.2204,
+              "exit_reasons": {
+                "SL": 9,
+                "TRAIL": 5,
+                "BE": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 6,
+                  "pf": 0.8185,
+                  "sum_r": -0.6185,
+                  "wr_pct": 50.0
+                },
+                "BEAR_TREND": {
+                  "n": 5,
+                  "pf": 1.3193,
+                  "sum_r": 1.0509,
+                  "wr_pct": 40.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 7,
+                  "pf": 1.6313,
+                  "sum_r": 2.0848,
+                  "wr_pct": 57.14
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S8_Only": {
+          "n_trades": 37,
+          "n_long": 4,
+          "n_short": 33,
+          "short_share_pct": 89.19,
+          "trade_skew": 8.25,
+          "wr_pct": 35.14,
+          "pf_stress": 0.4917,
+          "sum_r": -13.7105,
+          "avg_r": -0.3706,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.1324,
+          "long_sum_r": -3.1594,
+          "short_wr_pct": 36.36,
+          "short_pf": 0.5478,
+          "short_sum_r": -10.5511,
+          "max_dd_pct": 14.28,
+          "net_pnl_usd": -1302.49,
+          "sharpe_net": -8.7305,
+          "dsr": 0.1402
+        },
+        "pbo_vs_b0": 0.1111,
+        "pbo_family": 0.4008
+      },
+      "S4_NO_MACRO_GLOBAL": {
+        "WF_2024": {
+          "n_trades": 1646,
+          "n_long": 937,
+          "n_short": 709,
+          "short_share_pct": 43.07,
+          "trade_skew": 1.3216,
+          "wr_pct": 40.04,
+          "pf_stress": 0.825,
+          "sum_r": -198.9187,
+          "avg_r": -0.1208,
+          "long_wr_pct": 40.34,
+          "long_pf": 0.8306,
+          "long_sum_r": -109.8165,
+          "short_wr_pct": 39.63,
+          "short_pf": 0.8174,
+          "short_sum_r": -89.1023,
+          "max_dd_pct": 90.72,
+          "net_pnl_usd": -8828.04,
+          "sharpe_net": -3.0167,
+          "dsr": 0.0
+        },
+        "WF_2025": {
+          "n_trades": 1581,
+          "n_long": 820,
+          "n_short": 761,
+          "short_share_pct": 48.13,
+          "trade_skew": 1.0775,
+          "wr_pct": 41.18,
+          "pf_stress": 0.8127,
+          "sum_r": -202.1922,
+          "avg_r": -0.1279,
+          "long_wr_pct": 41.71,
+          "long_pf": 0.8347,
+          "long_sum_r": -92.306,
+          "short_wr_pct": 40.6,
+          "short_pf": 0.7891,
+          "short_sum_r": -109.8862,
+          "max_dd_pct": 89.02,
+          "net_pnl_usd": -8852.66,
+          "sharpe_net": -3.0647,
+          "dsr": 0.0
+        },
+        "WF_2026": {
+          "n_trades": 1373,
+          "n_long": 597,
+          "n_short": 776,
+          "short_share_pct": 56.52,
+          "trade_skew": 1.2998,
+          "wr_pct": 40.57,
+          "pf_stress": 0.804,
+          "sum_r": -189.8339,
+          "avg_r": -0.1383,
+          "long_wr_pct": 37.19,
+          "long_pf": 0.6795,
+          "long_sum_r": -143.5797,
+          "short_wr_pct": 43.17,
+          "short_pf": 0.9111,
+          "short_sum_r": -46.2542,
+          "max_dd_pct": 90.13,
+          "net_pnl_usd": -8685.04,
+          "sharpe_net": -2.8565,
+          "dsr": 0.0
+        },
+        "OOS_2025_2026": {
+          "n_trades": 2954,
+          "n_long": 1417,
+          "n_short": 1537,
+          "short_share_pct": 52.03,
+          "trade_skew": 1.0847,
+          "wr_pct": 40.89,
+          "pf_stress": 0.8086,
+          "sum_r": -392.0261,
+          "avg_r": -0.1327,
+          "long_wr_pct": 39.8,
+          "long_pf": 0.7656,
+          "long_sum_r": -235.8857,
+          "short_wr_pct": 41.9,
+          "short_pf": 0.8501,
+          "short_sum_r": -156.1404,
+          "max_dd_pct": 98.89,
+          "net_pnl_usd": -9849.13,
+          "sharpe_net": -2.9598,
+          "dsr": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 891,
+              "wr_pct": 41.19,
+              "pf_stress": 0.7269,
+              "sum_r": -176.9989,
+              "avg_r": -0.1987,
+              "n_long": 429,
+              "long_pf": 0.7185,
+              "long_sum_r": -89.061,
+              "n_short": 462,
+              "short_pf": 0.7349,
+              "short_sum_r": -87.9379,
+              "exit_reasons": {
+                "SL": 523,
+                "TRAIL": 199,
+                "BE": 161,
+                "TIMEOUT": 8
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 231,
+                  "pf": 0.7231,
+                  "sum_r": -46.9065,
+                  "wr_pct": 39.83
+                },
+                "BEAR_TREND": {
+                  "n": 260,
+                  "pf": 0.8708,
+                  "sum_r": -21.7811,
+                  "wr_pct": 46.15
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 398,
+                  "pf": 0.6514,
+                  "sum_r": -107.7222,
+                  "wr_pct": 38.69
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.4325,
+                  "sum_r": -0.5891,
+                  "wr_pct": 50.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 1001,
+              "wr_pct": 39.56,
+              "pf_stress": 0.8017,
+              "sum_r": -138.8329,
+              "avg_r": -0.1387,
+              "n_long": 482,
+              "long_pf": 0.7296,
+              "long_sum_r": -94.6504,
+              "n_short": 519,
+              "short_pf": 0.8738,
+              "short_sum_r": -44.1825,
+              "exit_reasons": {
+                "TRAIL": 228,
+                "SL": 605,
+                "BE": 164,
+                "TIMEOUT": 4
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 256,
+                  "pf": 0.7429,
+                  "sum_r": -47.0417,
+                  "wr_pct": 37.89
+                },
+                "BEAR_TREND": {
+                  "n": 267,
+                  "pf": 1.0775,
+                  "sum_r": 12.8163,
+                  "wr_pct": 45.32
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 477,
+                  "pf": 0.6967,
+                  "sum_r": -106.6986,
+                  "wr_pct": 37.11
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 1062,
+              "wr_pct": 41.9,
+              "pf_stress": 0.8911,
+              "sum_r": -76.1943,
+              "avg_r": -0.0717,
+              "n_long": 506,
+              "long_pf": 0.8466,
+              "long_sum_r": -52.1743,
+              "n_short": 556,
+              "short_pf": 0.9332,
+              "short_sum_r": -24.02,
+              "exit_reasons": {
+                "SL": 617,
+                "TRAIL": 262,
+                "BE": 178,
+                "TIMEOUT": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 256,
+                  "pf": 0.7556,
+                  "sum_r": -42.7837,
+                  "wr_pct": 39.84
+                },
+                "BEAR_TREND": {
+                  "n": 266,
+                  "pf": 0.8346,
+                  "sum_r": -29.699,
+                  "wr_pct": 39.47
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 538,
+                  "pf": 0.9908,
+                  "sum_r": -3.1622,
+                  "wr_pct": 44.05
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.5102,
+                  "sum_r": -0.5495,
+                  "wr_pct": 50.0
+                }
+              }
+            }
+          }
+        },
+        "Pilot_Recent": {
+          "n_trades": 74,
+          "n_long": 12,
+          "n_short": 62,
+          "short_share_pct": 83.78,
+          "trade_skew": 5.1667,
+          "wr_pct": 44.59,
+          "pf_stress": 1.0438,
+          "sum_r": 2.001,
+          "avg_r": 0.027,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.3656,
+          "long_sum_r": -6.6616,
+          "short_wr_pct": 48.39,
+          "short_pf": 1.2459,
+          "short_sum_r": 8.6626,
+          "max_dd_pct": 15.08,
+          "net_pnl_usd": 129.77,
+          "sharpe_net": 0.6005,
+          "dsr": 0.4191,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 17,
+              "wr_pct": 47.06,
+              "pf_stress": 1.3165,
+              "sum_r": 3.1896,
+              "avg_r": 0.1876,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 14,
+              "short_pf": 1.6598,
+              "short_sum_r": 5.0826,
+              "exit_reasons": {
+                "TRAIL": 6,
+                "SL": 9,
+                "BE": 2
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 3,
+                  "pf": 0.203,
+                  "sum_r": -1.893,
+                  "wr_pct": 33.33
+                },
+                "BEAR_TREND": {
+                  "n": 8,
+                  "pf": 3.1124,
+                  "sum_r": 7.1233,
+                  "wr_pct": 62.5
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 5,
+                  "pf": 0.6956,
+                  "sum_r": -1.0025,
+                  "wr_pct": 40.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 27,
+              "wr_pct": 29.63,
+              "pf_stress": 0.4928,
+              "sum_r": -10.7297,
+              "avg_r": -0.3974,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 24,
+              "short_pf": 0.5928,
+              "short_sum_r": -7.1595,
+              "exit_reasons": {
+                "BE": 4,
+                "SL": 19,
+                "TRAIL": 4
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 9,
+                  "pf": 0.0582,
+                  "sum_r": -8.552,
+                  "wr_pct": 11.11
+                },
+                "BEAR_TREND": {
+                  "n": 11,
+                  "pf": 0.6972,
+                  "sum_r": -2.3428,
+                  "wr_pct": 36.36
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 6,
+                  "pf": 0.5558,
+                  "sum_r": -1.9259,
+                  "wr_pct": 33.33
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 30,
+              "wr_pct": 56.67,
+              "pf_stress": 1.6582,
+              "sum_r": 9.541,
+              "avg_r": 0.318,
+              "n_long": 6,
+              "long_pf": 0.737,
+              "long_sum_r": -1.1984,
+              "n_short": 24,
+              "short_pf": 2.0805,
+              "short_sum_r": 10.7394,
+              "exit_reasons": {
+                "BE": 8,
+                "TRAIL": 9,
+                "SL": 13
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 5,
+                  "pf": 1.2208,
+                  "sum_r": 0.5046,
+                  "wr_pct": 60.0
+                },
+                "BEAR_TREND": {
+                  "n": 10,
+                  "pf": 3.7064,
+                  "sum_r": 8.7107,
+                  "wr_pct": 70.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 14,
+                  "pf": 0.9726,
+                  "sum_r": -0.2464,
+                  "wr_pct": 42.86
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S7_S8_Tail": {
+          "n_trades": 47,
+          "n_long": 7,
+          "n_short": 40,
+          "short_share_pct": 85.11,
+          "trade_skew": 5.7143,
+          "wr_pct": 40.43,
+          "pf_stress": 0.858,
+          "sum_r": -4.4385,
+          "avg_r": -0.0944,
+          "long_wr_pct": 14.29,
+          "long_pf": 0.0681,
+          "long_sum_r": -6.5942,
+          "short_wr_pct": 45.0,
+          "short_pf": 1.0892,
+          "short_sum_r": 2.1557,
+          "max_dd_pct": 15.08,
+          "net_pnl_usd": -474.65,
+          "sharpe_net": -1.2932,
+          "dsr": 0.3025,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 10,
+              "wr_pct": 30.0,
+              "pf_stress": 0.5527,
+              "sum_r": -3.5309,
+              "avg_r": -0.3531,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 7,
+              "short_pf": 0.7032,
+              "short_sum_r": -1.6379,
+              "exit_reasons": {
+                "SL": 7,
+                "TRAIL": 2,
+                "BE": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 3,
+                  "pf": 0.203,
+                  "sum_r": -1.893,
+                  "wr_pct": 33.33
+                },
+                "BEAR_TREND": {
+                  "n": 4,
+                  "pf": 1.6944,
+                  "sum_r": 1.5905,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.1903,
+                  "wr_pct": 0.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 20,
+              "wr_pct": 30.0,
+              "pf_stress": 0.5987,
+              "sum_r": -6.2711,
+              "avg_r": -0.3136,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 17,
+              "short_pf": 0.776,
+              "short_sum_r": -2.7009,
+              "exit_reasons": {
+                "SL": 14,
+                "TRAIL": 4,
+                "BE": 2
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.0664,
+                  "sum_r": -7.4289,
+                  "wr_pct": 12.5
+                },
+                "BEAR_TREND": {
+                  "n": 7,
+                  "pf": 1.1003,
+                  "sum_r": 0.4444,
+                  "wr_pct": 42.86
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 4,
+                  "pf": 0.5745,
+                  "sum_r": -1.3775,
+                  "wr_pct": 25.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 17,
+              "wr_pct": 58.82,
+              "pf_stress": 1.6941,
+              "sum_r": 5.3635,
+              "avg_r": 0.3155,
+              "n_long": 1,
+              "long_pf": 0.0,
+              "long_sum_r": -1.131,
+              "n_short": 16,
+              "short_pf": 1.9845,
+              "short_sum_r": 6.4945,
+              "exit_reasons": {
+                "SL": 7,
+                "TRAIL": 5,
+                "BE": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 5,
+                  "pf": 1.2208,
+                  "sum_r": 0.5046,
+                  "wr_pct": 60.0
+                },
+                "BEAR_TREND": {
+                  "n": 4,
+                  "pf": 2.0289,
+                  "sum_r": 2.2019,
+                  "wr_pct": 50.0
+                },
+                "SIDEWAYS_RANGE": {
+                  "n": 7,
+                  "pf": 1.6313,
+                  "sum_r": 2.0848,
+                  "wr_pct": 57.14
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S8_Only": {
+          "n_trades": 31,
+          "n_long": 4,
+          "n_short": 27,
+          "short_share_pct": 87.1,
+          "trade_skew": 6.75,
+          "wr_pct": 32.26,
+          "pf_stress": 0.4266,
+          "sum_r": -13.5496,
+          "avg_r": -0.4371,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.1324,
+          "long_sum_r": -3.1594,
+          "short_wr_pct": 33.33,
+          "short_pf": 0.4802,
+          "short_sum_r": -10.3902,
+          "max_dd_pct": 13.92,
+          "net_pnl_usd": -1284.93,
+          "sharpe_net": -8.675,
+          "dsr": 0.1414
+        },
+        "pbo_vs_b0": 0.4841,
+        "pbo_family": 0.4008
+      },
+      "S5_SKIP_SIDEWAYS_DIR": {
+        "WF_2024": {
+          "n_trades": 1240,
+          "n_long": 703,
+          "n_short": 537,
+          "short_share_pct": 43.31,
+          "trade_skew": 1.3091,
+          "wr_pct": 39.44,
+          "pf_stress": 0.7973,
+          "sum_r": -174.1159,
+          "avg_r": -0.1404,
+          "long_wr_pct": 39.69,
+          "long_pf": 0.7936,
+          "long_sum_r": -100.9195,
+          "short_wr_pct": 39.11,
+          "short_pf": 0.8021,
+          "short_sum_r": -73.1963,
+          "max_dd_pct": 86.6,
+          "net_pnl_usd": -8434.64,
+          "sharpe_net": -3.0102,
+          "dsr": 0.0
+        },
+        "WF_2025": {
+          "n_trades": 1103,
+          "n_long": 593,
+          "n_short": 510,
+          "short_share_pct": 46.24,
+          "trade_skew": 1.1627,
+          "wr_pct": 39.26,
+          "pf_stress": 0.751,
+          "sum_r": -191.9613,
+          "avg_r": -0.174,
+          "long_wr_pct": 39.46,
+          "long_pf": 0.7486,
+          "long_sum_r": -105.1831,
+          "short_wr_pct": 39.02,
+          "short_pf": 0.7538,
+          "short_sum_r": -86.7782,
+          "max_dd_pct": 87.09,
+          "net_pnl_usd": -8670.09,
+          "sharpe_net": -3.8228,
+          "dsr": 0.0
+        },
+        "WF_2026": {
+          "n_trades": 1001,
+          "n_long": 430,
+          "n_short": 571,
+          "short_share_pct": 57.04,
+          "trade_skew": 1.3279,
+          "wr_pct": 38.86,
+          "pf_stress": 0.7524,
+          "sum_r": -178.4249,
+          "avg_r": -0.1782,
+          "long_wr_pct": 35.81,
+          "long_pf": 0.6308,
+          "long_sum_r": -122.2059,
+          "short_wr_pct": 41.16,
+          "short_pf": 0.8557,
+          "short_sum_r": -56.219,
+          "max_dd_pct": 85.29,
+          "net_pnl_usd": -8468.34,
+          "sharpe_net": -3.1697,
+          "dsr": 0.0
+        },
+        "OOS_2025_2026": {
+          "n_trades": 2104,
+          "n_long": 1023,
+          "n_short": 1081,
+          "short_share_pct": 51.38,
+          "trade_skew": 1.0567,
+          "wr_pct": 39.07,
+          "pf_stress": 0.7517,
+          "sum_r": -370.3862,
+          "avg_r": -0.176,
+          "long_wr_pct": 37.93,
+          "long_pf": 0.6966,
+          "long_sum_r": -227.389,
+          "short_wr_pct": 40.15,
+          "short_pf": 0.8073,
+          "short_sum_r": -142.9972,
+          "max_dd_pct": 98.09,
+          "net_pnl_usd": -9796.3,
+          "sharpe_net": -3.4753,
+          "dsr": 0.0,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 650,
+              "wr_pct": 40.62,
+              "pf_stress": 0.7365,
+              "sum_r": -124.211,
+              "avg_r": -0.1911,
+              "n_long": 323,
+              "long_pf": 0.6626,
+              "long_sum_r": -82.3672,
+              "n_short": 327,
+              "short_pf": 0.8159,
+              "short_sum_r": -41.8437,
+              "exit_reasons": {
+                "SL": 386,
+                "TRAIL": 149,
+                "BE": 112,
+                "TIMEOUT": 3
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 327,
+                  "pf": 0.6137,
+                  "sum_r": -98.4908,
+                  "wr_pct": 37.0
+                },
+                "BEAR_TREND": {
+                  "n": 321,
+                  "pf": 0.8903,
+                  "sum_r": -23.4823,
+                  "wr_pct": 44.55
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.0,
+                  "sum_r": -2.2378,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 716,
+              "wr_pct": 38.41,
+              "pf_stress": 0.7631,
+              "sum_r": -119.883,
+              "avg_r": -0.1674,
+              "n_long": 349,
+              "long_pf": 0.7221,
+              "long_sum_r": -70.5178,
+              "n_short": 367,
+              "short_pf": 0.8044,
+              "short_sum_r": -49.3652,
+              "exit_reasons": {
+                "TRAIL": 157,
+                "SL": 441,
+                "BE": 115,
+                "TIMEOUT": 3
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 357,
+                  "pf": 0.6873,
+                  "sum_r": -81.5491,
+                  "wr_pct": 36.97
+                },
+                "BEAR_TREND": {
+                  "n": 358,
+                  "pf": 0.8352,
+                  "sum_r": -40.4249,
+                  "wr_pct": 39.66
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 738,
+              "wr_pct": 38.35,
+              "pf_stress": 0.7543,
+              "sum_r": -126.2923,
+              "avg_r": -0.1711,
+              "n_long": 351,
+              "long_pf": 0.7038,
+              "long_sum_r": -74.504,
+              "n_short": 387,
+              "short_pf": 0.8027,
+              "short_sum_r": -51.7883,
+              "exit_reasons": {
+                "SL": 455,
+                "TRAIL": 161,
+                "BE": 119,
+                "TIMEOUT": 3
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 369,
+                  "pf": 0.6992,
+                  "sum_r": -77.9402,
+                  "wr_pct": 38.21
+                },
+                "BEAR_TREND": {
+                  "n": 367,
+                  "pf": 0.8116,
+                  "sum_r": -47.8026,
+                  "wr_pct": 38.42
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 2,
+                  "pf": 0.5102,
+                  "sum_r": -0.5495,
+                  "wr_pct": 50.0
+                }
+              }
+            }
+          }
+        },
+        "Pilot_Recent": {
+          "n_trades": 78,
+          "n_long": 7,
+          "n_short": 71,
+          "short_share_pct": 91.03,
+          "trade_skew": 10.1429,
+          "wr_pct": 41.03,
+          "pf_stress": 0.8374,
+          "sum_r": -8.3688,
+          "avg_r": -0.1073,
+          "long_wr_pct": 14.29,
+          "long_pf": 0.068,
+          "long_sum_r": -6.6075,
+          "short_wr_pct": 43.66,
+          "short_pf": 0.9603,
+          "short_sum_r": -1.7614,
+          "max_dd_pct": 18.79,
+          "net_pnl_usd": -864.62,
+          "sharpe_net": -1.8329,
+          "dsr": 0.2093,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 20,
+              "wr_pct": 40.0,
+              "pf_stress": 1.0459,
+              "sum_r": 0.617,
+              "avg_r": 0.0309,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 17,
+              "short_pf": 1.227,
+              "short_sum_r": 2.51,
+              "exit_reasons": {
+                "TRAIL": 6,
+                "SL": 12,
+                "BE": 1,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 7,
+                  "pf": 0.0704,
+                  "sum_r": -6.3661,
+                  "wr_pct": 14.29
+                },
+                "BEAR_TREND": {
+                  "n": 12,
+                  "pf": 2.4465,
+                  "sum_r": 8.0213,
+                  "wr_pct": 58.33
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 29,
+              "wr_pct": 34.48,
+              "pf_stress": 0.5325,
+              "sum_r": -9.9514,
+              "avg_r": -0.3432,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 26,
+              "short_pf": 0.6398,
+              "short_sum_r": -6.3812,
+              "exit_reasons": {
+                "BE": 5,
+                "SL": 19,
+                "TRAIL": 4,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 12,
+                  "pf": 0.0912,
+                  "sum_r": -10.3062,
+                  "wr_pct": 16.67
+                },
+                "BEAR_TREND": {
+                  "n": 16,
+                  "pf": 0.8255,
+                  "sum_r": -1.7362,
+                  "wr_pct": 43.75
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 29,
+              "wr_pct": 48.28,
+              "pf_stress": 1.0577,
+              "sum_r": 0.9655,
+              "avg_r": 0.0333,
+              "n_long": 1,
+              "long_pf": 0.0,
+              "long_sum_r": -1.1443,
+              "n_short": 28,
+              "short_pf": 1.1353,
+              "short_sum_r": 2.1098,
+              "exit_reasons": {
+                "BE": 7,
+                "TRAIL": 7,
+                "SL": 15
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 14,
+                  "pf": 0.4987,
+                  "sum_r": -5.0674,
+                  "wr_pct": 35.71
+                },
+                "BEAR_TREND": {
+                  "n": 14,
+                  "pf": 1.8235,
+                  "sum_r": 5.4607,
+                  "wr_pct": 57.14
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S7_S8_Tail": {
+          "n_trades": 50,
+          "n_long": 7,
+          "n_short": 43,
+          "short_share_pct": 86.0,
+          "trade_skew": 6.1429,
+          "wr_pct": 40.0,
+          "pf_stress": 0.7235,
+          "sum_r": -9.2938,
+          "avg_r": -0.1859,
+          "long_wr_pct": 14.29,
+          "long_pf": 0.068,
+          "long_sum_r": -6.6075,
+          "short_wr_pct": 44.19,
+          "short_pf": 0.8987,
+          "short_sum_r": -2.6863,
+          "max_dd_pct": 17.07,
+          "net_pnl_usd": -923.44,
+          "sharpe_net": -3.3152,
+          "dsr": 0.1913,
+          "per_symbol": {
+            "BTCUSDT": {
+              "n_trades": 13,
+              "wr_pct": 30.77,
+              "pf_stress": 0.5501,
+              "sum_r": -4.5337,
+              "avg_r": -0.3487,
+              "n_long": 3,
+              "long_pf": 0.203,
+              "long_sum_r": -1.893,
+              "n_short": 10,
+              "short_pf": 0.6571,
+              "short_sum_r": -2.6407,
+              "exit_reasons": {
+                "SL": 9,
+                "TRAIL": 2,
+                "BE": 1,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 5,
+                  "pf": 0.1054,
+                  "sum_r": -4.0929,
+                  "wr_pct": 20.0
+                },
+                "BEAR_TREND": {
+                  "n": 7,
+                  "pf": 1.1338,
+                  "sum_r": 0.5973,
+                  "wr_pct": 42.86
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 0.0,
+                  "sum_r": -1.0382,
+                  "wr_pct": 0.0
+                }
+              }
+            },
+            "ETHUSDT": {
+              "n_trades": 19,
+              "wr_pct": 36.84,
+              "pf_stress": 0.6158,
+              "sum_r": -5.179,
+              "avg_r": -0.2726,
+              "n_long": 3,
+              "long_pf": 0.0,
+              "long_sum_r": -3.5702,
+              "n_short": 16,
+              "short_pf": 0.8376,
+              "short_sum_r": -1.6088,
+              "exit_reasons": {
+                "SL": 12,
+                "TRAIL": 3,
+                "BE": 3,
+                "TIMEOUT": 1
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 8,
+                  "pf": 0.0665,
+                  "sum_r": -7.4138,
+                  "wr_pct": 12.5
+                },
+                "BEAR_TREND": {
+                  "n": 10,
+                  "pf": 1.026,
+                  "sum_r": 0.1438,
+                  "wr_pct": 50.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 2.091,
+                  "wr_pct": 100.0
+                }
+              }
+            },
+            "SOLUSDT": {
+              "n_trades": 18,
+              "wr_pct": 50.0,
+              "pf_stress": 1.0416,
+              "sum_r": 0.4189,
+              "avg_r": 0.0233,
+              "n_long": 1,
+              "long_pf": 0.0,
+              "long_sum_r": -1.1443,
+              "n_short": 17,
+              "short_pf": 1.1754,
+              "short_sum_r": 1.5632,
+              "exit_reasons": {
+                "SL": 9,
+                "TRAIL": 4,
+                "BE": 5
+              },
+              "by_regime": {
+                "BULL_TREND": {
+                  "n": 11,
+                  "pf": 0.7523,
+                  "sum_r": -1.6601,
+                  "wr_pct": 45.45
+                },
+                "BEAR_TREND": {
+                  "n": 6,
+                  "pf": 1.4487,
+                  "sum_r": 1.5068,
+                  "wr_pct": 50.0
+                },
+                "HIGH_VOLATILITY_PANIC": {
+                  "n": 1,
+                  "pf": 99.0,
+                  "sum_r": 0.5722,
+                  "wr_pct": 100.0
+                }
+              }
+            }
+          }
+        },
+        "S8_Only": {
+          "n_trades": 35,
+          "n_long": 4,
+          "n_short": 31,
+          "short_share_pct": 88.57,
+          "trade_skew": 7.75,
+          "wr_pct": 37.14,
+          "pf_stress": 0.5297,
+          "sum_r": -11.6966,
+          "avg_r": -0.3342,
+          "long_wr_pct": 25.0,
+          "long_pf": 0.1324,
+          "long_sum_r": -3.1594,
+          "short_wr_pct": 38.71,
+          "short_pf": 0.5978,
+          "short_sum_r": -8.5372,
+          "max_dd_pct": 12.52,
+          "net_pnl_usd": -1124.37,
+          "sharpe_net": -9.1468,
+          "dsr": 0.1333
+        },
+        "pbo_vs_b0": 0.4841,
+        "pbo_family": 0.4008
+      }
+    },
+    "ethusdt_bleed_diagnosis": {
+      "eth_oos_2025_2026": {
+        "n_trades": 1101,
+        "wr_pct": 39.42,
+        "pf_stress": 0.7707,
+        "sum_r": -176.7322,
+        "avg_r": -0.1605,
+        "n_long": 539,
+        "long_pf": 0.7215,
+        "long_sum_r": -108.7374,
+        "n_short": 562,
+        "short_pf": 0.8212,
+        "short_sum_r": -67.9947,
+        "exit_reasons": {
+          "TRAIL": 245,
+          "SL": 666,
+          "BE": 182,
+          "TIMEOUT": 8
+        },
+        "by_regime": {
+          "BULL_TREND": {
+            "n": 279,
+            "pf": 0.6719,
+            "sum_r": -67.8352,
+            "wr_pct": 35.84
+          },
+          "BEAR_TREND": {
+            "n": 286,
+            "pf": 0.9418,
+            "sum_r": -10.731,
+            "wr_pct": 43.01
+          },
+          "SIDEWAYS_RANGE": {
+            "n": 535,
+            "pf": 0.7357,
+            "sum_r": -100.2569,
+            "wr_pct": 39.25
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 1,
+            "pf": 99.0,
+            "sum_r": 2.091,
+            "wr_pct": 100.0
+          }
+        }
+      },
+      "btc_oos_2025_2026": {
+        "n_trades": 974,
+        "wr_pct": 40.76,
+        "pf_stress": 0.7215,
+        "sum_r": -198.8466,
+        "avg_r": -0.2042,
+        "n_long": 488,
+        "long_pf": 0.6756,
+        "long_sum_r": -119.2864,
+        "n_short": 486,
+        "short_pf": 0.7703,
+        "short_sum_r": -79.5603,
+        "exit_reasons": {
+          "SL": 575,
+          "TRAIL": 220,
+          "BE": 170,
+          "TIMEOUT": 9
+        },
+        "by_regime": {
+          "BULL_TREND": {
+            "n": 258,
+            "pf": 0.6541,
+            "sum_r": -68.5832,
+            "wr_pct": 37.6
+          },
+          "BEAR_TREND": {
+            "n": 262,
+            "pf": 0.9349,
+            "sum_r": -10.8695,
+            "wr_pct": 46.95
+          },
+          "SIDEWAYS_RANGE": {
+            "n": 452,
+            "pf": 0.662,
+            "sum_r": -117.156,
+            "wr_pct": 39.16
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 2,
+            "pf": 0.0,
+            "sum_r": -2.2378,
+            "wr_pct": 0.0
+          }
+        }
+      },
+      "sol_oos_2025_2026": {
+        "n_trades": 1126,
+        "wr_pct": 42.01,
+        "pf_stress": 0.9163,
+        "sum_r": -61.9324,
+        "avg_r": -0.055,
+        "n_long": 544,
+        "long_pf": 0.8775,
+        "long_sum_r": -44.6068,
+        "n_short": 582,
+        "short_pf": 0.9539,
+        "short_sum_r": -17.3256,
+        "exit_reasons": {
+          "SL": 653,
+          "TRAIL": 289,
+          "BE": 179,
+          "TIMEOUT": 5
+        },
+        "by_regime": {
+          "BULL_TREND": {
+            "n": 280,
+            "pf": 0.7988,
+            "sum_r": -38.395,
+            "wr_pct": 40.0
+          },
+          "BEAR_TREND": {
+            "n": 285,
+            "pf": 0.8518,
+            "sum_r": -28.5172,
+            "wr_pct": 39.65
+          },
+          "SIDEWAYS_RANGE": {
+            "n": 559,
+            "pf": 1.0155,
+            "sum_r": 5.5292,
+            "wr_pct": 44.19
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 2,
+            "pf": 0.5102,
+            "sum_r": -0.5495,
+            "wr_pct": 50.0
+          }
+        }
+      },
+      "eth_pilot_recent": {
+        "n_trades": 37,
+        "wr_pct": 35.14,
+        "pf_stress": 0.6396,
+        "sum_r": -9.6532,
+        "avg_r": -0.2609,
+        "n_long": 3,
+        "long_pf": 0.0,
+        "long_sum_r": -3.5702,
+        "n_short": 34,
+        "short_pf": 0.738,
+        "short_sum_r": -6.083,
+        "exit_reasons": {
+          "BE": 5,
+          "SL": 24,
+          "TRAIL": 7,
+          "TIMEOUT": 1
+        },
+        "by_regime": {
+          "BULL_TREND": {
+            "n": 10,
+            "pf": 0.0516,
+            "sum_r": -9.7048,
+            "wr_pct": 10.0
+          },
+          "BEAR_TREND": {
+            "n": 12,
+            "pf": 0.733,
+            "sum_r": -2.0665,
+            "wr_pct": 41.67
+          },
+          "SIDEWAYS_RANGE": {
+            "n": 14,
+            "pf": 1.0031,
+            "sum_r": 0.027,
+            "wr_pct": 42.86
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 1,
+            "pf": 99.0,
+            "sum_r": 2.091,
+            "wr_pct": 100.0
+          }
+        }
+      },
+      "eth_s7_s8_tail": {
+        "n_trades": 24,
+        "wr_pct": 37.5,
+        "pf_stress": 0.7077,
+        "sum_r": -4.8923,
+        "avg_r": -0.2038,
+        "n_long": 3,
+        "long_pf": 0.0,
+        "long_sum_r": -3.5702,
+        "n_short": 21,
+        "short_pf": 0.8996,
+        "short_sum_r": -1.3221,
+        "exit_reasons": {
+          "SL": 15,
+          "TRAIL": 5,
+          "BE": 3,
+          "TIMEOUT": 1
+        },
+        "by_regime": {
+          "BULL_TREND": {
+            "n": 8,
+            "pf": 0.0664,
+            "sum_r": -7.4304,
+            "wr_pct": 12.5
+          },
+          "BEAR_TREND": {
+            "n": 8,
+            "pf": 1.1631,
+            "sum_r": 0.7228,
+            "wr_pct": 50.0
+          },
+          "SIDEWAYS_RANGE": {
+            "n": 7,
+            "pf": 0.9366,
+            "sum_r": -0.2757,
+            "wr_pct": 42.86
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 1,
+            "pf": 99.0,
+            "sum_r": 2.091,
+            "wr_pct": 100.0
+          }
+        }
+      },
+      "finding": "ETHUSDT OOS PF=0.7707 (sumR=-176.7322, LONG PF=0.7215/-108.7374R, SHORT PF=0.8212/-67.9947R) vs BTC PF=0.7215 (-198.8466R) and SOL PF=0.9163 (-61.9324R)."
+    },
+    "gates": {
+      "S1_SIDEWAYS_CTX_NEUTRAL": {
+        "verdict": "NO-GO",
+        "checks": {
+          "oos_pf_ge_b0_plus_005": false,
+          "wf_pos_delta_ge_2of3": false,
+          "max_dd_not_worse_by_2pp": true,
+          "reduces_s7_s8_short_skew_no_long_blowup": false,
+          "pbo_lt_050": true
+        },
+        "failed_checks": [
+          "oos_pf_ge_b0_plus_005",
+          "wf_pos_delta_ge_2of3",
+          "reduces_s7_s8_short_skew_no_long_blowup"
+        ],
+        "wf_positive_years": 1
+      },
+      "S2_SIDEWAYS_CTX_DAMPEN_015": {
+        "verdict": "NO-GO",
+        "checks": {
+          "oos_pf_ge_b0_plus_005": false,
+          "wf_pos_delta_ge_2of3": true,
+          "max_dd_not_worse_by_2pp": true,
+          "reduces_s7_s8_short_skew_no_long_blowup": false,
+          "pbo_lt_050": false
+        },
+        "failed_checks": [
+          "oos_pf_ge_b0_plus_005",
+          "reduces_s7_s8_short_skew_no_long_blowup",
+          "pbo_lt_050"
+        ],
+        "wf_positive_years": 2
+      },
+      "S3_MACRO_ABSTAIN_SIDEWAYS": {
+        "verdict": "NO-GO",
+        "checks": {
+          "oos_pf_ge_b0_plus_005": false,
+          "wf_pos_delta_ge_2of3": false,
+          "max_dd_not_worse_by_2pp": true,
+          "reduces_s7_s8_short_skew_no_long_blowup": false,
+          "pbo_lt_050": true
+        },
+        "failed_checks": [
+          "oos_pf_ge_b0_plus_005",
+          "wf_pos_delta_ge_2of3",
+          "reduces_s7_s8_short_skew_no_long_blowup"
+        ],
+        "wf_positive_years": 1
+      },
+      "S4_NO_MACRO_GLOBAL": {
+        "verdict": "NO-GO",
+        "checks": {
+          "oos_pf_ge_b0_plus_005": false,
+          "wf_pos_delta_ge_2of3": true,
+          "max_dd_not_worse_by_2pp": true,
+          "reduces_s7_s8_short_skew_no_long_blowup": true,
+          "pbo_lt_050": true
+        },
+        "failed_checks": [
+          "oos_pf_ge_b0_plus_005"
+        ],
+        "wf_positive_years": 2
+      },
+      "S5_SKIP_SIDEWAYS_DIR": {
+        "verdict": "NO-GO",
+        "checks": {
+          "oos_pf_ge_b0_plus_005": false,
+          "wf_pos_delta_ge_2of3": false,
+          "max_dd_not_worse_by_2pp": true,
+          "reduces_s7_s8_short_skew_no_long_blowup": true,
+          "pbo_lt_050": true
+        },
+        "failed_checks": [
+          "oos_pf_ge_b0_plus_005",
+          "wf_pos_delta_ge_2of3"
+        ],
+        "wf_positive_years": 1
+      }
+    },
+    "verdict": "NO-GO",
+    "passing_variants": []
+  },
+  "part_b_lrn01_learning_tracker": {
+    "family_pbo": 0.1706,
+    "oos_causal_ledger_2025_2026": {
+      "L0_PROD": {
+        "OOS_2025_2026": {
+          "n_trades": 2105,
+          "n_long": 1010,
+          "n_short": 1095,
+          "short_share_pct": 52.02,
+          "trade_skew": 1.0842,
+          "wr_pct": 39.38,
+          "pf_stress": 0.7535,
+          "sum_r": -368.7057,
+          "avg_r": -0.1752,
+          "long_wr_pct": 37.82,
+          "long_pf": 0.7075,
+          "long_sum_r": -217.2196,
+          "short_wr_pct": 40.82,
+          "short_pf": 0.7989,
+          "short_sum_r": -151.4861,
+          "max_dd_pct": 98.0,
+          "net_pnl_usd": -9793.11,
+          "sharpe_net": -3.529,
+          "dsr": 0.0
+        },
+        "Pilot_Recent": {
+          "n_trades": 73,
+          "n_long": 8,
+          "n_short": 65,
+          "short_share_pct": 89.04,
+          "trade_skew": 8.125,
+          "wr_pct": 38.36,
+          "pf_stress": 0.799,
+          "sum_r": -10.1363,
+          "avg_r": -0.1389,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": -9.3851,
+          "short_wr_pct": 43.08,
+          "short_pf": 0.9817,
+          "short_sum_r": -0.7512,
+          "max_dd_pct": 19.26,
+          "net_pnl_usd": -1023.73,
+          "sharpe_net": -2.2139,
+          "dsr": 0.1205
+        },
+        "S7_S8_Tail": {
+          "n_trades": 41,
+          "n_long": 6,
+          "n_short": 35,
+          "short_share_pct": 85.37,
+          "trade_skew": 5.8333,
+          "wr_pct": 36.59,
+          "pf_stress": 0.7241,
+          "sum_r": -8.0112,
+          "avg_r": -0.1954,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": -7.0853,
+          "short_wr_pct": 42.86,
+          "short_pf": 0.9578,
+          "short_sum_r": -0.9259,
+          "max_dd_pct": 16.14,
+          "net_pnl_usd": -803.03,
+          "sharpe_net": -2.8885,
+          "dsr": 0.1539
+        },
+        "pbo_vs_l0": 0.0,
+        "pbo_family": 0.1706
+      },
+      "L1_WIN120_TTL7D": {
+        "OOS_2025_2026": {
+          "n_trades": 1404,
+          "n_long": 658,
+          "n_short": 746,
+          "short_share_pct": 53.13,
+          "trade_skew": 1.1337,
+          "wr_pct": 37.82,
+          "pf_stress": 0.686,
+          "sum_r": -320.1221,
+          "avg_r": -0.228,
+          "long_wr_pct": 37.08,
+          "long_pf": 0.6374,
+          "long_sum_r": -177.0073,
+          "short_wr_pct": 38.47,
+          "short_pf": 0.7307,
+          "short_sum_r": -143.1147,
+          "max_dd_pct": 96.46,
+          "net_pnl_usd": -9639.8,
+          "sharpe_net": -3.8992,
+          "dsr": 0.0
+        },
+        "Pilot_Recent": {
+          "n_trades": 56,
+          "n_long": 7,
+          "n_short": 49,
+          "short_share_pct": 87.5,
+          "trade_skew": 7.0,
+          "wr_pct": 33.93,
+          "pf_stress": 0.6861,
+          "sum_r": -13.0092,
+          "avg_r": -0.2323,
+          "long_wr_pct": 28.57,
+          "long_pf": 0.591,
+          "long_sum_r": -2.3238,
+          "short_wr_pct": 34.69,
+          "short_pf": 0.7013,
+          "short_sum_r": -10.6854,
+          "max_dd_pct": 19.07,
+          "net_pnl_usd": -1265.72,
+          "sharpe_net": -3.4874,
+          "dsr": 0.0765
+        },
+        "S7_S8_Tail": {
+          "n_trades": 28,
+          "n_long": 3,
+          "n_short": 25,
+          "short_share_pct": 89.29,
+          "trade_skew": 8.3333,
+          "wr_pct": 32.14,
+          "pf_stress": 0.5633,
+          "sum_r": -9.1722,
+          "avg_r": -0.3276,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": -3.4306,
+          "short_wr_pct": 36.0,
+          "short_pf": 0.6733,
+          "short_sum_r": -5.7416,
+          "max_dd_pct": 14.77,
+          "net_pnl_usd": -896.88,
+          "sharpe_net": -4.7353,
+          "dsr": 0.0867
+        },
+        "pbo_vs_l0": 0.6508,
+        "pbo_family": 0.1706
+      },
+      "L2_PER_REGIME_30_BAYES": {
+        "OOS_2025_2026": {
+          "n_trades": 1376,
+          "n_long": 637,
+          "n_short": 739,
+          "short_share_pct": 53.71,
+          "trade_skew": 1.1601,
+          "wr_pct": 37.57,
+          "pf_stress": 0.6914,
+          "sum_r": -309.8691,
+          "avg_r": -0.2252,
+          "long_wr_pct": 36.42,
+          "long_pf": 0.6409,
+          "long_sum_r": -171.6984,
+          "short_wr_pct": 38.57,
+          "short_pf": 0.7373,
+          "short_sum_r": -138.1707,
+          "max_dd_pct": 96.02,
+          "net_pnl_usd": -9600.67,
+          "sharpe_net": -3.7318,
+          "dsr": 0.0
+        },
+        "Pilot_Recent": {
+          "n_trades": 40,
+          "n_long": 3,
+          "n_short": 37,
+          "short_share_pct": 92.5,
+          "trade_skew": 12.3333,
+          "wr_pct": 25.0,
+          "pf_stress": 0.4118,
+          "sum_r": -19.5236,
+          "avg_r": -0.4881,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": -3.4439,
+          "short_wr_pct": 27.03,
+          "short_pf": 0.4595,
+          "short_sum_r": -16.0798,
+          "max_dd_pct": 17.98,
+          "net_pnl_usd": -1798.4,
+          "sharpe_net": -6.9419,
+          "dsr": 0.0058
+        },
+        "S7_S8_Tail": {
+          "n_trades": 22,
+          "n_long": 3,
+          "n_short": 19,
+          "short_share_pct": 86.36,
+          "trade_skew": 6.3333,
+          "wr_pct": 27.27,
+          "pf_stress": 0.5097,
+          "sum_r": -8.5595,
+          "avg_r": -0.3891,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": -3.4439,
+          "short_wr_pct": 31.58,
+          "short_pf": 0.635,
+          "short_sum_r": -5.1156,
+          "max_dd_pct": 11.25,
+          "net_pnl_usd": -836.44,
+          "sharpe_net": -4.6136,
+          "dsr": 0.0695
+        },
+        "pbo_vs_l0": 0.7698,
+        "pbo_family": 0.1706
+      },
+      "L3A_HBS_097": {
+        "OOS_2025_2026": {
+          "n_trades": 489,
+          "n_long": 169,
+          "n_short": 320,
+          "short_share_pct": 65.44,
+          "trade_skew": 1.8935,
+          "wr_pct": 36.81,
+          "pf_stress": 0.7387,
+          "sum_r": -93.3779,
+          "avg_r": -0.191,
+          "long_wr_pct": 34.32,
+          "long_pf": 0.6847,
+          "long_sum_r": -40.9929,
+          "short_wr_pct": 38.12,
+          "short_pf": 0.7696,
+          "short_sum_r": -52.385,
+          "max_dd_pct": 70.78,
+          "net_pnl_usd": -6245.3,
+          "sharpe_net": -1.8492,
+          "dsr": 0.0
+        },
+        "Pilot_Recent": {
+          "n_trades": 22,
+          "n_long": 2,
+          "n_short": 20,
+          "short_share_pct": 90.91,
+          "trade_skew": 10.0,
+          "wr_pct": 50.0,
+          "pf_stress": 1.5168,
+          "sum_r": 6.3966,
+          "avg_r": 0.2908,
+          "long_wr_pct": 50.0,
+          "long_pf": 2.5417,
+          "long_sum_r": 1.7354,
+          "short_wr_pct": 50.0,
+          "short_pf": 1.4143,
+          "short_sum_r": 4.6612,
+          "max_dd_pct": 6.09,
+          "net_pnl_usd": 631.36,
+          "sharpe_net": 2.9182,
+          "dsr": 0.5594
+        },
+        "S7_S8_Tail": {
+          "n_trades": 3,
+          "n_long": 0,
+          "n_short": 3,
+          "short_share_pct": 100.0,
+          "trade_skew": 999.0,
+          "wr_pct": 66.67,
+          "pf_stress": 2.5609,
+          "sum_r": 1.6233,
+          "avg_r": 0.5411,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": 0.0,
+          "short_wr_pct": 66.67,
+          "short_pf": 2.5609,
+          "short_sum_r": 1.6233,
+          "max_dd_pct": 1.04,
+          "net_pnl_usd": 160.74,
+          "sharpe_net": 4.9329,
+          "dsr": 0.8243
+        },
+        "pbo_vs_l0": 0.0873,
+        "pbo_family": 0.1706
+      },
+      "L3B_HBS_099": {
+        "OOS_2025_2026": {
+          "n_trades": 447,
+          "n_long": 191,
+          "n_short": 256,
+          "short_share_pct": 57.27,
+          "trade_skew": 1.3403,
+          "wr_pct": 34.68,
+          "pf_stress": 0.6324,
+          "sum_r": -125.0316,
+          "avg_r": -0.2797,
+          "long_wr_pct": 36.65,
+          "long_pf": 0.7436,
+          "long_sum_r": -36.3541,
+          "short_wr_pct": 33.2,
+          "short_pf": 0.553,
+          "short_sum_r": -88.6776,
+          "max_dd_pct": 73.18,
+          "net_pnl_usd": -7249.08,
+          "sharpe_net": -2.6811,
+          "dsr": 0.0
+        },
+        "Pilot_Recent": {
+          "n_trades": 4,
+          "n_long": 0,
+          "n_short": 4,
+          "short_share_pct": 100.0,
+          "trade_skew": 999.0,
+          "wr_pct": 50.0,
+          "pf_stress": 1.1988,
+          "sum_r": 0.4416,
+          "avg_r": 0.1104,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": 0.0,
+          "short_wr_pct": 50.0,
+          "short_pf": 1.1988,
+          "short_sum_r": 0.4416,
+          "max_dd_pct": 2.21,
+          "net_pnl_usd": 40.67,
+          "sharpe_net": 0.7997,
+          "dsr": 0.3362
+        },
+        "S7_S8_Tail": {
+          "n_trades": 4,
+          "n_long": 0,
+          "n_short": 4,
+          "short_share_pct": 100.0,
+          "trade_skew": 999.0,
+          "wr_pct": 50.0,
+          "pf_stress": 1.1988,
+          "sum_r": 0.4416,
+          "avg_r": 0.1104,
+          "long_wr_pct": 0.0,
+          "long_pf": 0.0,
+          "long_sum_r": 0.0,
+          "short_wr_pct": 50.0,
+          "short_pf": 1.1988,
+          "short_sum_r": 0.4416,
+          "max_dd_pct": 2.21,
+          "net_pnl_usd": 40.67,
+          "sharpe_net": 1.0185,
+          "dsr": 0.3903
+        },
+        "pbo_vs_l0": 0.2937,
+        "pbo_family": 0.1706
+      }
+    },
+    "live_db_temp_copy_post_pilot_replay": {
+      "pilot_start_utc": "2026-11-20 13:15:34",
+      "pilot_epoch_ms": 1795180534000,
+      "post_pilot_closed_trades": 47,
+      "post_pilot_scored_cfs": 843,
+      "policies": {
+        "L0_PROD": {
+          "accepted_trades": 37,
+          "blocked_losses": 7,
+          "blocked_wins": 3,
+          "non_factory_weight_decisions": 0,
+          "net_pnl_usd": 686.51,
+          "pf": 1.3862,
+          "wr_pct": 51.35
+        },
+        "L1_WIN120_TTL7D": {
+          "accepted_trades": 28,
+          "blocked_losses": 13,
+          "blocked_wins": 6,
+          "non_factory_weight_decisions": 8,
+          "net_pnl_usd": 814.58,
+          "pf": 1.6939,
+          "wr_pct": 57.14
+        },
+        "L2_PER_REGIME_30_BAYES": {
+          "accepted_trades": 28,
+          "blocked_losses": 13,
+          "blocked_wins": 6,
+          "non_factory_weight_decisions": 26,
+          "net_pnl_usd": 814.58,
+          "pf": 1.6939,
+          "wr_pct": 57.14
+        },
+        "L3A_HBS_097": {
+          "accepted_trades": 28,
+          "blocked_losses": 13,
+          "blocked_wins": 6,
+          "non_factory_weight_decisions": 46,
+          "net_pnl_usd": 814.58,
+          "pf": 1.6939,
+          "wr_pct": 57.14
+        },
+        "L3B_HBS_099": {
+          "accepted_trades": 28,
+          "blocked_losses": 13,
+          "blocked_wins": 6,
+          "non_factory_weight_decisions": 46,
+          "net_pnl_usd": 814.58,
+          "pf": 1.6939,
+          "wr_pct": 57.14
+        }
+      }
+    },
+    "gates": {
+      "L1_WIN120_TTL7D": {
+        "verdict": "NO-GO",
+        "checks": {
+          "causal_oos_pf_ge_l0_plus_003": false,
+          "causal_oos_sharpe_ge_l0_plus_010": false,
+          "zero_degradation_post_pilot_real_trades": true
+        },
+        "failed_checks": [
+          "causal_oos_pf_ge_l0_plus_003",
+          "causal_oos_sharpe_ge_l0_plus_010"
+        ]
+      },
+      "L2_PER_REGIME_30_BAYES": {
+        "verdict": "NO-GO",
+        "checks": {
+          "causal_oos_pf_ge_l0_plus_003": false,
+          "causal_oos_sharpe_ge_l0_plus_010": false,
+          "zero_degradation_post_pilot_real_trades": true
+        },
+        "failed_checks": [
+          "causal_oos_pf_ge_l0_plus_003",
+          "causal_oos_sharpe_ge_l0_plus_010"
+        ]
+      },
+      "L3A_HBS_097": {
+        "verdict": "NO-GO",
+        "checks": {
+          "causal_oos_pf_ge_l0_plus_003": false,
+          "causal_oos_sharpe_ge_l0_plus_010": true,
+          "zero_degradation_post_pilot_real_trades": true
+        },
+        "failed_checks": [
+          "causal_oos_pf_ge_l0_plus_003"
+        ]
+      },
+      "L3B_HBS_099": {
+        "verdict": "NO-GO",
+        "checks": {
+          "causal_oos_pf_ge_l0_plus_003": false,
+          "causal_oos_sharpe_ge_l0_plus_010": true,
+          "zero_degradation_post_pilot_real_trades": true
+        },
+        "failed_checks": [
+          "causal_oos_pf_ge_l0_plus_003"
+        ]
+      }
+    },
+    "verdict": "NO-GO",
+    "passing_policies": []
+  },
+  "summary_verdicts": {
+    "STR_01": "NO-GO",
+    "STR_01_passing": [],
+    "LRN_01": "NO-GO",
+    "LRN_01_passing": []
+  }
+}

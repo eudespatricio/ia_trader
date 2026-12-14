@@ -15,7 +15,7 @@ import logging
 import math
 import sys
 from dataclasses import dataclass, field, asdict
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from agents.base_agent import AgentSignal
 
@@ -64,6 +64,10 @@ class ConsensusJudge:
         require_technical_confirmation: bool = True,
         block_primary_opposition: bool = True,
         block_onchain_tech_only: bool = True,
+        llm_arbiter_mode: str = "active",
+        audit_hold_discordance: bool = False,
+        allow_hold_tiebreak: bool = False,
+        shadow_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     ):
         self.min_consensus_threshold = min_consensus_threshold
         self.default_weights = default_weights or {
@@ -91,6 +95,14 @@ class ConsensusJudge:
         # Patch S7 (v1.0.20 — OOS 2025-2026): TechnicalAgent + OnChainAgent sozinhos (sem OrderFlow/Macro/Sentiment)
         # formam a 2ª pior combinação do comitê (n=1193, WR=33.9%, PF=0.59, -380R); bloqueia por padrão.
         self.block_onchain_tech_only = bool(block_onchain_tech_only)
+        mode_norm = str(llm_arbiter_mode or "active").strip().lower()
+        if mode_norm not in ("off", "shadow", "active"):
+            raise ValueError(f"llm_arbiter_mode inválido: {llm_arbiter_mode!r}")
+        self.llm_arbiter_mode: str = mode_norm
+        self.audit_hold_discordance: bool = bool(audit_hold_discordance)
+        self.allow_hold_tiebreak: bool = bool(allow_hold_tiebreak)
+        self.shadow_callback: Optional[Callable[[Dict[str, Any]], None]] = shadow_callback
+        self.last_audit_record: Optional[Dict[str, Any]] = None
 
     @staticmethod
     def _validate_contextual_ratio(ratio: Optional[float]) -> Optional[float]:
@@ -273,21 +285,12 @@ class ConsensusJudge:
         tech_sig = next((s for s, _ in weighted_entries if s.agent_name == "TechnicalAgent"), None)
         flow_sig = next((s for s, _ in weighted_entries if s.agent_name == "OrderFlowAgent"), None)
 
-        if norm_score >= self.min_consensus_threshold:
+        if norm_score >= self.min_consensus_threshold or norm_score <= -self.min_consensus_threshold:
+            is_buy = norm_score >= self.min_consensus_threshold
             direction, confidence, summary = self._resolve_directional_side(
-                target_dir="BUY",
-                opposite_dir="SELL",
-                maj_entries=buy_entries,
-                weighted_entries=weighted_entries,
-                norm_score=norm_score,
-                tech_sig=tech_sig,
-                flow_sig=flow_sig,
-            )
-        elif norm_score <= -self.min_consensus_threshold:
-            direction, confidence, summary = self._resolve_directional_side(
-                target_dir="SELL",
-                opposite_dir="BUY",
-                maj_entries=sell_entries,
+                target_dir="BUY" if is_buy else "SELL",
+                opposite_dir="SELL" if is_buy else "BUY",
+                maj_entries=buy_entries if is_buy else sell_entries,
                 weighted_entries=weighted_entries,
                 norm_score=norm_score,
                 tech_sig=tech_sig,
@@ -322,20 +325,14 @@ class ConsensusJudge:
         """Valida quórum, confirmação técnica, ausência de oposição primária e calcula confiança."""
         noun = "comprador(es)" if target_dir == "BUY" else "vendedor(es)"
         if len(maj_entries) < self.min_directional_agents:
-            return (
-                "HOLD",
-                0.50,
-                (
-                    f"Quórum direcional insuficiente: {len(maj_entries)} agente(s) {noun} "
-                    f"< mínimo exigido ({self.min_directional_agents}). Operação bloqueada em HOLD."
-                ),
+            return "HOLD", 0.50, (
+                f"Quórum direcional insuficiente: {len(maj_entries)} agente(s) {noun} "
+                f"< mínimo exigido ({self.min_directional_agents}). Operação bloqueada em HOLD."
             )
         # Impede que fluxo + contextuais disparem entrada sem o sinal técnico confirmar a direção.
         if self.require_technical_confirmation and tech_sig is not None and tech_sig.direction != target_dir:
-            return (
-                "HOLD",
-                0.50,
-                f"Confirmação técnica ausente para {target_dir} (TechnicalAgent={tech_sig.direction}). Operação bloqueada em HOLD.",
+            return "HOLD", 0.50, (
+                f"Confirmação técnica ausente para {target_dir} (TechnicalAgent={tech_sig.direction}). Operação bloqueada em HOLD."
             )
         if (
             self.block_primary_opposition
@@ -345,19 +342,13 @@ class ConsensusJudge:
             and flow_sig.direction in ("BUY", "SELL")
             and tech_sig.direction != flow_sig.direction
         ):
-            return (
-                "HOLD",
-                0.50,
-                f"Conflito entre agentes primários (TechnicalAgent={tech_sig.direction} vs OrderFlowAgent={flow_sig.direction}). Operação bloqueada em HOLD.",
+            return "HOLD", 0.50, (
+                f"Conflito entre agentes primários (TechnicalAgent={tech_sig.direction} vs OrderFlowAgent={flow_sig.direction}). Operação bloqueada em HOLD."
             )
-        if self.block_onchain_tech_only:
-            maj_names = {s.agent_name for s, _ in maj_entries}
-            if maj_names == {"TechnicalAgent", "OnChainAgent"}:
-                return (
-                    "HOLD",
-                    0.50,
-                    f"Consenso {target_dir} restrito a TechnicalAgent + OnChainAgent sem confirmação de OrderFlow/Macro/Sentiment. Operação bloqueada em HOLD.",
-                )
+        if self.block_onchain_tech_only and {s.agent_name for s, _ in maj_entries} == {"TechnicalAgent", "OnChainAgent"}:
+            return "HOLD", 0.50, (
+                f"Consenso {target_dir} restrito a TechnicalAgent + OnChainAgent sem confirmação de OrderFlow/Macro/Sentiment. Operação bloqueada em HOLD."
+            )
 
         maj_total_w = sum(w for _, w in maj_entries)
         maj_conf_w = sum(w * s.confidence for s, w in maj_entries)
@@ -375,6 +366,49 @@ class ConsensusJudge:
             summary = f"Consenso VENDEDOR aprovado (Score Líquido: {norm_score:+.2f} <= Limiar {-self.min_consensus_threshold:.2f}{dissent_txt})."
         return target_dir, confidence, summary
 
+    def _emit_audit_record(self, record: Dict[str, Any]) -> None:
+        self.last_audit_record = dict(record)
+        if self.shadow_callback is not None:
+            try:
+                self.shadow_callback(dict(record))
+            except Exception as exc:
+                logger.warning("Aviso no shadow_callback do ConsensusJudge: %s", exc)
+
+    @staticmethod
+    def _arbitrated_decision(
+        base: ConsensusDecision, direction: str, confidence: float, summary: str
+    ) -> ConsensusDecision:
+        return ConsensusDecision(
+            direction=direction,
+            confidence=confidence,
+            is_vetoed=False,
+            aggregated_score=base.aggregated_score,
+            agent_signals=base.agent_signals,
+            consensus_summary=summary,
+            llm_arbitrated=True,
+        )
+
+    @staticmethod
+    def _parse_llm_audit(
+        llm_resp: Optional[Dict[str, Any]], err_kind: Optional[str], err_msg: Optional[str]
+    ) -> Tuple[Optional[str], Optional[float], str, Optional[str], bool, Optional[str], Optional[str]]:
+        if not isinstance(llm_resp, dict):
+            return None, None, "", None, True, err_kind, err_msg
+        is_fb = bool(llm_resp.get("fallback", False))
+        ek = err_kind or (str(llm_resp.get("error_kind")) if llm_resp.get("error_kind") else None)
+        model = str(llm_resp.get("model")) if llm_resp.get("model") else None
+        rationale = str(llm_resp.get("rationale") or "")
+        raw_dir = str(llm_resp.get("direction") or "").upper().strip()
+        p_dir = raw_dir if raw_dir in ("BUY", "SELL", "HOLD") else None
+        if p_dir is None and not is_fb and "direction" in llm_resp:
+            ek, err_msg = "invalid_direction", f"direção inválida do LLM: {llm_resp.get('direction')!r}"
+        try:
+            cf = float(llm_resp.get("confidence", 0.50))
+            p_conf = 0.0 if cf != cf else max(0.0, min(1.0, cf))
+        except (TypeError, ValueError):
+            p_conf = 0.50
+        return p_dir, p_conf, rationale, model, is_fb, ek, err_msg
+
     async def judge_async(
         self,
         signals: List[AgentSignal],
@@ -383,96 +417,84 @@ class ConsensusJudge:
         use_llm: bool = False,
         regime: Optional[str] = None,
         agent_calibration: Optional[Dict[str, Dict[str, float]]] = None,
+        arbiter_mode: Optional[str] = None,
+        audit_hold_discordance: Optional[bool] = None,
+        llm_timeout_override: Optional[float] = None,
         **kwargs: Any,
     ) -> ConsensusDecision:
-        """
-        Orquestra o julgamento com suporte opcional a árbitro LLM em caso de discórdia acentuada.
-        Se `use_llm=False` ou ocorrer timeout (>4.5s), utiliza estritamente o julgamento determinístico.
-        """
+        """Orquestra julgamento com árbitro LLM opcional (modos off/shadow/active) em caso de discórdia."""
         base_decision = self.judge_deterministic(
-            signals,
-            weights_override=weights_override,
-            regime=regime,
-            agent_calibration=agent_calibration,
-            **kwargs,
+            signals, weights_override=weights_override, regime=regime, agent_calibration=agent_calibration, **kwargs
         )
+        eff_mode = str(self.llm_arbiter_mode if arbiter_mode is None else arbiter_mode).strip().lower()
+        if eff_mode not in ("off", "shadow", "active"):
+            eff_mode = "active"
+        eff_audit_hold = self.audit_hold_discordance if audit_hold_discordance is None else bool(audit_hold_discordance)
+        eff_timeout = float(self.llm_timeout_seconds if llm_timeout_override is None else llm_timeout_override)
 
-        # Se já foi vetado ou LLM não foi solicitada/instanciada, encerra imediatamente
-        if base_decision.is_vetoed or not use_llm or llm_assistant is None:
+        if base_decision.is_vetoed or eff_mode == "off" or not use_llm or llm_assistant is None:
+            return base_decision
+        if len({s.direction for s in signals if s.direction in ("BUY", "SELL") and s.confidence >= 0.60}) <= 1:
+            return base_decision
+        if base_decision.direction not in ("BUY", "SELL") and not eff_audit_hold:
             return base_decision
 
-        # P0: O árbitro LLM atua estritamente como auditor de risco sobre entradas direcionais (BUY/SELL).
-        # Quando a decisão determinística já é HOLD, nenhuma resposta do LLM pode alterá-la (evita no-op/latência).
-        if base_decision.direction not in ("BUY", "SELL"):
-            return base_decision
-
-        # Checa se há discórdia (ex: votos conflitantes BUY e SELL entre agentes com alta convicção)
-        directions = {s.direction for s in signals if s.direction in ["BUY", "SELL"] and s.confidence >= 0.60}
-        has_discordance = len(directions) > 1
-
-        if not has_discordance:
-            return base_decision
-
-        # Tentativa de arbitragem LLM com timeout rigoroso
+        prompt = (
+            "Você é o Juiz de Consenso do Comitê IA Trader. Analise os sinais conflitantes e emita uma decisão final.\n"
+            f"Base: {base_decision.direction} (score={base_decision.aggregated_score:+.3f}, "
+            f"conf={base_decision.confidence:.2f}, regime={regime or 'UNKNOWN'}).\n"
+            f"Sinais dos Agentes: {[s.to_dict() for s in signals]}\n"
+            "Responda apenas em JSON com: direction ('BUY', 'SELL', 'HOLD'), confidence (0.0 a 1.0) e rationale."
+        )
+        llm_resp, err_kind, err_msg = None, None, None
         try:
-            prompt = (
-                f"Você é o Juiz de Consenso do Comitê IA Trader. Analise os sinais conflitantes e emita uma decisão final.\n"
-                f"Sinais dos Agentes: {[s.to_dict() for s in signals]}\n"
-                f"Responda apenas em JSON com: direction ('BUY', 'SELL', 'HOLD'), confidence (0.0 a 1.0) e rationale."
-            )
-            # Executa com timeout rigoroso
-            llm_resp = await asyncio.wait_for(
-                llm_assistant.analyze_async(prompt),
-                timeout=self.llm_timeout_seconds,
-            )
-            if isinstance(llm_resp, dict) and llm_resp.get("fallback"):
-                logger.warning(
-                    "Árbitro LLM retornou fallback (%s). Mantendo decisão determinística '%s'.",
-                    llm_resp.get("rationale", "sem detalhe"),
-                    base_decision.direction,
-                )
-                return base_decision
-            if llm_resp and isinstance(llm_resp, dict) and "direction" in llm_resp:
-                direction = str(llm_resp["direction"]).upper()
-                if direction not in ("BUY", "SELL", "HOLD"):
-                    raise ValueError(f"direção inválida do LLM: {direction!r}")
-
-                # P0: O LLM atua estritamente como auditor de risco/sanidade.
-                # Não possui autoridade para criar direção a partir de HOLD nem inverter BUY <-> SELL.
-                if direction in ("BUY", "SELL") and direction != base_decision.direction:
-                    logger.warning(
-                        "Árbitro LLM sugeriu '%s', divergindo da decisão determinística '%s'. "
-                        "Mantendo decisão determinística de segurança.",
-                        direction,
-                        base_decision.direction,
-                    )
-                    return base_decision
-
-                if base_decision.direction == "HOLD" and direction == "HOLD":
-                    return base_decision
-
-                confidence = float(llm_resp.get("confidence", 0.60))
-                confidence = 0.0 if confidence != confidence else max(0.0, min(1.0, confidence))
-                rationale = llm_resp.get("rationale", "Decisão auditada por LLM com sucesso.")
-                logger.info(
-                    "Árbitro LLM auditou discórdia: base=%s -> final=%s (conf=%.2f) | %s",
-                    base_decision.direction,
-                    direction,
-                    confidence,
-                    str(rationale)[:140],
-                )
-                return ConsensusDecision(
-                    direction=direction,
-                    confidence=confidence,
-                    is_vetoed=False,
-                    aggregated_score=base_decision.aggregated_score,
-                    agent_signals=base_decision.agent_signals,
-                    consensus_summary=f"ÁRBITRO LLM: {rationale}",
-                    llm_arbitrated=True,
-                )
+            llm_resp = await asyncio.wait_for(llm_assistant.analyze_async(prompt), timeout=eff_timeout)
         except asyncio.TimeoutError:
-            logger.warning(f"Timeout de {self.llm_timeout_seconds}s no árbitro LLM. Ativando fallback determinístico.")
+            err_kind, err_msg = "timeout", f"timeout {eff_timeout:.2f}s"
+            logger.warning("Timeout de %.2fs no árbitro LLM. Ativando fallback determinístico.", eff_timeout)
         except Exception as e:
-            logger.warning(f"Falha na arbitragem LLM ({e}). Ativando fallback determinístico.")
+            err_kind, err_msg = "runtime", str(e)
+            logger.warning("Falha na arbitragem LLM (%s). Ativando fallback determinístico.", e)
 
-        return base_decision
+        p_dir, p_conf, p_rat, p_mod, is_fb, err_kind, err_msg = self._parse_llm_audit(llm_resp, err_kind, err_msg)
+        self._emit_audit_record({
+            "mode": eff_mode, "regime": regime,
+            "base_direction": base_decision.direction, "base_confidence": float(base_decision.confidence),
+            "aggregated_score": float(base_decision.aggregated_score),
+            "llm_direction": p_dir, "llm_confidence": p_conf,
+            "llm_rationale": p_rat or err_msg or "", "llm_model": p_mod,
+            "fallback": is_fb, "error_kind": err_kind,
+            "would_veto": bool(not is_fb and base_decision.direction in ("BUY", "SELL") and p_dir == "HOLD"),
+        })
+        if eff_mode == "shadow":
+            logger.info(
+                "[SHADOW ARBITER] base=%s (%.2f) | llm=%s (%.2f) model=%s fallback=%s | %s",
+                base_decision.direction, base_decision.confidence, p_dir or "NONE",
+                p_conf if p_conf is not None else 0.0, p_mod or "none", is_fb, str(p_rat or err_msg or "")[:120],
+            )
+            return base_decision
+        if not isinstance(llm_resp, dict) or is_fb:
+            if is_fb and isinstance(llm_resp, dict):
+                logger.warning("Árbitro LLM retornou fallback (%s). Mantendo '%s'.", p_rat or "sem detalhe", base_decision.direction)
+            return base_decision
+        if "direction" not in llm_resp or p_dir is None:
+            if err_msg:
+                logger.warning("Falha na arbitragem LLM (%s). Ativando fallback determinístico.", err_msg)
+            return base_decision
+
+        conf = p_conf if p_conf is not None else 0.60
+        rat = p_rat or "Decisão auditada por LLM com sucesso."
+        if base_decision.direction == "HOLD":
+            if p_dir == "HOLD":
+                logger.info("Árbitro LLM auditou HOLD com discórdia: mantido HOLD (conf=%.2f) | %s", conf, str(rat)[:140])
+                return self._arbitrated_decision(base_decision, "HOLD", base_decision.confidence, f"ÁRBITRO LLM (HOLD confirmado): {rat}")
+            if self.allow_hold_tiebreak and p_dir in ("BUY", "SELL"):
+                logger.info("Árbitro LLM desempatou HOLD -> %s (conf=%.2f) | %s", p_dir, conf, str(rat)[:140])
+                return self._arbitrated_decision(base_decision, p_dir, conf, f"ÁRBITRO LLM (tiebreak): {rat}")
+            logger.warning("Árbitro LLM sugeriu '%s' sobre base HOLD (allow_hold_tiebreak=False). Mantendo HOLD.", p_dir)
+            return base_decision
+        if p_dir in ("BUY", "SELL") and p_dir != base_decision.direction:
+            logger.warning("Árbitro LLM sugeriu '%s', divergindo de '%s'. Mantendo base.", p_dir, base_decision.direction)
+            return base_decision
+        logger.info("Árbitro LLM auditou discórdia: base=%s -> final=%s (conf=%.2f) | %s", base_decision.direction, p_dir, conf, str(rat)[:140])
+        return self._arbitrated_decision(base_decision, p_dir, conf, f"ÁRBITRO LLM: {rat}")

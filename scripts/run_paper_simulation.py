@@ -75,6 +75,7 @@ from data.swing_4h_strategy import (
     should_exit_swing_4h_channel,
 )
 from agents.active_position_manager import FLOW_INVERSION_REASON, FlowEarlyCutConfig, FlowThesisInversionManager
+from agents.base_agent import AgentSignal
 from agents.golden_pot_agent import GoldenPotAgent, GP_QUOTE_SUFFIXES, NON_CRYPTO_BASE_EXCLUSIONS
 from agents.gp_timing_guard import evaluate_gp_timing_guards
 from agents.regime_classifier import MarketRegimeClassifier
@@ -562,6 +563,40 @@ class PaperTradingDaemon:
         self._h1_dist_cache: Dict[str, Tuple[float, int, Optional[float]]] = {}
         self._scalp_ml15_signature: Tuple[Tuple[str, int, int], ...] = self._current_scalp_ml15_signature()
         self._scalp_ml15_models: List[Dict[str, Any]] = self._load_scalp_ml15_models()
+
+        raw_arbiter_mode = (os.getenv("LLM_ARBITER_MODE") or "shadow").strip().lower()
+        if raw_arbiter_mode not in ("off", "shadow", "active"):
+            logger.warning("LLM_ARBITER_MODE=%r desconhecido; usando 'shadow'.", raw_arbiter_mode)
+            raw_arbiter_mode = "shadow"
+        self.directional_arbiter_mode: str = raw_arbiter_mode
+        raw_hold_audit = (os.getenv("LLM_ARBITER_AUDIT_HOLD") or "1").strip().lower()
+        self.arbiter_audit_hold_discordance: bool = raw_hold_audit not in ("0", "false", "no", "off", "")
+        default_budget = min(10.0, max(3.0, float(self.poll_interval) * 0.65))
+        raw_budget = os.getenv("LLM_ARBITER_LOOP_BUDGET_S")
+        if raw_budget is not None and raw_budget.strip():
+            try:
+                parsed_budget = float(raw_budget)
+                self.arbiter_loop_budget_s: float = (
+                    parsed_budget if (math.isfinite(parsed_budget) and parsed_budget > 0.0) else default_budget
+                )
+            except ValueError:
+                self.arbiter_loop_budget_s = default_budget
+        else:
+            self.arbiter_loop_budget_s = default_budget
+        self._arbiter_shadow_semaphore = asyncio.Semaphore(1)
+        self._arbiter_shadow_tasks: Set[asyncio.Task] = set()
+        self._arbiter_audited_bars: Set[Tuple[str, int]] = set()
+        self._last_arbiter_shadow_audit: Optional[Dict[str, Any]] = None
+
+        guard = getattr(self.engine, "rollback_guard", None)
+        if not is_fake_loader and guard is not None and hasattr(guard, "configure_model_rollback"):
+            guard.configure_model_rollback(
+                model_dir=self._default_retrain_model_dir(self.engine.db_path, None),
+                enabled=True,
+                on_model_rollback=lambda prefixes: (
+                    self.invalidate_scalp_ml15_cache() if any("15m" in p for p in prefixes) else None
+                ),
+            )
 
         # Pares fixos monitorados continuamente (DIRECTIONAL/SWING_4H em Core 3; SCALP em M3_SUBSET)
         self.core_symbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
@@ -2755,13 +2790,53 @@ class PaperTradingDaemon:
                     continue
 
                 context = self._build_committee_context(sym, latest, df_feat, ts + SWING_BAR_MS, timeframe="1h")
-                eval_res = self.engine.core.evaluate_multi_strategy(
-                    symbol=sym,
-                    current_price=close,
-                    context=context,
-                    annualized_funding_rate=0.0, # Carry em standby
-                    timestamp=ts,
+                core_obj = self.engine.core
+                core_dict = getattr(core_obj, "__dict__", {})
+                sync_overridden = (
+                    "evaluate_multi_strategy" in core_dict
+                    and "evaluate_multi_strategy_async" not in core_dict
                 )
+                if hasattr(core_obj, "evaluate_multi_strategy_async") and not sync_overridden:
+                    if self.directional_arbiter_mode == "active":
+                        already_audited = (sym, int(bar_id)) in self._arbiter_audited_bars
+                        eval_res = await core_obj.evaluate_multi_strategy_async(
+                            symbol=sym,
+                            current_price=close,
+                            context=context,
+                            annualized_funding_rate=0.0,  # Carry em standby
+                            timestamp=ts,
+                            use_llm=(not already_audited),
+                            arbiter_mode="active",
+                            audit_hold_discordance=self.arbiter_audit_hold_discordance,
+                            llm_timeout_override=self.arbiter_loop_budget_s,
+                        )
+                        if not already_audited:
+                            self._mark_arbiter_bar_audited(sym, bar_id)
+                    else:
+                        eval_res = await core_obj.evaluate_multi_strategy_async(
+                            symbol=sym,
+                            current_price=close,
+                            context=context,
+                            annualized_funding_rate=0.0,  # Carry em standby
+                            timestamp=ts,
+                            use_llm=False,
+                        )
+                        if self.directional_arbiter_mode == "shadow":
+                            self._schedule_shadow_arbiter_audit(
+                                sym=sym,
+                                bar_id=bar_id,
+                                ts=ts,
+                                eval_res=eval_res,
+                                context=context,
+                            )
+                else:
+                    eval_res = core_obj.evaluate_multi_strategy(
+                        symbol=sym,
+                        current_price=close,
+                        context=context,
+                        annualized_funding_rate=0.0,  # Carry em standby
+                        timestamp=ts,
+                    )
 
                 dir_sig = eval_res.get("directional_signal", {})
                 if dir_sig.get("direction") in ["BUY", "SELL"] and not dir_sig.get("is_vetoed", False):
@@ -3566,14 +3641,115 @@ class PaperTradingDaemon:
             self.invalidate_scalp_ml15_cache()
         return reports
 
+    def _mark_arbiter_bar_audited(self, sym: str, bar_id: int) -> None:
+        if len(self._arbiter_audited_bars) > 500:
+            min_keep = int(bar_id) - 12
+            self._arbiter_audited_bars = {
+                k for k in self._arbiter_audited_bars if k[1] >= min_keep
+            }
+        self._arbiter_audited_bars.add((sym, int(bar_id)))
+
+    def _schedule_shadow_arbiter_audit(
+        self,
+        *,
+        sym: str,
+        bar_id: int,
+        ts: int,
+        eval_res: Dict[str, Any],
+        context: Dict[str, Any],
+    ) -> None:
+        if self._shutdown_requested or (sym, int(bar_id)) in self._arbiter_audited_bars:
+            return
+        core = getattr(self.engine, "core", None)
+        judge = getattr(core, "consensus_judge", None) if core is not None else None
+        llm_assistant = getattr(core, "llm_assistant", None) if core is not None else None
+        if judge is None or llm_assistant is None or not getattr(llm_assistant, "enabled", False):
+            return
+        dir_sig = eval_res.get("directional_signal") or {}
+        if dir_sig.get("is_vetoed", False):
+            return
+        if dir_sig.get("direction") not in ("BUY", "SELL") and not self.arbiter_audit_hold_discordance:
+            return
+
+        raw_agents = dir_sig.get("contributing_agents") or []
+        signals: List[AgentSignal] = []
+        for entry in raw_agents:
+            if not isinstance(entry, dict) or not entry.get("agent_name"):
+                continue
+            try:
+                signals.append(
+                    AgentSignal(
+                        agent_name=str(entry["agent_name"]),
+                        direction=str(entry.get("direction", "HOLD")),
+                        confidence=float(entry.get("confidence", 0.5)),
+                        weight=float(entry.get("weight", 1.0)),
+                        rationale=str(entry.get("rationale", "")),
+                        is_veto=bool(entry.get("is_veto", False)),
+                        metrics=dict(entry.get("metrics") or {}),
+                    )
+                )
+            except Exception:
+                continue
+
+        dirs = {s.direction for s in signals if s.direction in ("BUY", "SELL") and s.confidence >= 0.60}
+        if len(dirs) <= 1:
+            return
+
+        self._mark_arbiter_bar_audited(sym, bar_id)
+
+        async def _run_shadow_audit() -> None:
+            try:
+                async with self._arbiter_shadow_semaphore:
+                    if self._shutdown_requested:
+                        return
+                    eff_weights = core._resolve_regime_weights(context) if hasattr(core, "_resolve_regime_weights") else None
+                    eff_calib = core._resolve_regime_calibration(context) if hasattr(core, "_resolve_regime_calibration") else None
+                    regime_str = (dir_sig.get("metrics") or {}).get("regime") or eval_res.get("regime")
+                    await judge.judge_async(
+                        signals,
+                        weights_override=eff_weights,
+                        llm_assistant=llm_assistant,
+                        use_llm=True,
+                        regime=regime_str,
+                        agent_calibration=eff_calib,
+                        arbiter_mode="shadow",
+                        audit_hold_discordance=True,
+                        llm_timeout_override=self.arbiter_loop_budget_s,
+                    )
+                    audit = dict(getattr(judge, "last_audit_record", None) or {})
+                    audit.update({"symbol": sym, "bar_id": int(bar_id), "timestamp": int(ts)})
+                    self._last_arbiter_shadow_audit = audit
+                    logger.info(
+                        "[SHADOW ARBITER 1H] %s bar=%d base=%s llm=%s conf=%.2f model=%s fallback=%s | %s",
+                        sym,
+                        int(bar_id),
+                        audit.get("base_direction"),
+                        audit.get("llm_direction") or "NONE",
+                        float(audit.get("llm_confidence") or 0.0),
+                        audit.get("llm_model") or "none",
+                        bool(audit.get("fallback", True)),
+                        str(audit.get("llm_rationale") or "")[:120],
+                    )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("[SHADOW ARBITER 1H] Falha na auditoria em background (%s): %s", sym, exc)
+
+        task = asyncio.create_task(_run_shadow_audit())
+        self._arbiter_shadow_tasks.add(task)
+        task.add_done_callback(self._arbiter_shadow_tasks.discard)
+
     def request_shutdown(self) -> None:
-        """Sinaliza encerramento imediato (SIGINT/SIGTERM) e cancela retreino em background."""
+        """Sinaliza encerramento imediato (SIGINT/SIGTERM) e cancela retreino e auditorias em background."""
         self._shutdown_requested = True
         self.is_running = False
         self._terminate_ml_retrain_proc(grace_s=1.0)
         retrain_task = getattr(self, "_ml_retrain_task", None)
         if retrain_task is not None and not retrain_task.done():
             retrain_task.cancel()
+        for shadow_task in list(getattr(self, "_arbiter_shadow_tasks", ())):
+            if not shadow_task.done():
+                shadow_task.cancel()
 
     async def _run_daily_ml_retrain_background(self) -> None:
         """Executa refresh 1h 8M + retreino diário (1h e 15m) em background sem bloquear o loop principal."""

@@ -637,7 +637,7 @@ def test_pilot_backtest_reference_json_contract():
     assert ref_path.is_file()
 
     data = json.loads(ref_path.read_text(encoding="utf-8"))
-    assert data["strategy"] == "SWING_4H" and data["source_window"] == "OOS"
+    assert data["strategy"] == "PORTFOLIO_4_STRATEGIES" and data["source_window"] == "OOS"
     windows = data["windows"]
     assert {"IS", "OOS", "FULL"}.issubset(windows.keys())
 
@@ -654,5 +654,6 @@ def test_pilot_backtest_reference_json_contract():
         v = data[f]
         assert isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
 
-    assert windows["OOS"]["profit_factor"] >= 1.40
-    assert windows["OOS"]["sharpe_net"] >= 0.90
+    swing_oos = data["per_strategy"]["SWING_4H"]["OOS"]
+    assert swing_oos["profit_factor"] >= 1.40
+    assert swing_oos["sharpe_net"] >= 0.90

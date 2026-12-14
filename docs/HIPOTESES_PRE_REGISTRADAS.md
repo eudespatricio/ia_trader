@@ -652,3 +652,100 @@ Auditoria cirúrgica executada em `2026-11-13` (preservando daemons live e `2` p
 
 - **Descoberta (`2026-12-06`):** `ML 1h` neutro/inoperante (`0B/0S >=0.50` na S7) força `13/13` entradas `DIRECTIONAL` para fallback heurístico (`technical_agent.py:514` `close < sma_200` + `orderflow_agent.py:174` VWAP + `OnChain` `100% SELL` reduzindo `agreement_ratio` em `consensus_judge.py:328-364` para `<0.70` em `BUY`), gerando `14` `DIRECTIONAL SHORT` seguidos (`0 LONG` desde `29/11`). Simultaneamente, `ML 15m` apresenta viés vendedor `17.5x` (`82B vs 1.434S` em 30d; `0B vs 16S` em `BULL_TREND` S7) por `dist_sma_200` (`711` splits) e intercepto Platt classe 2 (`+0.270` vs `+0.045`).
 - **Critério S8 Onda 1 (`OOS 2022–2026` + DSR >= 0.95):** Testar em ablação purgada antes de alterar produção: (1) gate em `technical_agent.py:514` & `orderflow_agent.py:174` durante `BULL_TREND`/`close > ema_21 & sma_50` + simetria de limiar ML; (2) piso/proteção de `agreement_ratio` quando `Tech+OF` concordam sem penalização fatal por dissenso `OnChain/Macro`; (3) retreino `15m` com remoção/neutralização de `dist_sma_200` e verificação de simetria Platt `P(BUY) vs P(SELL)` por regime.
+
+---
+
+# Pré-Registro E_S9B — Onda S9-B (ML 1h, Short-Lock & LearningTracker, Referência 4-Estratégias)
+
+- **Data do Pré-Registro (Travado Antes de Qualquer Execução OOS):** `2026-12-14`
+- **Isolamento & Invariantes de Segurança:**
+  - Leitura estritamente `read-only` em `datasets/market_cache.db` e `datasets/microstructure.db` (`file:...?mode=ro`, `uri=True`, `PRAGMA query_only=ON`, `PRAGMA busy_timeout=5000`); replays mutáveis de aprendizado restritos a cópias SQLite temporárias (`tempfile.TemporaryDirectory`).
+  - `models/*.joblib` de produção permanecem `100%` intocados durante a pesquisa; candidatos aprovados em todos os gates são estagiados apenas em `models/challengers/s9b/`.
+  - Custos de estresse travados em `16 bps` RT (`0.08%/lado` = `0.06%` taxa taker + `0.02%` slippage por lado) + `funding_rates` reais de `8h` (`0.01%` fallback apenas em ausência `> 8h10m`), capital inicial `$10,000.00`.
+
+## 1. `E_S9B_ML1H` — Recuperação & Calibração Causal do Ensemble `ML 1h` (`scripts/eval_s9b_ml1h_oos.py`)
+
+- **Diagnóstico Base:** Os campeões `1h` atuais (`lgbm_model_v1.joblib`, `rf_model_v1.joblib` de `2026-11-30`) usam `45` colunas legadas (incluindo `DEAD_ML_FEATURES` e `F0_TECH_NON_STATIONARY_EXTRA` com mismatch treino/inferência em `funding_rate`/`funding_zscore`), `calibration_schema=None`, `predicted_class_shares=None`, arrays OOS brutos retidos e `0.0%` de ativação em `thr=0.55` na S7/S8.
+- **Especificações Candidatas Pré-Registradas (`33` features estacionárias `F0`, `calibration_method="platt"` -> `dir_eq_platt_v1`, 8 símbolos `ML_1H_TRAINING_SYMBOLS` até `50k` velas/par):**
+  - `M_H5_BAL`: `horizon=5`, `multiple_tp=1.2`, `multiple_sl=1.2`, `class_weight="balanced"`
+  - `M_H12_DIR`: `horizon=12`, `multiple_tp=1.5`, `multiple_sl=1.0`, `class_weight="balanced"`
+  - `M_H16_S82`: `horizon=16`, `multiple_tp=1.5`, `multiple_sl=1.5`, `class_weight=None`
+  - `M_H12_NONE`: `horizon=12`, `multiple_tp=1.5`, `multiple_sl=1.0`, `class_weight=None`
+- **Grade de Limiares (`thr`):** `{0.42, 0.45, 0.48, 0.50, 0.52, 0.55}` avaliados `standalone` (`PURE_ML`) e acoplados a `TechnicalAgent + ConsensusJudge` (`COMM_ML`, `CONF_MIN=0.70`) em `BTCUSDT`, `ETHUSDT`, `SOLUSDT`.
+- **Splits Walk-Forward Estritamente Causais:**
+  - `WF_2024` (`2024-01-01 .. 2025-01-01`), `WF_2025` (`2025-01-01 .. 2026-01-01`), `WF_2026` (`2026-01-01 .. fim`), `OOS_2025_2026` (`2025-01-01 .. fim`), `Pilot_Recent` (`>= 2026-11-20T00:00:00Z`) e `S7_S8_Tail` (`>= 2026-11-30T00:00:00Z`, com sub-janela `S8_Only >= 2026-12-07T01:00:00Z`).
+  - Asserção obrigatória zero-lookahead em cada fold: `max_train_ts + horizon * 3_600_000 < fold_start_ts`.
+- **Critérios `GO / NO-GO` Travados (`E_S9B_ML1H`):**
+  1. **Bundle Candidato `1h` (`models/challengers/s9b/{lgbm,rf}_model_v1.joblib`):** **`GO`** somente se **ambos** `lgbm` e `rf` aprovarem `check_multiclass_anti_collapse_gate`, `33` features estacionárias (`0` `DEAD_ML_FEATURES`/`F0_TECH_NON_STATIONARY_EXTRA`), `calibration_schema == "dir_eq_platt_v1"`, `0` arrays OOS brutos (`_slim_eval_metrics`), `ECE < 0.03`, `roc_auc_ovr >= 0.55`, `log_loss <= champion + 0.002`, `skew BUY/SELL <= 2.5x`, `activation >= 1.0%` e delta OOS `PF_stress` não-degradante/positivo em `>= 2/3` folds WF (`PBO < 0.50`); caso contrário, **`NO-GO`** (nenhum candidato estagiado).
+  2. **Alteração de `TechnicalAgent.confidence_threshold` (default `0.55`):** **`GO`** somente se superar estritamente o baseline (`0.55`) em OOS `PF_stress` por `>= +0.05` em `>= 2/3` folds WF com `PBO < 0.30` e expectância líquida superior; caso contrário, **`NO-GO`**.
+
+## 2. `E_S9B_STR01` — Ablação Short-Lock Contextual em `DIRECTIONAL 1h` (`scripts/eval_s9b_short_lock_and_learning_oos.py`, Parte A)
+
+- **Escopo & Atribuição:** `DIRECTIONAL 1h` (`BTCUSDT`, `ETHUSDT`, `SOLUSDT`), `OOS 2025–2026` + WF `2024 / 2025 / 2026` + `Pilot_Recent` + `S7_S8_Tail`/`S8_Only`, `16 bps` RT estresse + funding real `8h`, com decomposição `LONG vs SHORT` e por ativo (`BTCUSDT`, `ETHUSDT`, `SOLUSDT`) diagnosticando o sangramento de `ETHUSDT`.
+- **Variantes Pré-Registradas:**
+  - `B0_PROD`: Baseline exato de produção (`max_contextual_weight_ratio=0.35`, todos os 6 agentes ativos).
+  - `S1_SIDEWAYS_CTX_NEUTRAL`: `MacroAgent`, `OnChainAgent` e `SentimentAgent` emitem `ABSTAIN` em `SIDEWAYS_RANGE`.
+  - `S2_SIDEWAYS_CTX_DAMPEN_015`: `max_contextual_weight_ratio = 0.15` em `SIDEWAYS_RANGE` (`0.35` nos demais regimes).
+  - `S3_MACRO_ABSTAIN_SIDEWAYS`: Apenas `MacroAgent` emite `ABSTAIN` em `SIDEWAYS_RANGE`.
+  - `S4_NO_MACRO_GLOBAL`: `MacroAgent` emite `ABSTAIN` em todos os regimes.
+  - `S5_SKIP_SIDEWAYS_DIR`: Bloqueia novas entradas `DIRECTIONAL 1h` quando `regime == "SIDEWAYS_RANGE"`.
+- **Critério `GO / NO-GO` Travado (`E_S9B_STR01`):** **`GO`** somente se OOS `PF_stress >= B0_PROD + 0.05`, delta positivo de `PF_stress` vs `B0_PROD` em `>= 2/3` anos WF (`2024, 2025, 2026`), `MaxDD` OOS não piorar `> 2.0 pp`, reduzir o viés `Short-Only` na cauda `S7/S8` sem explodir perdas `LONG`, e `PBO < 0.50`; caso contrário, **`NO-GO`**.
+
+## 3. `E_S9B_LRN01` — Replay Cronológico Causal de `agent_regime_weights` (`scripts/eval_s9b_short_lock_and_learning_oos.py`, Parte B)
+
+- **Escopo Duplo Zero-Lookahead:**
+  1. Replay cronológico estrito barra a barra no ledger OOS `DIRECTIONAL 1h` (`2025–2026`), onde cada desfecho só alimenta a memória de calibração após `close_t <= decision_ts`.
+  2. Replay cronológico em cópia temporária isolada do banco live (`agent_learning_memory` + `counterfactual_ledger`, respeitando `pilot_start_utc = 2026-11-20 13:15:34`).
+- **Políticas Pré-Registradas:**
+  - `L0_PROD`: `LIMIT 30` global pós-época, `min_samples=12`, `TTL=72h`.
+  - `L1_WIN120_TTL7D`: `LIMIT 120` global pós-época, `min_samples=12`, `TTL=168h`.
+  - `L2_PER_REGIME_30_BAYES`: Janela `LIMIT 30` por regime, shrinkage bayesiano suave `kappa=12` rumo a `DEFAULT_BASE_WEIGHTS` a partir de `n >= 5`, `TTL=168h`.
+  - `L3_HIERARCHICAL_BETA`: `HierarchicalBetaShrinkage` com `decay_lambda = 0.97` (`L3A_HBS_097`) e `decay_lambda = 0.99` (`L3B_HBS_099`), respeitando `pilot_start_utc` e disponibilidade causal de `outcome`/`counterfactual`.
+- **Critério `GO / NO-GO` Travado (`E_S9B_LRN01`):** **`GO`** somente se OOS causal `PF_stress >= L0_PROD + 0.03` **E** `Sharpe >= L0_PROD + 0.10`, com **zero degradação** nos trades reais pós-piloto; caso contrário, **`NO-GO`**. Todos os trials formais registrados em `datasets/reports/trial_log.csv` via `statistical_rigor.log_trial`.
+
+## 4. `E_S9B_PORTFOLIO_REF` — Referência Consolidada das 4 Estratégias Ativas (`scripts/eval_s9b_portfolio_reference.py` -> `docs/pilot_backtest_reference.json`)
+
+- **Escopo & Paridade A9:** Consolidação honesta (proibido inflar métricas) das 4 estratégias ativas (`DIRECTIONAL` `1h`, `SCALP` `15m`, `GOLDEN_POT` `5m`, `SWING_4H` `4h`) sob custo estresse uniforme `0.08%/lado` (`16 bps` RT) + `funding_rates` reais `8h` e capital inicial `$10,000.00` na janela `OOS >= 2025-11-20T00:00:00Z`, documentando explicitamente a cobertura exata de velas `5m` para `GOLDEN_POT` (`2026-10-15T01:45:00Z .. 2026-12-14T03:25:00Z`).
+- **Contrato JSON:** Preservar chaves top-level exigidas por `scripts/pilot_report.py` (`strategy`, `source_window`, `expectancy_net_pct`, `sharpe_net`, `trades_per_day`, `max_dd_pct`, `windows` com `IS`, `OOS`, `FULL`), acrescentando `cost_model` e `per_strategy`.
+
+## 5. Resultados Observados & Vereditos Finais OOS — Onda S9-B (`2026-12-14`)
+
+- **Evidências & Artefatos Gerados (`100%` Read-Only nos DBs Live, `models/*.joblib` Intocados via SHA-256):**
+  - [`scripts/eval_s9b_ml1h_oos.py`](file:///home/eudespatricio/ia_trader/scripts/eval_s9b_ml1h_oos.py) → [`datasets/reports/s9b_ml1h_oos_20261214.json`](file:///home/eudespatricio/ia_trader/datasets/reports/s9b_ml1h_oos_20261214.json) (`TRIAL_0218..TRIAL_0221`)
+  - [`scripts/eval_s9b_short_lock_and_learning_oos.py`](file:///home/eudespatricio/ia_trader/scripts/eval_s9b_short_lock_and_learning_oos.py) → [`datasets/reports/s9b_short_lock_learning_oos_20261214.json`](file:///home/eudespatricio/ia_trader/datasets/reports/s9b_short_lock_learning_oos_20261214.json) (`TRIAL_0207..TRIAL_0217`)
+  - [`scripts/eval_s9b_portfolio_reference.py`](file:///home/eudespatricio/ia_trader/scripts/eval_s9b_portfolio_reference.py) → [`docs/pilot_backtest_reference.json`](file:///home/eudespatricio/ia_trader/docs/pilot_backtest_reference.json) (`TRIAL_0222`)
+
+### 5.1 `E_S9B_ML1H` — Veredito: **`NO-GO`** (Bundle `ML 1h` & Limiar `TechnicalAgent.confidence_threshold`)
+- **Qualidade Probabilística & Anti-Colapso (`8` Majors Walk-Forward Purgado `2024/2025/2026`, `33` features `F0`, `dir_eq_platt_v1`, `0` mismatch `funding_rate`/`funding_zscore`):**
+  - **Todas as 4 specs** (`lgbm` e `rf` individualmente) aprovaram `check_multiclass_anti_collapse_gate`, `ECE < 0.03` e `ROC-AUC OvR >= 0.55`:
+    - `M_H5_BAL`: `LGBM` `f1=0.3901, LL=1.0790, AUC=0.5785, ECE=0.0090` | `RF` `f1=0.3874, LL=1.0806, AUC=0.5762, ECE=0.0117` | `Ens` `LL=1.0794, AUC=0.5780, ECE=0.0093` (porém `skew=55.3x` em `0.50` e `act=0.0019%` em `0.55`).
+    - `M_H12_DIR`: `LGBM` `f1=0.3223, LL=0.9328, AUC=0.5609, ECE=0.0059` | `RF` `f1=0.3261, LL=0.9341, AUC=0.5572, ECE=0.0211` | `Ens` `LL=0.9332, AUC=0.5598, ECE=0.0125` (`skew=29.3x` em `0.48`, `act=0.0%` em `0.55`).
+    - `M_H16_S82`: `LGBM` `f1=0.3271, LL=0.9512, AUC=0.5580, ECE=0.0059` | `RF` `f1=0.3251, LL=0.9523, AUC=0.5542, ECE=0.0074` | `Ens` `LL=0.9515, AUC=0.5570, ECE=0.0063` (`act=8.48%/skew=1.20x` em `0.50`; `act=2.32%/skew=1.88x` em `0.52`, `PURE PF=1.037, +10.77R`; mas `act=0.24% < 1.0%` em `0.55` e `0.0%` na `S7/S8`).
+    - `M_H12_NONE`: `LGBM` `f1=0.3220, LL=0.9329, AUC=0.5602, ECE=0.0085` | `RF` `f1=0.3216, LL=0.9337, AUC=0.5572, ECE=0.0072` | `Ens` `LL=0.9330, AUC=0.5595, ECE=0.0062` (`act=8.61%/skew=1.68x` em `0.50`; `act=2.21%/skew=1.63x` em `0.52`; mas `act=0.28% < 1.0%` em `0.55` e `0.0%` na `S7/S8`).
+- **Calibração de Limiar (`TechnicalAgent.confidence_threshold` em `{0.42..0.55}`):** **`NO-GO`** (`0/25` variantes aprovadas). No comitê (`TechnicalAgent + ConsensusJudge`, baseline `CHAMP@0.55` OOS `2025–2026`: `n=3,201, PF=0.8034, sumR=-437.51R, Sharpe=-3.1829, WF=0.7961/0.8146/0.7921`), o melhor ponto acoplado foi `M_H12_NONE@0.50` (`OOS PF=0.8193, ΔPF=+0.0159 < +0.0500`, `WF=0.8022/0.8087/0.8314`, `PBO=0.1111`), seguido de `M_H16_S82@0.45` (`OOS PF=0.8189, ΔPF=+0.0155 < +0.0500`). Como o limiar `0.55` permanece travado (`NO-GO` para mudança de limiar) e em `0.55` todas as 4 specs exibem `ativação <= 0.28% < 1.0%` (`0.0%` na `S7/S8`) e `PBO = 0.6032 >= 0.50`, nenhum candidato foi estagiado em `models/challengers/s9b/` (campeões live retidos).
+
+### 5.2 `E_S9B_STR01` — Veredito: **`NO-GO`** (Ablação Contextual Short-Lock `DIRECTIONAL 1h`)
+- **Resultados OOS `2025–2026` (`family_pbo = 0.4008`) vs `B0_PROD` (`n=3,201 [1,571L/1,630S], PF=0.8034, sumR=-437.51R, WF=0.7961/0.8146/0.7921, Pilot PF=0.9618, S7/S8 7L/47S PF=0.8817`):**
+  - `S1_SIDEWAYS_CTX_NEUTRAL`: `PF=0.7949` (`-442.75R`, `Pilot PF=0.8420`, `WF 1/3`) → **`NO-GO`**.
+  - `S2_SIDEWAYS_CTX_DAMPEN_015`: `PF=0.8048` (`-441.91R`, `PBO=0.9921`, `S7/S8 7L/47S` inalterado) → **`NO-GO`**.
+  - `S3_MACRO_ABSTAIN_SIDEWAYS`: `PF=0.7878` (`-462.66R`, `Pilot PF=0.8611`, `WF 1/3`) → **`NO-GO`**.
+  - `S4_NO_MACRO_GLOBAL`: Melhor variante — melhora `WF` em `2/3` anos (`0.8250 / 0.8127 / 0.8040`), vira `Pilot_Recent` positivo (`PF=1.0438, +2.00R`), reduz shorts `S7/S8` (`47 -> 40`) e `PBO=0.4841 < 0.50`, porém entrega `OOS PF=0.8086` (`ΔPF=+0.0052 < +0.0500`) → **`NO-GO`**.
+  - `S5_SKIP_SIDEWAYS_DIR`: `PF=0.7517` (`-370.39R`, `WF 1/3`, corta o único regime lucrativo de `SOLUSDT`) → **`NO-GO`**.
+- **Diagnóstico de Sangramento `ETHUSDT` (`B0_PROD` OOS `2025–2026`):** `ETHUSDT` perdeu `-176.73R` (`n=1,101, PF=0.7707`), concentrado em `SIDEWAYS_RANGE` (`n=535, PF=0.7357, -100.26R`) e `BULL_TREND` (`n=279, PF=0.6719, -67.84R`), com `LONG` (`n=539, PF=0.7215, -108.74R`) sangrando mais que `SHORT` (`n=562, PF=0.8212, -67.99R`), enquanto `SOLUSDT` teve `PF=0.9163` (`-61.93R`, positivo em `SIDEWAYS_RANGE` `PF=1.0155, +5.53R`) e `BTCUSDT` `PF=0.7215` (`-198.85R`). Destravar `LONG`s via amortecimento contextual sem novo gatilho primário `1h` agrava o sangramento `LONG`.
+
+### 5.3 `E_S9B_LRN01` — Veredito: **`NO-GO`** (Replay Cronológico Causal `LearningTracker`)
+- **Replay Pós-Piloto em Cópia Temp do DB Live (`47` trades fechados `>= 2026-11-20 13:15:34` + `883` CFs pontuados):** `L0_PROD` aceita `37/47` (`0` decisões com peso não-fábrica, `PF=1.3862, +$686.51`), enquanto `L1_WIN120_TTL7D`, `L2_PER_REGIME_30_BAYES` e `L3_HIERARCHICAL_BETA` (`0.97` e `0.99`) elevam o recorte curto pós-piloto para `PF=1.6939` (`+$814.58`, bloqueando `13` perdas vs `6` ganhos).
+- **Replay Cronológico Estrito OOS `2025–2026` (`family_pbo = 0.1706`):** Nenhuma política atinge `PF >= L0_PROD + 0.03` (`0.7835`) no horizonte de 2 anos:
+  - `L0_PROD`: `n=2,105, PF=0.7535, Sharpe=-3.5290, sumR=-368.71R, MaxDD=98.00%` (baseline).
+  - `L1_WIN120_TTL7D`: `n=1,404, PF=0.6860, Sharpe=-3.8992` → **`NO-GO`**.
+  - `L2_PER_REGIME_30_BAYES`: `n=1,376, PF=0.6914, Sharpe=-3.7318` → **`NO-GO`**.
+  - `L3A_HBS_097` (`λ=0.97`): `n=489, PF=0.7387, Sharpe=-1.8492, MaxDD=70.78%` (melhora Sharpe em `+1.68` e reduz DD em `-27.2 pp`, mas `PF 0.7387 < 0.7835`) → **`NO-GO`**.
+  - `L3B_HBS_099` (`λ=0.99`): `n=447, PF=0.6324, Sharpe=-2.6811` → **`NO-GO`**.
+
+### 5.4 `E_S9B_PORTFOLIO_REF` — Referência Consolidada A9 (`docs/pilot_backtest_reference.json`)
+- **Cobertura Exata Documentada:** `1h/4h` `2020-01-01..2026-12-14`; `15m` `2025-10-01..2026-12-14` (`ETH` `>= 2025-12-24`, `SOL` `>= 2026-02-03`); `GOLDEN_POT 5m` `2026-10-15T01:45:00Z .. 2026-12-14T03:25:00Z` (`60.07d`, `960,975` velas, `294` altcoins cripto puras elegíveis, `938` segmentos contíguos `>= 250` barras).
+- **Métricas Consolidadas (`0.08%/lado` uniforme = `16 bps` RT sem desconto maker + funding real `8h`, capital `$10,000`):**
+  - **`OOS >= 2025-11-20` (`389.62d`):** `n=1,371` (`3.5188 t/d`), `WR=44.20%`, `PF=0.844`, `exp=-0.0933%`, `Sharpe=-1.3861`, `MaxDD=62.35%`, `PnL=-$5,157.77` — decomposto em `SWING_4H` (`n=76, PF=1.455, exp=+0.4658%, Sharpe=0.9402, +$1,654.37`), `SCALP` (`n=56, PF=1.132, exp=+0.0135%, Sharpe=0.4383, +$200.39`), `GOLDEN_POT` (`n=148, PF=1.052, WR=61.49%, +$83.12` nos `60.07d` cobertos) e `DIRECTIONAL` (`n=1,097, PF=0.808, exp=-0.1039%, Sharpe=-1.8096, -$5,687.72`).
+  - **Janela Simultânea 4-Estratégias (`OOS_5M_OVERLAP_60D >= 2026-10-15`, `60.55d`):** `n=356` (`5.8792 t/d`), `WR=53.65%`, `PF=1.129`, `Sharpe=2.0104`, `MaxDD=11.95%`, `PnL=+$1,577.65`.
+  - **Janela do Piloto (`PILOT_WINDOW >= 2026-11-20T13:15:34Z`, `24.07d`):** `n=145` (`6.0235 t/d`), `WR=53.10%`, `PF=1.016`, `Sharpe=0.4871`, `MaxDD=11.95%`, `PnL=+$82.23`.
+

@@ -857,11 +857,11 @@ def test_pilot_backtest_reference_json_contract():
     with open(ref_path, "r", encoding="utf-8") as fh:
         data = json.load(fh)
 
-    assert data["strategy"] == "SWING_4H"
+    assert data["strategy"] == "PORTFOLIO_4_STRATEGIES"
     for key in ("expectancy_net_pct", "sharpe_net", "trades_per_day", "max_dd_pct"):
         assert key in data, f"Missing key {key}"
         assert isinstance(data[key], (int, float)) and math.isfinite(data[key])
 
-    oos = data["windows"]["OOS"]
+    oos = data["per_strategy"]["SWING_4H"]["OOS"]
     assert oos["trades_count"] >= 50
     assert oos["profit_factor"] > 1.0
