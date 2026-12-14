@@ -1,0 +1,516 @@
+{
+  "metadata": {
+    "generated_utc": "2026-12-14T03:18:00Z",
+    "phase": "PHASE2_S8_LOW_TRADES_VALIDATION_AND_FIXES",
+    "report_path": "/home/eudespatricio/ia_trader/datasets/reports/s8_closure_20261213/06_s8_low_trades_validation_go_nogo.json",
+    "read_only_on_live_db_and_models": true,
+    "source_artifacts": {
+      "dir_lock_oos": "res_dir_lock_oos.json",
+      "gates_arbiter": "res_gates_arbiter.json",
+      "safety_obs": "res_safety_obs.json",
+      "verifier_scorecard": "res_verifier_s8_val.json"
+    },
+    "dsr_reference": {
+      "prior_trials": 206,
+      "variants_tested": 12,
+      "n_trials_total": 218,
+      "floor_var": 0.25,
+      "prior_s6_s7_sharpe_var": 4.0611,
+      "expected_max_sharpe_n218_var025": 1.3968,
+      "expected_max_sharpe_n218_var40611": 5.6296
+    },
+    "parity_verified": {
+      "enricher_sampled_bars": 600,
+      "enricher_key_mismatches": 0,
+      "max_float_diff": 0.0,
+      "full_history_replay_bars": 130056,
+      "live_vs_replay_mismatches": 0
+    }
+  },
+  "overall_verdict": {
+    "strategy_and_gate_changes": "NO-GO (9/9 retained intact; H3 and H5c deferred to S9)",
+    "safety_and_observability_fixes": "GO (F1 + F2 implemented and verified)",
+    "no_go_or_defer_count": 9,
+    "go_count": 2
+  },
+  "scorecard": {
+    "H1a": {
+      "title": "OrderFlow neutral abstain when no flow bias",
+      "verdict": "NO-GO",
+      "baseline_d0": {
+        "oos_n_trades": 2170,
+        "oos_pf": 0.8266,
+        "oos_sum_r": -255.5166,
+        "oos_max_dd_pct": 95.08,
+        "oos_dsr": 0.0,
+        "pilot_n_trades": 75,
+        "pilot_pf": 1.1336,
+        "pilot_sum_r": 5.8988,
+        "s8_n_trades": 32,
+        "s8_pf": 0.6037,
+        "s8_sum_r": -8.3656
+      },
+      "candidate_metrics": {
+        "oos_n_trades": 2179,
+        "oos_pf": 0.824,
+        "oos_sum_r": -260.5353,
+        "oos_max_dd_pct": 95.36,
+        "oos_dsr": 0.0,
+        "wf_positive_folds_vs_d0": 1,
+        "pilot_n_trades": 72,
+        "pilot_pf": 1.2286,
+        "pilot_sum_r": 9.3153,
+        "s8_n_trades": 32,
+        "s8_pf": 0.6037,
+        "s8_sum_r": -8.3656
+      },
+      "failed_checks": [
+        "pf_oos_ge_d0_plus_005",
+        "sum_r_oos_gt_d0",
+        "short_sum_r_oos_ge_d0_m1",
+        "wf_pos_delta_ge_2of3",
+        "dsr_passed_95pct"
+      ],
+      "summary": "Neutral OF abstain degrades OOS PF (0.8240 vs 0.8266), sumR (-260.5353R vs -255.5166R), WF (1/3 folds), and DSR=0.0."
+    },
+    "H1b": {
+      "title": "Relax 1h microstructure deadband (0.12/0.06) or P5 fallback (<0.10)",
+      "verdict": "NO-GO",
+      "baseline_018_010": {
+        "micro_overlap_n_trades": 178,
+        "micro_overlap_skew": 13.8333,
+        "micro_overlap_wr": 47.19,
+        "micro_overlap_pf": 1.1517,
+        "micro_overlap_sum_r": 16.2562,
+        "micro_overlap_max_dd_pct": 13.13,
+        "micro_overlap_dsr": 0.3842,
+        "pilot_n_trades": 75,
+        "pilot_pf": 1.1336,
+        "pilot_sum_r": 5.8988
+      },
+      "candidates": {
+        "H1b_ii_DEADBAND_012_006": {
+          "micro_overlap_n_trades": 186,
+          "micro_overlap_skew": 12.2857,
+          "micro_overlap_wr": 43.55,
+          "micro_overlap_pf": 0.9971,
+          "micro_overlap_sum_r": -0.3513,
+          "micro_overlap_max_dd_pct": 18.86,
+          "micro_overlap_dsr": 0.1576,
+          "pilot_n_trades": 78,
+          "pilot_pf": 1.0614,
+          "pilot_sum_r": 2.9125,
+          "failed_checks": [
+            "pf_ge_base_plus_005",
+            "sum_r_gt_base",
+            "short_sum_r_ge_base_m1",
+            "max_dd_le_base_plus_1_5pp",
+            "pilot_non_degrading",
+            "skew_le_2_5x",
+            "dsr_passed_95pct"
+          ]
+        },
+        "H1b_iii_P5_FALLBACK_LT010": {
+          "micro_overlap_n_trades": 185,
+          "micro_overlap_skew": 11.3333,
+          "micro_overlap_wr": 44.32,
+          "micro_overlap_pf": 1.0452,
+          "micro_overlap_sum_r": 5.3227,
+          "micro_overlap_max_dd_pct": 13.12,
+          "micro_overlap_dsr": 0.2212,
+          "pilot_n_trades": 82,
+          "pilot_pf": 1.0168,
+          "pilot_sum_r": 0.8563,
+          "failed_checks": [
+            "pf_ge_base_plus_005",
+            "sum_r_gt_base",
+            "short_sum_r_ge_base_m1",
+            "pilot_non_degrading",
+            "skew_le_2_5x",
+            "dsr_passed_95pct"
+          ]
+        }
+      },
+      "summary": "Both 0.12/0.06 and P5 fallback degrade live 0.18/0.10 baseline across micro_overlap (~60d) and Pilot while keeping skew 11.33x-12.29x > 2.5x."
+    },
+    "H2a": {
+      "title": "Reduce max_contextual_weight_ratio from 0.35 to 0.25",
+      "verdict": "NO-GO",
+      "candidate_metrics": {
+        "oos_n_trades": 2194,
+        "oos_pf": 0.8333,
+        "oos_sum_r": -248.305,
+        "oos_max_dd_pct": 94.89,
+        "oos_dsr": 0.0,
+        "wf_positive_folds_vs_d0": 1,
+        "pilot_n_trades": 72,
+        "pilot_pf": 1.2287,
+        "pilot_sum_r": 9.3184,
+        "s8_n_trades": 32,
+        "s8_pf": 0.6037,
+        "s8_sum_r": -8.3656
+      },
+      "failed_checks": [
+        "pf_oos_ge_d0_plus_005",
+        "wf_pos_delta_ge_2of3",
+        "dsr_passed_95pct"
+      ],
+      "summary": "OOS PF delta (+0.0067) fails +0.05 gate, WF passes only 1/3 folds, OOS sumR remains negative (-248.305R), and DSR=0.0."
+    },
+    "H2b": {
+      "title": "Cap contextual opposition when primary agents agree",
+      "verdict": "NO-GO",
+      "candidates": {
+        "H2b_CTX_CAP_PRIMARY_AGREE": {
+          "oos_n_trades": 2170,
+          "oos_pf": 0.8266,
+          "oos_sum_r": -255.5166,
+          "oos_max_dd_pct": 95.08,
+          "oos_dsr": 0.0,
+          "wf_positive_folds_vs_d0": 0,
+          "h2b_judge_dir_pass_oos": 7826,
+          "h2b_pass_conf_070_oos": 6121,
+          "d0_pass_conf_070": 6121,
+          "failed_checks": [
+            "pf_oos_ge_d0_plus_005",
+            "sum_r_oos_gt_d0",
+            "wf_pos_delta_ge_2of3",
+            "dsr_passed_95pct"
+          ]
+        },
+        "H2b_DIAG_CAP_CONF_070": {
+          "oos_n_trades": 2245,
+          "oos_pf": 0.8194,
+          "oos_sum_r": -276.8001,
+          "oos_max_dd_pct": 96.05,
+          "oos_dsr": 0.0,
+          "wf_positive_folds_vs_d0": 0,
+          "failed_checks": [
+            "pf_oos_ge_d0_plus_005",
+            "sum_r_oos_gt_d0",
+            "short_sum_r_oos_ge_d0_m1",
+            "wf_pos_delta_ge_2of3",
+            "dsr_passed_95pct"
+          ]
+        }
+      },
+      "summary": "Capping contextuals above 0.30 yields zero trade delta after CONF_MIN=0.70 (6121==6121); forcing conf>=0.70 degrades OOS to -276.8001R (PF=0.8194)."
+    },
+    "H3": {
+      "title": "Contextual abstain on aligned trend (H3a) & MacroAgent LOO / 1h redesign",
+      "verdict": "NO-GO (H3a) / DEFER-S9 (1h primary edge + Macro conditioning)",
+      "candidate_h3a": {
+        "oos_n_trades": 2215,
+        "oos_pf": 0.8314,
+        "oos_sum_r": -253.7215,
+        "oos_max_dd_pct": 95.26,
+        "oos_dsr": 0.0,
+        "wf_positive_folds_vs_d0": 1,
+        "failed_checks": [
+          "pf_oos_ge_d0_plus_005",
+          "wf_pos_delta_ge_2of3",
+          "dsr_passed_95pct"
+        ]
+      },
+      "macro_loo_attribution": {
+        "LOO_NO_MACRO": {
+          "oos_n_trades": 1961,
+          "oos_pf": 0.8467,
+          "oos_sum_r": -202.3474,
+          "oos_max_dd_pct": 91.84,
+          "pilot_n_trades": 58,
+          "pilot_pf": 1.2841,
+          "pilot_sum_r": 9.3725,
+          "s8_n_trades": 30,
+          "s8_pf": 0.4955,
+          "s8_sum_r": -10.6705
+        },
+        "macro_oos_4h_spearman_ic": -0.00212,
+        "macro_oos_4h_pval": 0.557435,
+        "macro_oos_16h_spearman_ic": -0.00331,
+        "macro_oos_16h_pval": 0.359706,
+        "macro_marginal_oos_contribution_r": -53.1692
+      },
+      "summary": "H3a fails OOS gates (PF=0.8314, -253.7215R, 1/3 WF, DSR=0.0). MacroAgent LOO marginal OOS contribution is -53.17R, yet LOO_NO_MACRO remains PF=0.8467 (-202.3474R): defer structural 1h TechnicalAgent + Macro redesign to Wave S9."
+    },
+    "H4": {
+      "title": "Grant agy LLM arbiter directional/override authority",
+      "verdict": "NO-GO",
+      "pilot_discordant_metrics": {
+        "total_cf_rows": 864,
+        "discordant_total": 129,
+        "discordant_strict_scored": 125,
+        "all_4h_net_16bps": {
+          "n": 119,
+          "mean": -0.2488,
+          "win_rate": 0.3782,
+          "pf": 0.6159,
+          "mean_ci95": [-0.4802, -0.0047]
+        },
+        "buy_4h_net_16bps": {
+          "n": 56,
+          "mean": -0.7339,
+          "win_rate": 0.2679,
+          "pf": 0.2146,
+          "mean_ci95": [-1.0163, -0.4271]
+        },
+        "sell_4h_net_16bps": {
+          "n": 63,
+          "mean": 0.1824,
+          "win_rate": 0.4762,
+          "pf": 1.4646,
+          "mean_ci95": [-0.1332, 0.5569]
+        },
+        "base_decision_DIRECTIONAL_4h_net": {
+          "n": 11,
+          "mean": -1.1763,
+          "win_rate": 0.0,
+          "pf": 0.0,
+          "mean_ci95": [-1.54, -0.8037]
+        },
+        "base_decision_HOLD_4h_net": {
+          "n": 108,
+          "mean": -0.1543,
+          "win_rate": 0.4167,
+          "pf": 0.7401,
+          "mean_ci95": [-0.4031, 0.1082]
+        },
+        "executed_discordant_alm": {
+          "total_all": 5,
+          "wins": 1,
+          "losses": 4,
+          "total_pnl_usd": -370.33
+        }
+      },
+      "summary": "Keep agy strictly veto-only. All discordant Pilot counterfactuals have negative 4h_net (-0.2488R, PF=0.6159), base_decision==DIRECTIONAL is 0% WR (-1.1763R, n=11), and executed discordant trades lost -$370.33 (1W/4L)."
+    },
+    "H5a": {
+      "title": "Relax or remove tape flow_gate",
+      "verdict": "NO-GO",
+      "pilot_metrics": {
+        "dir_passed_ladder_net": {
+          "n": 40,
+          "mean": 0.0438,
+          "win_rate": 0.45,
+          "pf": 1.0717,
+          "mean_ci95": [-0.3631, 0.4632]
+        },
+        "dir_blocked_ladder_net": {
+          "n": 124,
+          "mean": -0.2775,
+          "win_rate": 0.3306,
+          "pf": 0.6214,
+          "mean_ci95": [-0.4953, -0.0475]
+        },
+        "s8_all_blocked_ladder_net": {
+          "n": 30,
+          "mean": -0.1219,
+          "win_rate": 0.4667,
+          "pf": 0.7953,
+          "mean_ci95": [-0.5083, 0.3022]
+        },
+        "s8_dir_blocked_ladder_net": {
+          "n": 29,
+          "mean": -0.086,
+          "win_rate": 0.4828,
+          "pf": 0.8506,
+          "mean_ci95": [-0.4752, 0.3347]
+        },
+        "go_buckets_pilot_s8": []
+      },
+      "summary": "Flow gate is protective: Pilot DIR PASSED (+0.0438R, PF=1.0717) outperforms DIR BLOCKED (-0.2775R, PF=0.6214, CI95=[-0.4953, -0.0475]). Zero blocked buckets pass GO."
+    },
+    "H5b": {
+      "title": "Relax 1-shot per-bar directional cache for intra-bar flips",
+      "verdict": "NO-GO",
+      "pilot_metrics": {
+        "late_flip_5m": {
+          "n": 44,
+          "avg_drift_r": 0.0675,
+          "ladder_r_net_mean": -0.1665,
+          "ladder_r_net_pf": 0.7523,
+          "r_4h_net_mean": -0.136,
+          "r_4h_net_pf": 0.7337
+        },
+        "late_flip_15m": {
+          "n": 70,
+          "avg_drift_r": 0.0679,
+          "ladder_r_net_mean": -0.3017,
+          "ladder_r_net_pf": 0.5879,
+          "ladder_r_net_ci95": [-0.584, -0.0298],
+          "r_4h_net_mean": -0.2449,
+          "r_4h_net_pf": 0.5728
+        },
+        "s8_late_flip_5m": {
+          "n": 6,
+          "avg_drift_r": 0.0693,
+          "ladder_r_net_mean": -0.5866,
+          "ladder_r_net_pf": 0.2217
+        },
+        "s8_late_flip_15m": {
+          "n": 13,
+          "avg_drift_r": 0.122,
+          "ladder_r_net_mean": -0.2981,
+          "ladder_r_net_pf": 0.5649
+        },
+        "go_buckets": []
+      },
+      "summary": "Keep 1-shot per-bar cache. Late 5m/15m intra-bar flips suffer +0.0675R..+0.1220R adverse drift and negative net EV across Pilot and S8."
+    },
+    "H5c": {
+      "title": "Relax 0.50% directional_near_sr proximity gate",
+      "verdict": "NO-GO / DEFER-S9 (re-audit at n>=30)",
+      "pilot_metrics": {
+        "n_rows": 13,
+        "by_side": {
+          "BUY": 1,
+          "SELL": 12
+        },
+        "r_4h_net_16bps": {
+          "n": 13,
+          "mean": -0.0417,
+          "win_rate": 0.4615,
+          "pf": 0.912,
+          "mean_ci95": [-0.5812, 0.5052]
+        },
+        "ladder_1h_net_16bps": {
+          "n": 13,
+          "mean": -0.4508,
+          "win_rate": 0.3077,
+          "pf": 0.424,
+          "mean_ci95": [-1.0013, 0.1829]
+        }
+      },
+      "summary": "Keep 0.50% directional_near_sr gate. Sample n=13 < 30 (all in S8) with negative net EV (4h_net=-0.0417R PF=0.912; 1h ladder=-0.4508R PF=0.424); defer re-evaluation to Wave S9 at n>=30."
+    },
+    "F1": {
+      "title": "Fix RollbackGuard degradation shadowing, restart persistence, and loss_streak_baseline reset",
+      "verdict": "GO",
+      "file": "rollback_guard.py",
+      "verified_root_cause_and_impact": {
+        "live_db_state": "CLEAR",
+        "live_db_is_rollback_active": 0,
+        "live_db_loss_streak_baseline": 0,
+        "live_metrics_total_trades": 47,
+        "live_metrics_rolling_wr": 20.0,
+        "live_metrics_rolling_pf": 0.3444,
+        "live_metrics_current_streak_count": 5,
+        "live_metrics_current_dd_pct": 9.4499,
+        "pilot_replay_buggy_final_rollback_active": false,
+        "pilot_replay_fixed_final_rollback_active": true,
+        "pilot_replay_fixed_cooldown_events": 4,
+        "pilot_replay_buggy_cooldown_events": 5,
+        "full_history_trade_count": 191,
+        "full_history_fixed_affected_blocked_count": 37,
+        "full_history_fixed_affected_blocked_pnl": -203.1531,
+        "full_history_fixed_affected_resized_count": 43,
+        "defensive_policy_allowed_strategies": ["DIRECTIONAL", "SWING_4H"],
+        "defensive_policy_lot_multiplier": 0.5,
+        "defensive_policy_max_leverage": 2.0,
+        "defensive_policy_min_confidence": 0.65
+      },
+      "implemented_changes": [
+        "Removed unused import os (L009 cleanup).",
+        "Added _seed_legacy_loss_streak_baseline() read-only DB helper for legacy COOLDOWN/expired states.",
+        "Fixed _load_persisted_state() to preserve is_rollback_active, DefensiveRiskPolicy, and ROLLBACK_TO_DEFENSIVE_MODE across expired COOLDOWN without DB writes in __init__.",
+        "Extracted _evaluate_degradation() and invoked it before COOLDOWN/TRIPPED/CONSECUTIVE_LOSS_COOLDOWN early returns; clears ROLLBACK_TO_DEFENSIVE_MODE on recovery.",
+        "Updated evaluate_telemetry() and can_open_new_position() to maintain loss_streak_baseline across active COOLDOWN, trip, and expiry, and preserve ROLLBACK_TO_DEFENSIVE_MODE in actions_taken."
+      ]
+    },
+    "F2": {
+      "title": "Attach standard leaf StreamHandler(sys.stdout) + INFO to consensus, chatgpt_assistant, and antigravity_arbiter",
+      "verdict": "GO",
+      "files": [
+        "consensus_judge.py",
+        "chatgpt_assistant.py",
+        "antigravity_cli_arbiter.py"
+      ],
+      "invariants": {
+        "parent_ia_trader_handlers_empty": true,
+        "root_handlers_empty": true,
+        "propagate_preserved_true": true,
+        "no_file_handler_or_paper_daemon_log_file_env": true
+      },
+      "implemented_changes": [
+        "consensus_judge.py (478L <= 500L): added sys + guarded StreamHandler(sys.stdout) with [consensus] formatter and INFO level.",
+        "chatgpt_assistant.py (609L): added sys + guarded StreamHandler(sys.stdout) with [chatgpt_assistant] formatter and INFO level.",
+        "antigravity_cli_arbiter.py (343L <= 500L): added logging/sys + ia_trader.antigravity_arbiter guarded StreamHandler(sys.stdout) with INFO level and debug log in _prepare_invocation()."
+      ]
+    }
+  },
+  "phase2_changed_files": [
+    "rollback_guard.py",
+    "consensus_judge.py",
+    "chatgpt_assistant.py",
+    "antigravity_cli_arbiter.py",
+    "tests/test_s8_rollback_and_logging.py",
+    "datasets/reports/s8_closure_20261213/06_s8_low_trades_validation_go_nogo.json",
+    "docs/gaps.md"
+  ],
+  "self_check": {
+    "pytest_targeted_suites": {
+      "files": [
+        "tests/test_s8_rollback_and_logging.py",
+        "tests/test_performance_and_rollback.py",
+        "tests/test_patch_s7_postmortem_hardening.py",
+        "tests/test_patch_s5_p0.py",
+        "tests/test_wave_s8_1.py",
+        "tests/test_antigravity_arbiter.py"
+      ],
+      "passed": 109,
+      "failed": 0,
+      "warnings": 3
+    },
+    "repo_linter_check": {
+      "ok": true,
+      "files_scanned": 204,
+      "errors": 0,
+      "warnings": 0,
+      "suppressed": 356
+    },
+    "line_counts": {
+      "rollback_guard.py": 591,
+      "consensus_judge.py": 478,
+      "chatgpt_assistant.py": 609,
+      "antigravity_cli_arbiter.py": 343,
+      "tests/test_s8_rollback_and_logging.py": 436
+    },
+    "full_pytest_non_ui": {
+      "passed": 1450,
+      "failed": 0,
+      "skipped": 1,
+      "xfailed": 6,
+      "duration_s": 178.54
+    },
+    "live_db_ro_dry_run": {
+      "pre_max_event_id": 97,
+      "seeded_baseline": 5,
+      "status_state": "CLEAR",
+      "is_trading_allowed": true,
+      "is_rollback_active": true,
+      "consecutive_losses": 0,
+      "current_drawdown_pct": 9.4499,
+      "policy_type": "DefensiveRiskPolicy",
+      "new_events": [[98, "DEGRADATION_ROLLBACK_ACTIVATED", "CLEAR", 0]],
+      "persisted_loss_streak_baseline": 5
+    },
+    "cross_model_review": {
+      "reviewer": "reviewer-s8-fix",
+      "model": "gemini-4-carbon-high",
+      "verdict": "APPROVE",
+      "p0_count": 0,
+      "p1_count": 0,
+      "p2_count": 1,
+      "p3_count": 2,
+      "p2_deploy_note": "Call GET /api/telemetry/circuit-breaker before restarting paper_trading_daemon so is_rollback_active=1 and loss_streak_baseline=5 are persisted prior to startup."
+    },
+    "live_services_status": {
+      "supervisor_pid": 687736,
+      "flask_pid": 687741,
+      "paper_daemon_pid": 687742,
+      "collector_pid": 687744,
+      "api_status_http": 200,
+      "api_regime_http": 200
+    }
+  }
+}

@@ -4,15 +4,24 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import os
 import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+
+logger = logging.getLogger("ia_trader.antigravity_arbiter")
+if not logger.handlers:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] [antigravity_arbiter] %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
 
 DEFAULT_ANTIGRAVITY_MODEL = "gemini-4-hydrogen-low"
 DEFAULT_ANTIGRAVITY_FALLBACK_MODELS: tuple[str, ...] = ("gemini-4-carbon-low", "gemini-4-neon-low")
@@ -223,6 +232,7 @@ def _prepare_invocation(
 ) -> tuple[str, List[str]]:
     sandbox_dir = cwd or os.path.join(tempfile.gettempdir(), "ia_trader_agy_sandbox")
     os.makedirs(sandbox_dir, mode=0o700, exist_ok=True)
+    logger.debug("Invocando Antigravity CLI (%s, timeout=%.1fs)", model_name, timeout_s)
     full_prompt = f"{system_instruction.strip()}\n{ZERO_TOOL_PROMPT_RULE}\n\n{prompt}"
     return sandbox_dir, build_agy_command(binary, full_prompt, model_name, schema, timeout_s)
 

@@ -14,6 +14,7 @@ import logging
 import math
 import os
 import subprocess
+import sys
 import time
 import urllib.request
 from typing import Any, Dict, List, Optional, Sequence
@@ -31,6 +32,11 @@ from antigravity_cli_arbiter import (
 _DEFAULT_RUN_AGY_SYNC = run_agy_arbiter_sync
 
 logger = logging.getLogger("ia_trader.chatgpt_assistant")
+if not logger.handlers:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] [chatgpt_assistant] %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
 
 ANTIGRAVITY_PROVIDERS: tuple[str, ...] = ("antigravity", "agy", "antigravity-cli")
 ANTIGRAVITY_AUTH_COOLDOWN_S = 300.0

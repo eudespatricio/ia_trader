@@ -19,7 +19,6 @@ Responsabilidades Principais:
 from __future__ import annotations
 
 import logging
-import os
 import sqlite3
 from db_conn import connect as _db_connect
 import sys
@@ -176,6 +175,20 @@ class RollbackGuard:
         except Exception as e:
             logger.warning(f"Aviso ao inicializar tabelas do RollbackGuard: {e}")
 
+    def _seed_legacy_loss_streak_baseline(self, conn: sqlite3.Connection, row: sqlite3.Row) -> int:
+        """Recupera baseline legado de streak em DBs pré-migração sem escrita durante __init__."""
+        if self.loss_streak_baseline > 0:
+            return self.loss_streak_baseline
+        if not (str(row["state"]) == "COOLDOWN" or str(row["reason"]).startswith("Cooldown expirado")):
+            return 0
+        ev = conn.execute("""
+            SELECT consecutive_losses FROM circuit_breaker_events
+            WHERE id > COALESCE((SELECT MAX(id) FROM circuit_breaker_events WHERE event_type = 'MANUAL_RESET'), 0)
+              AND event_type IN ('CONSECUTIVE_LOSS_COOLDOWN', 'COOLDOWN_EXPIRED')
+            ORDER BY id DESC LIMIT 1
+        """).fetchone()
+        return max(0, int(ev["consecutive_losses"])) if ev else 0
+
     def _load_persisted_state(self):
         """Carrega o último estado persistido do circuit breaker para evitar amnésia após reinicialização."""
         self.status = CircuitBreakerStatus()
@@ -185,24 +198,32 @@ class RollbackGuard:
                 if row:
                     now_ms = int(time.time() * 1000)
                     cd_until = int(row["cooldown_until"])
-                    
+                    self.status.is_rollback_active = bool(row["is_rollback_active"])
+
                     # Se estava em cooldown e o tempo já expirou, restaura para CLEAR
                     if row["state"] == "COOLDOWN" and now_ms >= cd_until:
                         self.status.state = "CLEAR"
                         self.status.is_trading_allowed = True
-                        self.status.reason = "Cooldown expirado. Sistema reativado normalmente."
+                        self.status.reason = (
+                            "Cooldown expirado. Sistema reativado em modo defensivo (Auto-Rollback ativo)."
+                            if self.status.is_rollback_active
+                            else "Cooldown expirado. Sistema reativado normalmente."
+                        )
                         self.status.cooldown_until = 0
                     else:
                         self.status.state = str(row["state"])
                         self.status.is_trading_allowed = bool(row["is_trading_allowed"])
                         self.status.reason = str(row["reason"])
                         self.status.cooldown_until = cd_until
-                        self.status.is_rollback_active = bool(row["is_rollback_active"])
 
                     if self.status.is_rollback_active:
                         self.active_policy = DefensiveRiskPolicy()
+                        if "ROLLBACK_TO_DEFENSIVE_MODE" not in self.status.actions_taken:
+                            self.status.actions_taken.append("ROLLBACK_TO_DEFENSIVE_MODE")
                     if "loss_streak_baseline" in row.keys() and row["loss_streak_baseline"] is not None:
                         self.loss_streak_baseline = max(0, int(row["loss_streak_baseline"]))
+                    if self.loss_streak_baseline == 0:
+                        self.loss_streak_baseline = self._seed_legacy_loss_streak_baseline(conn, row)
 
                 # Carrega baseline diário mais recente
                 drow = conn.execute("SELECT * FROM circuit_breaker_daily ORDER BY updated_at DESC LIMIT 1").fetchone()
@@ -265,6 +286,47 @@ class RollbackGuard:
         except Exception as e:
             logger.warning(f"Erro ao registrar log de circuit breaker: {e}")
 
+    def _evaluate_degradation(
+        self,
+        *,
+        total_trades: int,
+        win_rate: float,
+        profit_factor: float,
+        rolling_count: int,
+        rolling_wr: float,
+        rolling_pf: float,
+        current_dd: float,
+        active_losses: int,
+    ) -> None:
+        """Avalia degradação de janela móvel/acumulada e alterna política defensiva sem mascaramento por cooldown."""
+        if rolling_count >= self.rolling_window_min_trades:
+            eval_wr, eval_pf, win_label = rolling_wr, rolling_pf, f"janela móvel n={rolling_count}"
+        elif total_trades >= self.min_trades_for_degradation:
+            eval_wr, eval_pf, win_label = win_rate, profit_factor, f"acumulado n={total_trades}"
+        else:
+            eval_wr, eval_pf, win_label = None, None, ""
+
+        if self.auto_rollback_enabled and eval_wr is not None:
+            is_degraded = (eval_wr < self.min_win_rate_threshold) or (0.0 < eval_pf < 0.60) or (eval_pf == 0.0 and eval_wr == 0.0)
+            if is_degraded:
+                if not self.status.is_rollback_active:
+                    reason = f"DEGRADAÇÃO DETECTADA: Win Rate={eval_wr:.1f}% e Profit Factor={eval_pf:.2f} abaixo do limiar de segurança em {win_label}. Ativando rollback para modo defensivo ultra-conservador."
+                    self.status.is_rollback_active = True
+                    self.active_policy = DefensiveRiskPolicy()
+                    if "ROLLBACK_TO_DEFENSIVE_MODE" not in self.status.actions_taken:
+                        self.status.actions_taken.append("ROLLBACK_TO_DEFENSIVE_MODE")
+                    self._log_event("DEGRADATION_ROLLBACK_ACTIVATED", reason, current_dd, active_losses, actions=["ROLLBACK_TO_DEFENSIVE_MODE"])
+                    self._persist_state()
+                    logger.warning(f"🛡️ {reason}")
+            elif self.status.is_rollback_active and rolling_count >= self.rolling_window_min_trades and rolling_wr >= 50.0 and rolling_pf >= 1.25:
+                reason = f"RECUPERAÇÃO DA DEGRADAÇÃO CONFIRMADA: Win Rate da janela móvel={rolling_wr:.1f}% e Profit Factor={rolling_pf:.2f} restauraram patamares seguros. Retornando para política de risco normal."
+                self.status.is_rollback_active = False
+                self.active_policy = RiskPolicy()
+                self.status.actions_taken = [a for a in self.status.actions_taken if a != "ROLLBACK_TO_DEFENSIVE_MODE"]
+                self._log_event("DEGRADATION_ROLLBACK_RECOVERED", reason, current_dd, active_losses, actions=["ROLLBACK_RECOVERED"])
+                self._persist_state()
+                logger.info(f"🟢 {reason}")
+
     def evaluate_telemetry(self, metrics: Any) -> CircuitBreakerStatus:
         """
         Avalia o objeto PerformanceMetrics ou dict e atualiza o estado dos circuit breakers.
@@ -279,6 +341,7 @@ class RollbackGuard:
         cur_streak_count = int(m.get("current_streak_count", 0))
         raw_losses = cur_streak_count if cur_streak_type == "LOSS" else 0
         self._last_raw_losses = raw_losses
+        prev_baseline = self.loss_streak_baseline
         # Se um WIN interrompeu a sequência antiga, limpa o baseline de reset automaticamente
         if raw_losses < self.loss_streak_baseline:
             self.loss_streak_baseline = 0
@@ -317,6 +380,20 @@ class RollbackGuard:
             return self.status
 
         # -------------------------------------------------------------
+        # 0. Detecção de Degradação & Rollback Automático (antes de retornos antecipados)
+        # -------------------------------------------------------------
+        self._evaluate_degradation(
+            total_trades=total_trades,
+            win_rate=win_rate,
+            profit_factor=profit_factor,
+            rolling_count=rolling_count,
+            rolling_wr=rolling_wr,
+            rolling_pf=rolling_pf,
+            current_dd=current_dd,
+            active_losses=active_losses,
+        )
+
+        # -------------------------------------------------------------
         # 1. Checagem de Cooldown Ativo
         # -------------------------------------------------------------
         if self.status.state == "COOLDOWN":
@@ -324,6 +401,10 @@ class RollbackGuard:
                 remaining_s = (self.status.cooldown_until - now_ms) / 1000.0
                 self.status.reason = f"Em período de Cooldown de proteção contra perdas consecutivas ({remaining_s/60.0:.1f} minutos restantes)."
                 self.status.is_trading_allowed = False
+                if raw_losses > self.loss_streak_baseline:
+                    self.loss_streak_baseline = raw_losses
+                if self.loss_streak_baseline != prev_baseline:
+                    self._persist_state()
                 return self.status
             else:
                 # Cooldown expirou com sucesso!
@@ -332,6 +413,11 @@ class RollbackGuard:
                 self.status.is_trading_allowed = True
                 self.status.reason = "Cooldown expirado. Sistema pronto para operar."
                 self.status.cooldown_until = 0
+                if raw_losses > self.loss_streak_baseline:
+                    self.loss_streak_baseline = raw_losses
+                active_losses = max(0, raw_losses - self.loss_streak_baseline)
+                self.status.consecutive_losses = active_losses
+                self._log_event("COOLDOWN_EXPIRED", self.status.reason, current_dd, raw_losses)
                 self._persist_state()
 
         # -------------------------------------------------------------
@@ -347,7 +433,10 @@ class RollbackGuard:
             self.status.is_trading_allowed = False
             self.status.reason = reason
             self.status.tripped_timestamp = now_ms
-            self.status.actions_taken = ["HALT_NEW_POSITIONS", "FLATTEN_RISK", "NOTIFY_OPERATOR"]
+            actions = ["HALT_NEW_POSITIONS", "FLATTEN_RISK", "NOTIFY_OPERATOR"]
+            if self.status.is_rollback_active:
+                actions.append("ROLLBACK_TO_DEFENSIVE_MODE")
+            self.status.actions_taken = actions
             self._log_event("DAILY_DRAWDOWN_BREAKER", reason, daily_dd, active_losses, actions=self.status.actions_taken)
             self._persist_state()
             logger.error(f"🚨 {reason}")
@@ -362,7 +451,10 @@ class RollbackGuard:
             self.status.is_trading_allowed = False
             self.status.reason = reason
             self.status.tripped_timestamp = now_ms
-            self.status.actions_taken = ["HALT_NEW_POSITIONS", "NOTIFY_OPERATOR", "PRESERVE_CAPITAL"]
+            actions = ["HALT_NEW_POSITIONS", "NOTIFY_OPERATOR", "PRESERVE_CAPITAL"]
+            if self.status.is_rollback_active:
+                actions.append("ROLLBACK_TO_DEFENSIVE_MODE")
+            self.status.actions_taken = actions
             self._log_event("TOTAL_DRAWDOWN_BREAKER", reason, current_dd, active_losses, actions=self.status.actions_taken)
             self._persist_state()
             logger.error(f"🚨 {reason}")
@@ -378,47 +470,25 @@ class RollbackGuard:
             self.status.is_trading_allowed = False
             self.status.reason = reason
             self.status.cooldown_until = cooldown_until
-            self.status.actions_taken = ["PAUSE_TRADING_2H", "PREVENT_REVENGE_TRADING"]
+            actions = ["PAUSE_TRADING_2H", "PREVENT_REVENGE_TRADING"]
+            if self.status.is_rollback_active:
+                actions.append("ROLLBACK_TO_DEFENSIVE_MODE")
+            self.status.actions_taken = actions
             self._log_event("CONSECUTIVE_LOSS_COOLDOWN", reason, current_dd, active_losses, cd_until=cooldown_until, actions=self.status.actions_taken)
+            self.loss_streak_baseline = max(self.loss_streak_baseline, raw_losses)
             self._persist_state()
             logger.warning(f"⚠️ {reason}")
             return self.status
-
-        # -------------------------------------------------------------
-        # 4. Detecção de Degradação & Rollback Automático de Configuração
-        # -------------------------------------------------------------
-        if rolling_count >= self.rolling_window_min_trades:
-            eval_wr, eval_pf, win_label = rolling_wr, rolling_pf, f"janela móvel n={rolling_count}"
-        elif total_trades >= self.min_trades_for_degradation:
-            eval_wr, eval_pf, win_label = win_rate, profit_factor, f"acumulado n={total_trades}"
-        else:
-            eval_wr, eval_pf, win_label = None, None, ""
-
-        if self.auto_rollback_enabled and eval_wr is not None:
-            is_degraded = (eval_wr < self.min_win_rate_threshold) or (0.0 < eval_pf < 0.60) or (eval_pf == 0.0 and eval_wr == 0.0)
-            if is_degraded:
-                if not self.status.is_rollback_active:
-                    reason = f"DEGRADAÇÃO DETECTADA: Win Rate={eval_wr:.1f}% e Profit Factor={eval_pf:.2f} abaixo do limiar de segurança em {win_label}. Ativando rollback para modo defensivo ultra-conservador."
-                    self.status.is_rollback_active = True
-                    self.active_policy = DefensiveRiskPolicy()
-                    if "ROLLBACK_TO_DEFENSIVE_MODE" not in self.status.actions_taken:
-                        self.status.actions_taken.append("ROLLBACK_TO_DEFENSIVE_MODE")
-                    self._log_event("DEGRADATION_ROLLBACK_ACTIVATED", reason, current_dd, active_losses, actions=["ROLLBACK_TO_DEFENSIVE_MODE"])
-                    self._persist_state()
-                    logger.warning(f"🛡️ {reason}")
-            elif self.status.is_rollback_active and rolling_count >= self.rolling_window_min_trades and rolling_wr >= 50.0 and rolling_pf >= 1.25:
-                reason = f"RECUPERAÇÃO DA DEGRADAÇÃO CONFIRMADA: Win Rate da janela móvel={rolling_wr:.1f}% e Profit Factor={rolling_pf:.2f} restauraram patamares seguros. Retornando para política de risco normal."
-                self.status.is_rollback_active = False
-                self.active_policy = RiskPolicy()
-                self._log_event("DEGRADATION_ROLLBACK_RECOVERED", reason, current_dd, active_losses, actions=["ROLLBACK_RECOVERED"])
-                self._persist_state()
-                logger.info(f"🟢 {reason}")
 
         # Se passou por todas as barreiras sem disparar travas
         if self.status.state != "TRIPPED" and self.status.state != "COOLDOWN":
             self.status.state = "CLEAR"
             self.status.is_trading_allowed = True
-            self.status.reason = "Condições operacionais normais. Sem travas ativas."
+            self.status.reason = (
+                "Auto-Rollback defensivo ativo (modo conservador)."
+                if self.status.is_rollback_active
+                else "Condições operacionais normais. Sem travas ativas."
+            )
             self._persist_state()
 
         return self.status
@@ -447,6 +517,11 @@ class RollbackGuard:
                 self.status.state = "CLEAR"
                 self.status.is_trading_allowed = True
                 self.status.reason = "Cooldown expirado. Sistema liberado."
+                self.loss_streak_baseline = max(
+                    self.loss_streak_baseline,
+                    self._last_raw_losses,
+                    self.status.consecutive_losses,
+                )
                 self._log_event(
                     "COOLDOWN_EXPIRED",
                     self.status.reason,
