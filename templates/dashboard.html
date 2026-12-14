@@ -3189,12 +3189,15 @@
         function chartZoomIn(anchorRatio = 0.75) {
             if (window._tvChartInstance) {
                 const ts = window._tvChartInstance.timeScale();
-                const r = ts.getVisibleLogicalRange();
+                const r = window._tvPendingLogicalRange || ts.getVisibleLogicalRange();
                 if (r) {
                     const span = r.to - r.from;
                     if (span > 5) {
                         const step = span * 0.15;
-                        ts.setVisibleLogicalRange({ from: r.from + step * anchorRatio, to: r.to - step * (1 - anchorRatio) });
+                        const nextRange = { from: r.from + step * anchorRatio, to: r.to - step * (1 - anchorRatio) };
+                        window._tvPendingLogicalRange = nextRange;
+                        ts.setVisibleLogicalRange(nextRange);
+                        updateJumpToLatestBtn(nextRange.to);
                     }
                 }
                 return;
@@ -3211,11 +3214,14 @@
         function chartZoomOut(anchorRatio = 0.75) {
             if (window._tvChartInstance) {
                 const ts = window._tvChartInstance.timeScale();
-                const r = ts.getVisibleLogicalRange();
+                const r = window._tvPendingLogicalRange || ts.getVisibleLogicalRange();
                 if (r) {
                     const span = r.to - r.from;
                     const step = span * 0.15;
-                    ts.setVisibleLogicalRange({ from: r.from - step * anchorRatio, to: r.to + step * (1 - anchorRatio) });
+                    const nextRange = { from: r.from - step * anchorRatio, to: r.to + step * (1 - anchorRatio) };
+                    window._tvPendingLogicalRange = nextRange;
+                    ts.setVisibleLogicalRange(nextRange);
+                    updateJumpToLatestBtn(nextRange.to);
                 }
                 return;
             }
@@ -3231,10 +3237,13 @@
         function chartPanStep(dir = 1) {
             if (window._tvChartInstance) {
                 const ts = window._tvChartInstance.timeScale();
-                const r = ts.getVisibleLogicalRange();
+                const r = window._tvPendingLogicalRange || ts.getVisibleLogicalRange();
                 if (r) {
                     const step = Math.max(2, Math.round((r.to - r.from) * 0.15)) * dir;
-                    ts.setVisibleLogicalRange({ from: r.from + step, to: r.to + step });
+                    const nextRange = { from: r.from + step, to: r.to + step };
+                    window._tvPendingLogicalRange = nextRange;
+                    ts.setVisibleLogicalRange(nextRange);
+                    updateJumpToLatestBtn(nextRange.to);
                 }
                 return;
             }
@@ -3247,7 +3256,8 @@
 
         function jumpChartToLatest() {
             if (window._tvChartInstance) {
-                window._tvChartInstance.timeScale().scrollToRealTime();
+                window._tvPendingLogicalRange = null;
+                window._tvChartInstance.timeScale().scrollToPosition(0, false);
                 const btnJump = document.getElementById("btnJumpToLatest");
                 if (btnJump) btnJump.classList.add("hidden");
                 return;
@@ -3269,6 +3279,7 @@
             if (btnJump) btnJump.classList.add("hidden");
 
             if (window._tvChartInstance) {
+                window._tvPendingLogicalRange = null;
                 window._tvChartInstance.timeScale().fitContent();
                 window._tvChartInstance.priceScale('right').applyOptions({ autoScale: true });
                 return;
@@ -3889,6 +3900,11 @@
 
         let chartReqSeq = 0;
         function renderChartError(msg) {
+            const mount = document.getElementById("tvChartMount");
+            if (mount) mount.classList.add("hidden");
+            const chartWrapEl = document.getElementById("chartContainer");
+            const stalePlotly = chartWrapEl && chartWrapEl.querySelector(":scope > .plot-container");
+            if (stalePlotly) stalePlotly.style.display = "";
             Plotly.react('chartContainer', [], {
                 title: { text: msg, font: { size: 14 } },
                 paper_bgcolor: '#0A0E17',
@@ -3903,6 +3919,8 @@
             const mount = document.getElementById("tvChartMount");
             if (!mount) return;
             mount.classList.remove("hidden");
+            const stalePlotly = mount.parentElement && mount.parentElement.querySelector(":scope > .plot-container");
+            if (stalePlotly) stalePlotly.style.display = "none";
 
             // Disable pointer events on overlay zone so native TV scale can be directly dragged
             const rightZone = document.getElementById("tvAxisRightZone");
@@ -4007,6 +4025,12 @@
                     }
                 });
 
+                // Toggle "Tempo Real" button when user scrolls/pans away from latest candles
+                chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
+                    window._tvPendingLogicalRange = null;
+                    if (r) updateJumpToLatestBtn(r.to);
+                });
+
                 // Dynamic resize observer
                 if (window.ResizeObserver) {
                     new ResizeObserver(entries => {
@@ -4105,6 +4129,7 @@
             const curKey = `${currentSymbol}_${currentTimeframe}`;
             if (window._tvLastSymbolTf !== curKey) {
                 window._tvLastSymbolTf = curKey;
+                window._tvPendingLogicalRange = null;
                 try {
                     window._tvChartInstance.priceScale('right').applyOptions({ autoScale: true });
                 } catch (_) {}
@@ -4273,6 +4298,9 @@
 
             const mount = document.getElementById("tvChartMount");
             if (mount) mount.classList.add("hidden");
+            const chartWrapEl = document.getElementById("chartContainer");
+            const stalePlotly = chartWrapEl && chartWrapEl.querySelector(":scope > .plot-container");
+            if (stalePlotly) stalePlotly.style.display = "";
             const rightZone = document.getElementById("tvAxisRightZone");
             if (rightZone) rightZone.style.pointerEvents = "auto";
 

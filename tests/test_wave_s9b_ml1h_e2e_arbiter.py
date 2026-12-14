@@ -146,7 +146,12 @@ def _degraded_telemetry() -> Dict[str, Any]:
 
 def test_c1_arbiter_failure_cascade_rate_limit_timeout_invalid_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert issubclass(aca.AntigravityRateLimitError, RuntimeError)
-    assert all(m in aca.ANTIGRAVITY_RATE_LIMIT_MARKERS for m in ("429", "resource_exhausted", "rate limit", "quota exceeded"))
+    assert "429" not in aca.ANTIGRAVITY_RATE_LIMIT_MARKERS
+    assert all(
+        m in aca.ANTIGRAVITY_RATE_LIMIT_MARKERS
+        for m in ("resource_exhausted", "rate limit", "quota exceeded", "too many requests")
+    )
+    assert aca._looks_like_rate_limit_error("HTTP 429") and not aca._looks_like_rate_limit_error("ts=14290")
     for args, exc_cls in (
         (("", "Authentication required: unauthenticated", 1, "m1"), aca.AntigravityAuthError),
         ((json.dumps({"status": "ERROR", "error": "429 RESOURCE_EXHAUSTED"}), "", 1, "m1"), aca.AntigravityRateLimitError),

@@ -48,12 +48,12 @@ ANTIGRAVITY_AUTH_MARKERS: tuple[str, ...] = (
     "please visit the url to log in",
 )
 ANTIGRAVITY_RATE_LIMIT_MARKERS: tuple[str, ...] = (
-    "429",
     "resource_exhausted",
     "rate limit",
     "quota exceeded",
     "too many requests",
 )
+ANTIGRAVITY_RATE_LIMIT_REGEXES: tuple[re.Pattern[str], ...] = (re.compile(r"\b429\b"),)
 TERMINAL_ABORT_REASONS: tuple[str, ...] = ("print_timeout", "interrupted", "error")
 ZERO_TOOL_PROMPT_RULE = (
     "Do not invoke tools, run shell commands, or read/edit files from disk; "
@@ -159,7 +159,9 @@ def _looks_like_auth_error(text: str) -> bool:
 
 def _looks_like_rate_limit_error(text: str) -> bool:
     lowered = str(text or "").lower()
-    return any(marker in lowered for marker in ANTIGRAVITY_RATE_LIMIT_MARKERS)
+    return any(marker in lowered for marker in ANTIGRAVITY_RATE_LIMIT_MARKERS) or any(
+        pattern.search(lowered) is not None for pattern in ANTIGRAVITY_RATE_LIMIT_REGEXES
+    )
 
 
 def _decode_stream(value: Any) -> str:
@@ -214,7 +216,8 @@ def parse_agy_json_envelope(stdout: str, stderr: str, returncode: int, model_nam
         raise AntigravityAuthError(
             f"Antigravity CLI ({model_name}) sem sessão ativa; execute 'agy' no terminal para autenticar."
         )
-    if not is_success and _looks_like_rate_limit_error(combined_err):
+    explicit_err = "\n".join(p for p in (env_err, raw_err) if p)
+    if not is_success and finished_reason != "print_timeout" and _looks_like_rate_limit_error(explicit_err):
         raise AntigravityRateLimitError(
             f"Rate limit/quota excedida no Antigravity CLI ({model_name}): "
             f"{env_err or raw_err or raw_out[:200]}"
@@ -222,6 +225,11 @@ def parse_agy_json_envelope(stdout: str, stderr: str, returncode: int, model_nam
     if finished_reason == "print_timeout" or (returncode == 3 and finished_reason != "error"):
         raise TimeoutError(
             f"Timeout interno no Antigravity CLI ({model_name}, rc={returncode}, finished_reason={finished_reason or 'none'})"
+        )
+    if not is_success and _looks_like_rate_limit_error(raw_out):
+        raise AntigravityRateLimitError(
+            f"Rate limit/quota excedida no Antigravity CLI ({model_name}): "
+            f"{env_err or raw_err or raw_out[:200]}"
         )
     if envelope is None:
         raise ValueError(f"Saída JSON inválida do Antigravity CLI ({model_name}, rc={returncode}): {raw_out[:200]!r}")

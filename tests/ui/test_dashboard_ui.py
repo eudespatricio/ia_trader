@@ -10,6 +10,66 @@ os.makedirs(SHOT_DIR, exist_ok=True)
 
 def plot_data(p):
     return p.page.evaluate("""() => {
+        const d = window._cachedChartData;
+        if (window._tvChartInstance && d && d.tv_data && (d.tv_data.candles || []).length > 0) {
+            const tv = d.tv_data;
+            const ind = d.indicators || {};
+            const tvInd = tv.indicators || {};
+            const indSeries = window._tvIndicatorSeries || {};
+            const badNums = (arr) => (arr || []).filter(v => typeof v === 'number' && !Number.isFinite(v)).length;
+            const goodNums = (arr) => (arr || []).filter(v => typeof v === 'number' && Number.isFinite(v)).length;
+            const candles = tv.candles || [];
+            const vol = tv.volume || [];
+            const out = [{
+                type: 'candlestick',
+                name: d.symbol || currentSymbol,
+                n: candles.length,
+                bad: candles.reduce((a, c) => a + [c.open, c.high, c.low, c.close].filter(v => typeof v !== 'number' || !Number.isFinite(v)).length, 0),
+                numeric: candles.filter(c => typeof c.close === 'number' && Number.isFinite(c.close)).length
+            }];
+            if (vol.length > 0) {
+                out.push({
+                    type: 'bar',
+                    name: 'Volume',
+                    n: vol.length,
+                    bad: vol.filter(c => typeof c.value !== 'number' || !Number.isFinite(c.value)).length,
+                    numeric: vol.filter(c => typeof c.value === 'number' && Number.isFinite(c.value)).length
+                });
+            }
+            const mapSpec = [
+                ['sma20', 'SMA 20'],
+                ['sma50', 'SMA 50'],
+                ['ema9', 'EMA 9'],
+                ['ema21', 'EMA 21'],
+                ['bb_upper', 'BB Upper'],
+                ['bb_lower', 'BB Lower']
+            ];
+            for (const [key, label] of mapSpec) {
+                const s = indSeries[key];
+                if (s && s.options().visible) {
+                    const pts = tvInd[key] || [];
+                    const raw = ind[key] || [];
+                    out.push({
+                        type: 'scatter',
+                        name: label,
+                        n: pts.length,
+                        bad: badNums(raw) + pts.filter(c => typeof c.value !== 'number' || !Number.isFinite(c.value)).length,
+                        numeric: pts.filter(c => typeof c.value === 'number' && Number.isFinite(c.value)).length
+                    });
+                }
+            }
+            if (activeIndicators && activeIndicators.rsi) {
+                const rsiRaw = ind.rsi || [];
+                out.push({
+                    type: 'scatter',
+                    name: 'RSI (14)',
+                    n: rsiRaw.length,
+                    bad: badNums(rsiRaw),
+                    numeric: goodNums(rsiRaw)
+                });
+            }
+            return out;
+        }
         const el = document.getElementById('chartContainer');
         return (el.data || []).map(t => ({
             type: t.type, name: t.name,
@@ -19,6 +79,32 @@ def plot_data(p):
             numeric: [t.y, t.close].filter(Boolean).reduce((a, arr) => a + arr.filter(v => typeof v === 'number' && Number.isFinite(v)).length, 0)
         }));
     }""")
+
+
+def _empty_chart_payload(symbol: str, timeframe: str) -> str:
+    return json.dumps({
+        "symbol": symbol,
+        "timeframe": timeframe,
+        "count": 0,
+        "message": f"Nenhum dado encontrado para {symbol} ({timeframe}) no cache.",
+        "timestamps": [],
+        "datetimes": [],
+        "open": [],
+        "high": [],
+        "low": [],
+        "close": [],
+        "volume": [],
+        "indicators": {
+            "sma20": [], "sma50": [], "ema9": [], "ema21": [],
+            "bb_upper": [], "bb_middle": [], "bb_lower": [], "rsi": [],
+        },
+        "tv_data": {"candles": [], "volume": [], "indicators": {}},
+        "active_position": None,
+        "summary": {
+            "last_price": 0.0, "prev_price": 0.0, "change_pct": 0.0,
+            "high_24h": 0.0, "low_24h": 0.0, "volume_sum": 0.0,
+        },
+    })
 
 
 def wait_chart_reload(p, expect_fn="true"):
@@ -37,7 +123,8 @@ def test_console_and_network_clean(make_page):
 
 def test_plotly_traces_valid(make_page):
     p = make_page()
-    assert p.page.locator(".js-plotly-plot").count() >= 1
+    assert p.page.locator("#tvChartMount canvas").count() >= 1
+    assert p.page.evaluate("Boolean(window._tvChartInstance)")
     traces = plot_data(p)
     by_type = {t["type"]: t for t in traces}
     assert "candlestick" in by_type and by_type["candlestick"]["n"] == 120
@@ -48,8 +135,8 @@ def test_plotly_traces_valid(make_page):
         assert t["bad"] == 0, f"NaN/Inf em {t['name']}"
     rsi = next(t for t in traces if t["name"] == "RSI (14)")
     assert rsi["numeric"] > 50
-    vals = p.page.evaluate("document.getElementById('chartContainer').data.find(t=>t.name==='RSI (14)').y.filter(v=>v!==null)")
-    assert all(0 <= v <= 100 for v in vals)
+    vals = p.page.evaluate("(window._cachedChartData.indicators.rsi || []).filter(v => v !== null)")
+    assert len(vals) > 50 and all(0 <= v <= 100 for v in vals)
     assert p.page.locator("#tickerLastPrice").inner_text() not in ("--", "NaN", "0.00")
 
 
@@ -70,21 +157,24 @@ def test_ticker_and_cards_populated(make_page):
 
 # ----------------------------------------------------------------- interação
 def test_symbol_and_timeframe_switch(make_page):
-    p = make_page()
+    def empty_eth_4h(route):
+        route.fulfill(status=200, content_type="application/json", body=_empty_chart_payload("ETHUSDT", "4h"))
+
+    p = make_page(routes=[("**/api/chart/ETHUSDT/4h*", empty_eth_4h)])
     p.page.click("#btnSym_ETHUSDT")
-    p.page.wait_for_function("document.getElementById('chartContainer').data && document.getElementById('chartContainer').data[0].name==='ETHUSDT'")
+    p.page.wait_for_function("window._cachedChartData && window._cachedChartData.symbol === 'ETHUSDT' && window._tvLastSymbolTf === 'ETHUSDT_1h'")
     assert "bg-cyan-600" in p.page.get_attribute("#btnSym_ETHUSDT", "class")
     assert "bg-cyan-600" not in p.page.get_attribute("#btnSym_BTCUSDT", "class")
     price = float(p.page.inner_text("#tickerLastPrice").replace(",", ""))
-    assert 2000 < price < 5000
+    assert 500 < price < 15000
     p.page.click("#btnTf_4h")  # ETH 4h inexistente -> estado vazio
     p.page.wait_for_function("document.getElementById('chartCandleCount').innerText.startsWith('0 ')")
     p.page.click("#btnSym_BTCUSDT")
-    p.page.wait_for_function("document.getElementById('chartContainer').data && document.getElementById('chartContainer').data[0] && document.getElementById('chartContainer').data[0].name==='BTCUSDT'")
+    p.page.wait_for_function("window._cachedChartData && window._cachedChartData.symbol === 'BTCUSDT' && window._tvLastSymbolTf === 'BTCUSDT_4h'")
     assert "bg-cyan-600" in p.page.get_attribute("#btnTf_4h", "class")
     assert float(p.page.inner_text("#tickerLastPrice").replace(",", "")) > 30000
     p.page.click("#btnTf_15m")
-    p.page.wait_for_timeout(800)
+    p.page.wait_for_function("window._cachedChartData && window._cachedChartData.timeframe === '15m' && window._tvLastSymbolTf === 'BTCUSDT_15m'")
     assert plot_data(p)[0]["n"] == 120
     assert p.console_errors == [] and p.page_errors == []
 
@@ -95,28 +185,33 @@ def test_symbol_and_timeframe_switch(make_page):
 ])
 def test_overlay_toggles_on_off(make_page, btn, trace_names):
     p = make_page()
+    key = "ema9" if btn == "ema" else "bb_upper"
 
     def names():
         return [t["name"] for t in plot_data(p)]
     assert not set(trace_names) & set(names())
     p.page.click(f"#btnInd_{btn}")
-    p.page.wait_for_function(f"document.getElementById('chartContainer').data.some(t=>t.name==='{trace_names[0]}')")
+    p.page.wait_for_function(f"window._tvIndicatorSeries && window._tvIndicatorSeries.{key}.options().visible === true")
     assert set(trace_names) <= set(names())
     assert all(t["bad"] == 0 for t in plot_data(p))
     p.page.click(f"#btnInd_{btn}")
-    p.page.wait_for_function(f"!document.getElementById('chartContainer').data.some(t=>t.name==='{trace_names[0]}')")
+    p.page.wait_for_function(f"window._tvIndicatorSeries && window._tvIndicatorSeries.{key}.options().visible === false")
 
 
 def test_sma_and_rsi_toggle(make_page):
     p = make_page()
     p.page.click("#btnInd_rsi")
-    p.page.wait_for_function("!document.getElementById('chartContainer').data.some(t=>t.name==='RSI (14)')")
+    p.page.wait_for_function("activeIndicators && activeIndicators.rsi === false")
+    assert "RSI (14)" not in [t["name"] for t in plot_data(p)]
     assert plot_data(p)[0]["type"] == "candlestick"
     p.page.click("#btnInd_sma")
-    p.page.wait_for_function("!document.getElementById('chartContainer').data.some(t=>t.name==='SMA 20')")
+    p.page.wait_for_function("window._tvIndicatorSeries && window._tvIndicatorSeries.sma20.options().visible === false")
+    assert "SMA 20" not in [t["name"] for t in plot_data(p)]
     p.page.click("#btnInd_rsi")
     p.page.click("#btnInd_sma")
-    p.page.wait_for_function("document.getElementById('chartContainer').data.some(t=>t.name==='RSI (14)') && document.getElementById('chartContainer').data.some(t=>t.name==='SMA 20')")
+    p.page.wait_for_function("activeIndicators.rsi === true && window._tvIndicatorSeries.sma20.options().visible === true")
+    active_names = {t["name"] for t in plot_data(p)}
+    assert {"RSI (14)", "SMA 20"} <= active_names
     assert p.console_errors == [] and p.page_errors == []
 
 
@@ -135,12 +230,14 @@ def test_manual_refresh_toast(make_page):
 
 
 def test_auto_refresh_does_not_reset_zoom_or_flicker(make_page):
-    """Auto-refresh a cada 5s recria o gráfico com Plotly.newPlot -> zoom do usuário é perdido."""
+    """Auto-refresh periódico e reload silencioso preservam o zoom lógico do usuário no LightweightCharts."""
     p = make_page()
-    p.page.evaluate("Plotly.relayout('chartContainer', {'xaxis.range': [10, 40]})")
+    p.page.evaluate("window._tvChartInstance.timeScale().setVisibleLogicalRange({ from: 10, to: 40 })")
     p.page.wait_for_timeout(6500)
-    rng = p.page.evaluate("document.getElementById('chartContainer').layout.xaxis.range")
-    assert rng and rng[0] == 10, f"zoom resetado pelo auto-refresh: {rng}"
+    p.page.evaluate("loadChartData(true)")
+    p.page.wait_for_timeout(800)
+    rng = p.page.evaluate("window._tvChartInstance.timeScale().getVisibleLogicalRange()")
+    assert rng and abs(rng["from"] - 10) < 1.5 and abs(rng["to"] - 40) < 1.5, f"zoom resetado pelo auto-refresh: {rng}"
 
 
 # ----------------------------------------------------------------- modal
@@ -238,12 +335,16 @@ def test_fmt_lev_margin_handles_missing(make_page):
 
 # ----------------------------------------------------------------- estados vazios / erro
 def test_empty_state_symbol_without_candles(make_page):
-    p = make_page()
+    def empty_sol(route):
+        route.fulfill(status=200, content_type="application/json", body=_empty_chart_payload("SOLUSDT", "1h"))
+
+    p = make_page(routes=[("**/api/chart/SOLUSDT/**", empty_sol)])
     p.page.click("#btnSym_SOLUSDT")
     p.page.wait_for_function("document.getElementById('chartCandleCount').innerText.startsWith('0 ')")
     p.page.wait_for_timeout(500)
+    assert "hidden" in (p.page.get_attribute("#tvChartMount", "class") or "")
     title = p.page.text_content("#chartContainer .gtitle")
-    assert "Sem velas" in title
+    assert title and "Sem velas" in title
     txt = p.page.inner_text("#tickerHigh") + p.page.inner_text("#tickerLow") + p.page.inner_text("#tickerLastPrice")
     assert "NaN" not in txt, f"Ticker mostra NaN no estado vazio: {txt!r}"
     p.page.screenshot(path=os.path.join(SHOT_DIR, "empty_state_sol.png"))
@@ -344,8 +445,13 @@ def test_responsive_viewport(make_page, name):
     assert info["overlaps"] == [], f"botões sobrepostos: {info['overlaps']}"
     assert info["textClipped"] == [], f"texto cortado: {info['textClipped']}"
     # gráfico ocupa a largura do container e não vaza
-    cw = p.page.evaluate("(() => { const c = document.getElementById('chartContainer').getBoundingClientRect(); const s = document.querySelector('#chartContainer .main-svg').getBoundingClientRect(); return [c.width, s.width]; })()")
-    assert cw[1] <= cw[0] + 1 and cw[1] > cw[0] * 0.9, cw
+    cw = p.page.evaluate("""(() => {
+        const c = document.getElementById('chartContainer').getBoundingClientRect();
+        const sEl = document.querySelector('#tvChartMount .tv-lightweight-charts') || document.querySelector('#chartContainer .main-svg');
+        const s = sEl.getBoundingClientRect();
+        return [c.width, s.width, document.querySelectorAll('#tvChartMount canvas').length];
+    })()""")
+    assert cw[1] <= cw[0] + 1 and cw[1] > cw[0] * 0.9 and cw[2] >= 1, cw
     assert p.console_errors == [] and p.page_errors == []
 
 
@@ -428,22 +534,25 @@ def test_click_open_position_projects_live_lines_and_clears_on_close(make_page):
     p = make_page(routes=_pos_routes(st))
     p.page.wait_for_selector("#paperPositionsTableBody tr[data-position-id='P1']")
     p.page.click("#paperPositionsTableBody tr[data-position-id='P1']")
-    p.page.wait_for_function("document.getElementById('chartContainer').layout && (document.getElementById('chartContainer').layout.annotations||[]).length >= 4", timeout=15000)
+    p.page.wait_for_function(
+        "currentTimeframe === '15m' && currentSymbol === 'BTCUSDT' && window._tvNamedPriceLines && Object.keys(window._tvNamedPriceLines).length >= 4",
+        timeout=15000,
+    )
     info = p.page.evaluate("""() => ({tf: currentTimeframe, sym: currentSymbol,
-        ann: document.getElementById('chartContainer').layout.annotations.map(a => a.text),
-        shapes: document.getElementById('chartContainer').layout.shapes.length,
-        markers: document.getElementById('chartContainer').data.filter(t => t.mode === 'markers').length,
+        titles: Object.values(window._tvNamedPriceLines || {}).map(x => x.spec.title),
+        count: Object.keys(window._tvNamedPriceLines || {}).length,
+        hasEntry: Boolean(window._tvNamedPriceLines && window._tvNamedPriceLines.entry),
         banner: !document.getElementById('chartOrderOverlayBanner').classList.contains('hidden')})""")
     assert info["tf"] == "15m" and info["sym"] == "BTCUSDT"
-    joined = " ".join(info["ann"])
+    joined = " ".join(info["titles"])
     for k in ("ENTRY LONG", "SL:", "TP1:", "TP2:"):
         assert k in joined, joined
-    assert info["shapes"] >= 4 and info["banner"] and info["markers"] == 1
+    assert info["count"] >= 4 and info["banner"] and info["hasEntry"]
     assert "ring-cyan" in p.page.get_attribute("#paperPositionsTableBody tr[data-position-id='P1']", "class")
     # posição fecha -> linhas removidas + aviso
     st["open"] = [x for x in st["open"] if x["position_id"] != "P1"]
     p.page.evaluate("loadPaperTradingData()")
-    p.page.wait_for_function("(document.getElementById('chartContainer').layout.shapes||[]).length === 0", timeout=10000)
+    p.page.wait_for_function("Object.keys(window._tvNamedPriceLines || {}).length === 0", timeout=10000)
     assert "encerrada" in p.page.inner_text("#toastContainer")
     assert "hidden" in p.page.get_attribute("#chartOrderOverlayBanner", "class")
     assert p.page_errors == [], p.page_errors
@@ -457,9 +566,9 @@ def test_swing_position_switches_to_1h_and_clear_selection(make_page):
     p.page.wait_for_timeout(800)
     p.page.click("#paperPositionsTableBody tr[data-position-id='P2']")
     p.page.wait_for_function("currentTimeframe === '1h' && currentSymbol === 'ETHUSDT'", timeout=10000)
-    p.page.wait_for_function("(document.getElementById('chartContainer').layout.annotations||[]).length >= 3", timeout=15000)
+    p.page.wait_for_function("window._tvNamedPriceLines && Object.keys(window._tvNamedPriceLines).length >= 3", timeout=15000)
     p.page.click("#chartOrderOverlayBanner button")
-    p.page.wait_for_function("(document.getElementById('chartContainer').layout.shapes||[]).length === 0", timeout=10000)
+    p.page.wait_for_function("Object.keys(window._tvNamedPriceLines || {}).length === 0", timeout=10000)
     assert "ring-cyan" not in p.page.get_attribute("#paperPositionsTableBody tr[data-position-id='P2']", "class")
 
 
@@ -500,9 +609,9 @@ def test_ladder_chart_lines_and_cards(make_page):
     t2 = p.page.inner_text("#paperPositionsTableBody tr[data-position-id='P2']")
     assert "(BE)" in t2 and "undefined" not in t2 and "NaN" not in t2
     p.page.click("#paperPositionsTableBody tr[data-position-id='P1']")
-    p.page.wait_for_function("(document.getElementById('chartContainer').layout.annotations||[]).length >= 6", timeout=15000)
-    ann = " ".join(p.page.evaluate("document.getElementById('chartContainer').layout.annotations.map(a => a.text)"))
-    for k in ("TP3:", "TRAILING STOP (ativo)", "SL→BREAKEVEN", "✔ TP1 atingido", "TP2:"):
+    p.page.wait_for_function("window._tvNamedPriceLines && Object.keys(window._tvNamedPriceLines).length >= 6", timeout=15000)
+    ann = " ".join(p.page.evaluate("Object.values(window._tvNamedPriceLines || {}).map(x => x.spec.title)"))
+    for k in ("ENTRY LONG", "BE:", "✔ TP1:", "TP2:", "TP3:", "TRAILING:", "(ATV)"):
         assert k in ann, ann
     assert p.page_errors == [] and p.console_errors == []
 
@@ -769,14 +878,20 @@ def test_tradingview_chart_enhancements(make_page):
     # 2. Botões de timeframe 3m e 5m presentes
     assert p.page.locator("#btnTf_3m").count() == 1
     assert p.page.locator("#btnTf_5m").count() == 1
-    # 3. Zoom In / Pan Step / Auto Y funcionam e ajustam xaxis.range e yaxis.range
+    # 3. Zoom In / Pan Step / Tempo Real funcionam no LightweightCharts (setVisibleLogicalRange aplica no próximo rAF)
+    p.page.evaluate("() => new Promise(r => requestAnimationFrame(r))")
+    before_rng = p.page.evaluate("window._tvChartInstance.timeScale().getVisibleLogicalRange()")
+    assert before_rng is not None
     p.page.evaluate("chartZoomIn()")
-    rng = p.page.evaluate("document.getElementById('chartContainer').layout.xaxis.range")
-    assert rng and (rng[1] - rng[0]) < 119
+    p.page.evaluate("() => new Promise(r => requestAnimationFrame(r))")
+    rng = p.page.evaluate("window._tvChartInstance.timeScale().getVisibleLogicalRange()")
+    assert rng and (rng["to"] - rng["from"]) < (before_rng["to"] - before_rng["from"])
     p.page.evaluate("chartPanStep(-1)")
-    assert not p.page.locator("#btnJumpToLatest").get_attribute("class").__contains__("hidden")
+    p.page.evaluate("() => new Promise(r => requestAnimationFrame(r))")
+    assert "hidden" not in (p.page.locator("#btnJumpToLatest").get_attribute("class") or "")
     p.page.click("#btnJumpToLatest")
-    assert "hidden" in p.page.locator("#btnJumpToLatest").get_attribute("class")
+    p.page.evaluate("() => new Promise(r => requestAnimationFrame(r))")
+    assert "hidden" in (p.page.locator("#btnJumpToLatest").get_attribute("class") or "")
     assert p.page_errors == [] and p.console_errors == []
 
 

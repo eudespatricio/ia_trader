@@ -3098,16 +3098,39 @@ def api_voice_command():
     return jsonify(res)
 
 
+_SCANNER_CACHE_LOCK = threading.Lock()
+_SCANNER_CACHE_TTL_S = 60.0
+_SCANNER_OPPS_CACHE: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
+
+
+def _get_cached_scanner_opportunities(
+    db_path: str, ttl_s: float = _SCANNER_CACHE_TTL_S
+) -> List[Dict[str, Any]]:
+    """Executa PairScanner.scan_watchlist() com cache TTL thread-safe por caminho absoluto do DB."""
+    cache_key = os.path.abspath(db_path)
+    now_mono = time.monotonic()
+    with _SCANNER_CACHE_LOCK:
+        cached = _SCANNER_OPPS_CACHE.get(cache_key)
+        if cached is not None and (now_mono - cached[0]) < ttl_s:
+            return list(cached[1])
+
+    from pair_scanner import PairScanner
+    scanner = PairScanner(db_path=db_path)
+    opps = scanner.scan_watchlist()
+    payload = [o.to_dict() for o in opps]
+    with _SCANNER_CACHE_LOCK:
+        _SCANNER_OPPS_CACHE[cache_key] = (time.monotonic(), payload)
+    return list(payload)
+
+
 @app.route("/api/scanner/opportunities", methods=["GET"])
 def api_scanner_opportunities():
     """Retorna oportunidades atípicas e alertas de volatilidade detectados pelo PairScanner."""
     try:
-        from pair_scanner import PairScanner
-        scanner = PairScanner(db_path=DB_PATH)
-        # Retorna cache recente ou lista vazia
-        return jsonify([o.to_dict() for o in scanner.cached_opportunities])
+        return jsonify(_get_cached_scanner_opportunities(DB_PATH))
     except Exception as e:
-        return jsonify([]), 200
+        logger.warning(f"Erro ao obter oportunidades do PairScanner ({DB_PATH}): {e}")
+        return jsonify({"error": str(e)}), 500
 
 
 # ============================================================================

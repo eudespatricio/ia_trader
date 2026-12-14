@@ -1,0 +1,513 @@
+{
+  "wave": "S10-A",
+  "block": "Block 1 — Field Probes (Shadow Arbiter agy CLI + .joblib Rollback)",
+  "generated_at_utc": "2026-12-14T19:34:34.491210+00:00",
+  "total_duration_s": 46.598,
+  "all_passed": true,
+  "live_models_sha256_before": {
+    "lgbm_model_v1": "96eaac2dc0aa0d717508ea3acd3df73170ae920439a266e97a4cecf14e264da5",
+    "rf_model_v1": "916cc09e4bc638187101181cd43cf72fbd82eaa3f1d549bf30012588d58a1a5d",
+    "lgbm_15m_v1": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+    "rf_15m_v1": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4"
+  },
+  "live_models_sha256_after": {
+    "lgbm_model_v1": "96eaac2dc0aa0d717508ea3acd3df73170ae920439a266e97a4cecf14e264da5",
+    "rf_model_v1": "916cc09e4bc638187101181cd43cf72fbd82eaa3f1d549bf30012588d58a1a5d",
+    "lgbm_15m_v1": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+    "rf_15m_v1": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4"
+  },
+  "live_models_byte_identical": true,
+  "probe_1a_shadow_arbiter": {
+    "passed": true,
+    "agy_binary": "/home/eudespatricio/.local/bin/agy",
+    "target_model": "gemini-4-hydrogen-low",
+    "loop_budget_note": "Scoped LLM_ARBITER_LOOP_BUDGET_S=30.0 (default 9.75s < ~10-12s real agy latency; main loop stays non-blocking in shadow).",
+    "bars_evaluated": [
+      {
+        "cf_id": "DIRECTIONAL:ETHUSDT:BUY:1797238800000:committee_disagree",
+        "symbol": "ETHUSDT",
+        "bar_id": 499232,
+        "candle_ts": 1797235200000,
+        "candles_count": 320,
+        "regime": "SIDEWAYS_RANGE",
+        "reject_stage": "committee_disagree",
+        "base_direction": "HOLD"
+      },
+      {
+        "cf_id": "DIRECTIONAL:BTCUSDT:BUY:1797202800000:committee_disagree",
+        "symbol": "BTCUSDT",
+        "bar_id": 499222,
+        "candle_ts": 1797199200000,
+        "candles_count": 320,
+        "regime": "SIDEWAYS_RANGE",
+        "reject_stage": "committee_disagree",
+        "base_direction": "HOLD"
+      },
+      {
+        "cf_id": "DIRECTIONAL:ETHUSDT:BUY:1797224400000:committee_disagree",
+        "symbol": "ETHUSDT",
+        "bar_id": 499228,
+        "candle_ts": 1797220800000,
+        "candles_count": 320,
+        "regime": "SIDEWAYS_RANGE",
+        "reject_stage": "committee_disagree",
+        "base_direction": "HOLD"
+      },
+      {
+        "cf_id": "DIRECTIONAL:ETHUSDT:BUY:1797220800000:committee_disagree",
+        "symbol": "ETHUSDT",
+        "bar_id": 499227,
+        "candle_ts": 1797217200000,
+        "candles_count": 320,
+        "regime": "SIDEWAYS_RANGE",
+        "reject_stage": "committee_disagree",
+        "base_direction": "HOLD"
+      }
+    ],
+    "loop_timings": [
+      {
+        "symbol": "ETHUSDT",
+        "bar_id": 499232,
+        "candle_ts": 1797235200000,
+        "loop_duration_s": 0.0346
+      },
+      {
+        "symbol": "BTCUSDT",
+        "bar_id": 499222,
+        "candle_ts": 1797199200000,
+        "loop_duration_s": 0.035
+      },
+      {
+        "symbol": "ETHUSDT",
+        "bar_id": 499228,
+        "candle_ts": 1797220800000,
+        "loop_duration_s": 0.0301
+      },
+      {
+        "symbol": "ETHUSDT",
+        "bar_id": 499227,
+        "candle_ts": 1797217200000,
+        "loop_duration_s": 0.03
+      }
+    ],
+    "max_loop_s": 0.035,
+    "loop_non_blocking_under_15s": true,
+    "real_agy_subprocess_calls": 4,
+    "agy_call_metrics": [
+      {
+        "model": "gemini-4-hydrogen-low",
+        "duration_s": 11.4826
+      },
+      {
+        "model": "gemini-4-hydrogen-low",
+        "duration_s": 11.4211
+      },
+      {
+        "model": "gemini-4-hydrogen-low",
+        "duration_s": 10.8577
+      },
+      {
+        "model": "gemini-4-hydrogen-low",
+        "duration_s": 9.6004
+      }
+    ],
+    "async_agy_total_wall_s": 43.5005,
+    "dedup_check": {
+      "passed": true,
+      "symbol": "ETHUSDT",
+      "bar_id": 499227,
+      "re_evaluated_by_daemon": true,
+      "extra_agy_subprocess_calls": 0,
+      "dedup_loop_duration_s": 0.0317
+    },
+    "telemetry_and_logs": {
+      "passed": true,
+      "shadow_arbiter_1h_log_count": 4,
+      "consensus_shadow_log_count": 4,
+      "error_or_critical_log_count": 0,
+      "shadow_1h_log_samples": [
+        "[SHADOW ARBITER 1H] ETHUSDT bar=499232 base=HOLD llm=HOLD conf=0.62 model=gemini-4-hydrogen-low fallback=False | Regime SIDEWAYS_RANGE com base HOLD (-0.184) e metade dos agentes neutros (RiskSentinel, Sentiment, OnChain). Embora Ord",
+        "[SHADOW ARBITER 1H] BTCUSDT bar=499222 base=HOLD llm=HOLD conf=0.65 model=gemini-4-hydrogen-low fallback=False | Regime SIDEWAYS_RANGE com 4 de 6 agentes em HOLD (RiskSentinel, OrderFlow, Sentiment e OnChain) e conflito direto entre ",
+        "[SHADOW ARBITER 1H] ETHUSDT bar=499228 base=HOLD llm=HOLD conf=0.65 model=gemini-4-hydrogen-low fallback=False | Regime SIDEWAYS_RANGE com 4 agentes em HOLD (RiskSentinel, OrderFlow, Sentiment e OnChain) e conflito direto entre Macro",
+        "[SHADOW ARBITER 1H] ETHUSDT bar=499227 base=HOLD llm=HOLD conf=0.65 model=gemini-4-hydrogen-low fallback=False | Regime SIDEWAYS_RANGE com maioria dos agentes em HOLD (RiskSentinel, OrderFlow, Sentiment e OnChain) e conflito direto e"
+      ],
+      "audits": [
+        {
+          "mode": "shadow",
+          "regime": "SIDEWAYS_RANGE",
+          "base_direction": "HOLD",
+          "base_confidence": 0.5,
+          "aggregated_score": -0.1844212685849174,
+          "llm_direction": "HOLD",
+          "llm_confidence": 0.62,
+          "llm_rationale": "Regime SIDEWAYS_RANGE com base HOLD (-0.184) e metade dos agentes neutros (RiskSentinel, Sentiment, OnChain). Embora OrderFlow (0.68) e Macro (0.83) apontem SELL e o TechnicalAgent (BUY) tenha proba_sell (0.400) > proba_buy (0.345), o conflito direcional e o Fear & Greed extremo (7.0) favorecem cautela e preservação de capital em HOLD.",
+          "llm_model": "gemini-4-hydrogen-low",
+          "fallback": false,
+          "error_kind": null,
+          "would_veto": false
+        },
+        {
+          "mode": "shadow",
+          "regime": "SIDEWAYS_RANGE",
+          "base_direction": "HOLD",
+          "base_confidence": 0.5,
+          "aggregated_score": 0.06680590850061247,
+          "llm_direction": "HOLD",
+          "llm_confidence": 0.65,
+          "llm_rationale": "Regime SIDEWAYS_RANGE com 4 de 6 agentes em HOLD (RiskSentinel, OrderFlow, Sentiment e OnChain) e conflito direto entre TechnicalAgent (BUY, porém com proba_sell 0.304 > proba_buy 0.264 e próximo à resistência) e MacroAgent (SELL, conf 0.73, VIX 23.25). Sem assimetria favorável para exposição direcional.",
+          "llm_model": "gemini-4-hydrogen-low",
+          "fallback": false,
+          "error_kind": null,
+          "would_veto": false
+        },
+        {
+          "mode": "shadow",
+          "regime": "SIDEWAYS_RANGE",
+          "base_direction": "HOLD",
+          "base_confidence": 0.5,
+          "aggregated_score": 0.04591618683597593,
+          "llm_direction": "HOLD",
+          "llm_confidence": 0.65,
+          "llm_rationale": "Regime SIDEWAYS_RANGE com 4 agentes em HOLD (RiskSentinel, OrderFlow, Sentiment e OnChain) e conflito direto entre MacroAgent (SELL, conf=0.83, VIX=23.25, S&P500=-3.16%) e TechnicalAgent (BUY, conf=0.63, mas com proba_sell 0.303 > proba_buy 0.266). Sem consenso direcional seguro; manter posição neutra.",
+          "llm_model": "gemini-4-hydrogen-low",
+          "fallback": false,
+          "error_kind": null,
+          "would_veto": false
+        },
+        {
+          "mode": "shadow",
+          "regime": "SIDEWAYS_RANGE",
+          "base_direction": "HOLD",
+          "base_confidence": 0.5,
+          "aggregated_score": 0.043052583672397546,
+          "llm_direction": "HOLD",
+          "llm_confidence": 0.65,
+          "llm_rationale": "Regime SIDEWAYS_RANGE com maioria dos agentes em HOLD (RiskSentinel, OrderFlow, Sentiment e OnChain) e conflito direto entre MacroAgent (SELL, conf=0.83, VIX=23.25, S&P500=-3.16%) e TechnicalAgent (BUY, conf=0.63, porém com proba_sell 0.373 > proba_buy 0.328). A ausência de consenso direcional e o cenário macro restritivo favorecem a preservação de capital em HOLD.",
+          "llm_model": "gemini-4-hydrogen-low",
+          "fallback": false,
+          "error_kind": null,
+          "would_veto": false
+        }
+      ]
+    },
+    "p0_hold_non_invention_guard": {
+      "passed": true,
+      "cases": [
+        {
+          "mode": "shadow",
+          "llm_suggested": "BUY",
+          "final_direction": "HOLD",
+          "llm_arbitrated": false,
+          "passed": true
+        },
+        {
+          "mode": "shadow",
+          "llm_suggested": "SELL",
+          "final_direction": "HOLD",
+          "llm_arbitrated": false,
+          "passed": true
+        },
+        {
+          "mode": "active",
+          "llm_suggested": "BUY",
+          "final_direction": "HOLD",
+          "llm_arbitrated": false,
+          "passed": true
+        },
+        {
+          "mode": "active",
+          "llm_suggested": "SELL",
+          "final_direction": "HOLD",
+          "llm_arbitrated": false,
+          "passed": true
+        }
+      ]
+    },
+    "rate_limit_60s_cooldown": {
+      "passed": true,
+      "cooldown_s": 60.0,
+      "initial_error_kind": "rate_limit",
+      "rate_limit_mono_recorded": true,
+      "immediate_retry_extra_subproc_calls": 0,
+      "post_61s_resumed_subproc_calls": 1,
+      "post_61s_fallback": false,
+      "rate_limit_mono_cleared_after_resume": true
+    }
+  },
+  "probe_1b_joblib_rollback": {
+    "passed": true,
+    "rolled_back_prefixes": [
+      "lgbm_model_v1",
+      "rf_model_v1",
+      "lgbm_15m_v1",
+      "rf_15m_v1"
+    ],
+    "skipped": {},
+    "os_replace_count": 4,
+    "os_replace_targets": [
+      "lgbm_model_v1.joblib",
+      "rf_model_v1.joblib",
+      "lgbm_15m_v1.joblib",
+      "rf_15m_v1.joblib"
+    ],
+    "real_archive_audit": {
+      "lgbm_model_v1": [
+        {
+          "file": "lgbm_model_v1_20261214T180346Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "d0873e7c8e5db762d24baebf1e2c9ed7cb1a5ae41b7a163c26cde006a0f54acf"
+        },
+        {
+          "file": "lgbm_model_v1_20261129T132059Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "7918b14bfedf75cf8d7a93ef0f89d6ffff534ee6c001508e1a288d2020d085f5"
+        },
+        {
+          "file": "lgbm_model_v1_20261124T174515Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "4878759b7bc019df946319e71bfd0c9d84f1a7c6fc633acf68a6e42f1e8fb1f1"
+        },
+        {
+          "file": "lgbm_model_v1_20261117T215337Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "ef388e9ef6c83fe8c739c041d0d224b5ef08fa9b376783a4b427b23bd4d2c776"
+        },
+        {
+          "file": "lgbm_model_v1_20261111T231642Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "ad8f81401d72648b8e7ec43bb01c020f5127a41fb733c2bf3ab289f4f5011aec"
+        },
+        {
+          "file": "lgbm_model_v1_20261108T204400Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "0eeb13248cdb5db751c75a4ace40c539f91a909e569c537f7b50d719a7a7c7c7"
+        },
+        {
+          "file": "lgbm_model_v1_20261031T191648Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "2656256cacdc1d59642de247e00974fc3cfd92e3b192647b867d9e9b2c6e9dbe"
+        },
+        {
+          "file": "lgbm_model_v1_20261027T183916Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "d515c5027e360c092debfc5f34a25288aebeea3ad28226db9f87ec3768604141"
+        },
+        {
+          "file": "lgbm_model_v1_20261024T225142Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "186372af272de8b43372178438d959782b11737ad239d71ba3bb6b5c238c98fc"
+        },
+        {
+          "file": "lgbm_model_v1_20261024T223844Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "408645cd92e8fe611d1c5b46b3d55cac26decf894ff753a54e4dfc44994bf86d"
+        }
+      ],
+      "rf_model_v1": [
+        {
+          "file": "rf_model_v1_20261214T181425Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "353b3ef0aca94a4fdc3a1948d32d391881c5a54f92d1ba84f934d3885898985d"
+        },
+        {
+          "file": "rf_model_v1_20261129T132254Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "a001a2544d1ecc7756bffa3516378d2c6e2ea1d08a832995490d5b201523a063"
+        },
+        {
+          "file": "rf_model_v1_20261124T174559Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "29c43155eb550b184ce65ae3327bb457c60954f534268621d00f595455596f55"
+        },
+        {
+          "file": "rf_model_v1_20261108T204456Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "d305082b34c1c3784a90e08c38dcde9f894a36ba6b95ad913c3a97de864eb3b1"
+        },
+        {
+          "file": "rf_model_v1_20261108T204413Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "6a357e5171b2ab60c1ed4b550afd82fc524847fdefbe727d5286d5066fd5b147"
+        },
+        {
+          "file": "rf_model_v1_20261024T225152Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "d0f1900b4920c8763d1c5ba6fbc2867bda5070063e01a6fa0cd854e48e5e6ddb"
+        },
+        {
+          "file": "rf_model_v1_20261024T223848Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "58b4f6601e70c87250114fb9c31bc26e593e3bf4183f623ecefe34fba6761864"
+        }
+      ],
+      "lgbm_15m_v1": [
+        {
+          "file": "lgbm_15m_v1_20261202T184652Z.joblib",
+          "valid": true,
+          "reason": "ok",
+          "sha256": "507bb8f90a586deba7fb64d16325de557091acc29c660da1201025ae4b46f58b"
+        },
+        {
+          "file": "lgbm_15m_v1_20261202T180434Z.joblib",
+          "valid": true,
+          "reason": "ok",
+          "sha256": "f76f3908546243e9c7f421977d1b46e47064afa7fc9b20b17082e99b8b85c152"
+        },
+        {
+          "file": "lgbm_15m_v1_20261201T180519Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "58f59c2860dc16ff54cb29a65bd187d5acb403ff8fd4027af5b388a906464248"
+        }
+      ],
+      "rf_15m_v1": [
+        {
+          "file": "rf_15m_v1_20261202T184715Z.joblib",
+          "valid": true,
+          "reason": "ok",
+          "sha256": "d309cf4412476f52117d615a79b1399194cfa71749f2250cd0a6ff302ff8da55"
+        },
+        {
+          "file": "rf_15m_v1_20261202T180445Z.joblib",
+          "valid": true,
+          "reason": "ok",
+          "sha256": "9d9e9939c65839d0b72c9975010128d3d9f6379eac1847bf40ca29d39af7e374"
+        },
+        {
+          "file": "rf_15m_v1_20261201T180533Z.joblib",
+          "valid": false,
+          "reason": "dead_ml_features_present",
+          "sha256": "0d5115769d25332f42bc7d8906907ce2ca4b501903af4be009c42897401d31ef"
+        }
+      ]
+    },
+    "tmp_archive_candidates": {
+      "lgbm_model_v1": {
+        "source": "cloned_live_bundle_with_archive_metadata",
+        "archive_file": "lgbm_model_v1_20261214T183000Z.joblib",
+        "archive_sha256": "b860aa068d49cb248b1871d6d85d6b437548edd6c6ad88ea97195993d0a7cb84",
+        "note": "All real archives rejected (['dead_ml_features_present']); saved valid cloned bundle with distinct archive_probe_tag."
+      },
+      "rf_model_v1": {
+        "source": "cloned_live_bundle_with_archive_metadata",
+        "archive_file": "rf_model_v1_20261214T183000Z.joblib",
+        "archive_sha256": "f148e539e0038e283d645e607d2faf0962627bab3cfe0b439b57bc0247907933",
+        "note": "All real archives rejected (['dead_ml_features_present']); saved valid cloned bundle with distinct archive_probe_tag."
+      },
+      "lgbm_15m_v1": {
+        "source": "real_archive",
+        "archive_file": "lgbm_15m_v1_20261202T184652Z.joblib",
+        "archive_sha256": "507bb8f90a586deba7fb64d16325de557091acc29c660da1201025ae4b46f58b",
+        "note": "Copied valid real archive lgbm_15m_v1_20261202T184652Z.joblib"
+      },
+      "rf_15m_v1": {
+        "source": "real_archive",
+        "archive_file": "rf_15m_v1_20261202T184715Z.joblib",
+        "archive_sha256": "d309cf4412476f52117d615a79b1399194cfa71749f2250cd0a6ff302ff8da55",
+        "note": "Copied valid real archive rf_15m_v1_20261202T184715Z.joblib"
+      }
+    },
+    "sha256_pre_rollback": {
+      "lgbm_model_v1": "96eaac2dc0aa0d717508ea3acd3df73170ae920439a266e97a4cecf14e264da5",
+      "rf_model_v1": "916cc09e4bc638187101181cd43cf72fbd82eaa3f1d549bf30012588d58a1a5d",
+      "lgbm_15m_v1": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+      "rf_15m_v1": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4"
+    },
+    "sha256_post_rollback": {
+      "lgbm_model_v1": "b860aa068d49cb248b1871d6d85d6b437548edd6c6ad88ea97195993d0a7cb84",
+      "rf_model_v1": "f148e539e0038e283d645e607d2faf0962627bab3cfe0b439b57bc0247907933",
+      "lgbm_15m_v1": "507bb8f90a586deba7fb64d16325de557091acc29c660da1201025ae4b46f58b",
+      "rf_15m_v1": "d309cf4412476f52117d615a79b1399194cfa71749f2250cd0a6ff302ff8da55"
+    },
+    "quarantine_verification": {
+      "lgbm_model_v1": {
+        "quarantine_file": "lgbm_model_v1_degraded_20261214T193433Z.joblib",
+        "quarantine_sha256": "96eaac2dc0aa0d717508ea3acd3df73170ae920439a266e97a4cecf14e264da5",
+        "matches_pre_rollback": true
+      },
+      "rf_model_v1": {
+        "quarantine_file": "rf_model_v1_degraded_20261214T193434Z.joblib",
+        "quarantine_sha256": "916cc09e4bc638187101181cd43cf72fbd82eaa3f1d549bf30012588d58a1a5d",
+        "matches_pre_rollback": true
+      },
+      "lgbm_15m_v1": {
+        "quarantine_file": "lgbm_15m_v1_degraded_20261214T193434Z.joblib",
+        "quarantine_sha256": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+        "matches_pre_rollback": true
+      },
+      "rf_15m_v1": {
+        "quarantine_file": "rf_15m_v1_degraded_20261214T193434Z.joblib",
+        "quarantine_sha256": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4",
+        "matches_pre_rollback": true
+      }
+    },
+    "cache_invalidation": {
+      "technical_agent_1h_invalidate_calls": 1,
+      "technical_agent_1h_cleared_on_rollback": true,
+      "technical_agent_1h_signature_updated": true,
+      "technical_agent_1h_eval_directions": [
+        "HOLD",
+        "HOLD"
+      ],
+      "daemon_15m_callback_prefixes": [
+        "lgbm_model_v1",
+        "rf_model_v1",
+        "lgbm_15m_v1",
+        "rf_15m_v1"
+      ],
+      "daemon_15m_signature_updated": true,
+      "daemon_15m_probs_before": [
+        0.3899,
+        0.3431
+      ],
+      "daemon_15m_probs_after": [
+        0.206,
+        0.4722
+      ]
+    },
+    "sqlite_events": [
+      {
+        "event_type": "DEGRADATION_ROLLBACK_ACTIVATED",
+        "state": "CLEAR",
+        "reason": "DEGRADAÇÃO DETECTADA: Win Rate=20.0% e Profit Factor=0.40 abaixo do limiar de segurança em janela móvel n=15. Ativando rollback para modo defensivo ultra-conservador.",
+        "actions_json": "[\"ROLLBACK_TO_DEFENSIVE_MODE\"]"
+      },
+      {
+        "event_type": "MODEL_ARTIFACT_ROLLBACK",
+        "state": "CLEAR",
+        "reason": "Artefatos ML revertidos para backup em archive/: lgbm_model_v1, rf_model_v1, lgbm_15m_v1, rf_15m_v1",
+        "actions_json": "[\"MODEL_ARTIFACT_ROLLBACK\", \"lgbm_model_v1\", \"rf_model_v1\", \"lgbm_15m_v1\", \"rf_15m_v1\"]"
+      }
+    ],
+    "live_models_sha256_before": {
+      "lgbm_model_v1": "96eaac2dc0aa0d717508ea3acd3df73170ae920439a266e97a4cecf14e264da5",
+      "rf_model_v1": "916cc09e4bc638187101181cd43cf72fbd82eaa3f1d549bf30012588d58a1a5d",
+      "lgbm_15m_v1": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+      "rf_15m_v1": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4"
+    },
+    "live_models_sha256_after": {
+      "lgbm_model_v1": "96eaac2dc0aa0d717508ea3acd3df73170ae920439a266e97a4cecf14e264da5",
+      "rf_model_v1": "916cc09e4bc638187101181cd43cf72fbd82eaa3f1d549bf30012588d58a1a5d",
+      "lgbm_15m_v1": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+      "rf_15m_v1": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4"
+    },
+    "live_models_byte_identical": true
+  }
+}

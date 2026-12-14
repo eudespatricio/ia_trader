@@ -7,14 +7,16 @@ import os
 import sys
 import time
 import sqlite3
+from typing import Optional
 
 DB_PATH = "datasets/market_cache.db"
 
-def reset_simulation(initial_capital: float = 10000.0):
-    print(f"🔄 Iniciando reset da simulação em {DB_PATH} com carteira de ${initial_capital:,.2f} USD...")
-    os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
+def reset_simulation(initial_capital: float = 10000.0, db_path: Optional[str] = None):
+    target_db = db_path or DB_PATH
+    print(f"🔄 Iniciando reset da simulação em {target_db} com carteira de ${initial_capital:,.2f} USD...")
+    os.makedirs(os.path.dirname(os.path.abspath(target_db)), exist_ok=True)
     
-    conn = sqlite3.connect(DB_PATH, timeout=15.0)
+    conn = sqlite3.connect(target_db, timeout=15.0)
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA synchronous = NORMAL")
     
@@ -67,7 +69,7 @@ def reset_simulation(initial_capital: float = 10000.0):
     try:
         sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
         from rollback_guard import RollbackGuard
-        guard = RollbackGuard(db_path=DB_PATH)
+        guard = RollbackGuard(db_path=target_db)
         guard.reset_circuit_breaker(operator_note="Reset para início de demonstração oficial")
         print("   ✓ Circuit Breakers resetados para estado CLEAR.")
     except Exception as e:
@@ -75,7 +77,7 @@ def reset_simulation(initial_capital: float = 10000.0):
 
     # 4. Checkpoint do WAL
     try:
-        chk_conn = sqlite3.connect(DB_PATH, timeout=5.0)
+        chk_conn = sqlite3.connect(target_db, timeout=5.0)
         chk_conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
         chk_conn.execute("PRAGMA optimize")
         chk_conn.close()

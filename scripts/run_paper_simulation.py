@@ -2799,6 +2799,8 @@ class PaperTradingDaemon:
                 if hasattr(core_obj, "evaluate_multi_strategy_async") and not sync_overridden:
                     if self.directional_arbiter_mode == "active":
                         already_audited = (sym, int(bar_id)) in self._arbiter_audited_bars
+                        judge_obj = getattr(core_obj, "consensus_judge", None)
+                        prev_audit = getattr(judge_obj, "last_audit_record", None)
                         eval_res = await core_obj.evaluate_multi_strategy_async(
                             symbol=sym,
                             current_price=close,
@@ -2810,7 +2812,16 @@ class PaperTradingDaemon:
                             audit_hold_discordance=self.arbiter_audit_hold_discordance,
                             llm_timeout_override=self.arbiter_loop_budget_s,
                         )
-                        if not already_audited:
+                        new_audit = getattr(judge_obj, "last_audit_record", None)
+                        active_dir_sig = eval_res.get("directional_signal") or {}
+                        if not already_audited and (
+                            (new_audit is not None and new_audit is not prev_audit)
+                            or bool(active_dir_sig.get("llm_arbitrated", False))
+                            or (
+                                "evaluate_multi_strategy_async" in core_dict
+                                and self._signal_has_arbiter_discordance(active_dir_sig)
+                            )
+                        ):
                             self._mark_arbiter_bar_audited(sym, bar_id)
                     else:
                         eval_res = await core_obj.evaluate_multi_strategy_async(
@@ -3649,6 +3660,51 @@ class PaperTradingDaemon:
             }
         self._arbiter_audited_bars.add((sym, int(bar_id)))
 
+    @staticmethod
+    def _extract_arbiter_signals(dir_sig: Optional[Dict[str, Any]]) -> List[AgentSignal]:
+        if not isinstance(dir_sig, dict):
+            return []
+        raw_agents = dir_sig.get("contributing_agents") or []
+        if not isinstance(raw_agents, (list, tuple)):
+            return []
+        signals: List[AgentSignal] = []
+        for entry in raw_agents:
+            if not isinstance(entry, dict) or not entry.get("agent_name"):
+                continue
+            try:
+                signals.append(
+                    AgentSignal(
+                        agent_name=str(entry["agent_name"]),
+                        direction=str(entry.get("direction", "HOLD")),
+                        confidence=float(entry.get("confidence", 0.5)),
+                        weight=float(entry.get("weight", 1.0)),
+                        rationale=str(entry.get("rationale", "")),
+                        is_veto=bool(entry.get("is_veto", False)),
+                        metrics=dict(entry.get("metrics") or {}),
+                    )
+                )
+            except Exception as exc:
+                logger.debug(
+                    "Ignorando entrada malformada em contributing_agents para árbitro: %s (%r)",
+                    exc,
+                    entry,
+                )
+                continue
+        return signals
+
+    def _signal_has_arbiter_discordance(
+        self,
+        dir_sig: Optional[Dict[str, Any]],
+        signals: Optional[List[AgentSignal]] = None,
+    ) -> bool:
+        if not isinstance(dir_sig, dict) or bool(dir_sig.get("is_vetoed", False)):
+            return False
+        if dir_sig.get("direction") not in ("BUY", "SELL") and not self.arbiter_audit_hold_discordance:
+            return False
+        parsed = self._extract_arbiter_signals(dir_sig) if signals is None else signals
+        dirs = {s.direction for s in parsed if s.direction in ("BUY", "SELL") and s.confidence >= 0.60}
+        return len(dirs) > 1
+
     def _schedule_shadow_arbiter_audit(
         self,
         *,
@@ -3666,33 +3722,13 @@ class PaperTradingDaemon:
         if judge is None or llm_assistant is None or not getattr(llm_assistant, "enabled", False):
             return
         dir_sig = eval_res.get("directional_signal") or {}
-        if dir_sig.get("is_vetoed", False):
+        if not isinstance(dir_sig, dict) or dir_sig.get("is_vetoed", False):
             return
         if dir_sig.get("direction") not in ("BUY", "SELL") and not self.arbiter_audit_hold_discordance:
             return
 
-        raw_agents = dir_sig.get("contributing_agents") or []
-        signals: List[AgentSignal] = []
-        for entry in raw_agents:
-            if not isinstance(entry, dict) or not entry.get("agent_name"):
-                continue
-            try:
-                signals.append(
-                    AgentSignal(
-                        agent_name=str(entry["agent_name"]),
-                        direction=str(entry.get("direction", "HOLD")),
-                        confidence=float(entry.get("confidence", 0.5)),
-                        weight=float(entry.get("weight", 1.0)),
-                        rationale=str(entry.get("rationale", "")),
-                        is_veto=bool(entry.get("is_veto", False)),
-                        metrics=dict(entry.get("metrics") or {}),
-                    )
-                )
-            except Exception:
-                continue
-
-        dirs = {s.direction for s in signals if s.direction in ("BUY", "SELL") and s.confidence >= 0.60}
-        if len(dirs) <= 1:
+        signals = self._extract_arbiter_signals(dir_sig)
+        if not self._signal_has_arbiter_discordance(dir_sig, signals=signals):
             return
 
         self._mark_arbiter_bar_audited(sym, bar_id)

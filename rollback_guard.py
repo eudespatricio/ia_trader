@@ -296,7 +296,8 @@ class RollbackGuard:
                             live_clean = DEAD_ML_FEATURES.isdisjoint(str(x) for x in live_feats)
                         raw_lt = live_payload.get("model_type")
                         live_model_type = str(raw_lt).lower() if raw_lt is not None else None
-                except Exception:
+                except Exception as exc:
+                    logger.warning(f"Falha ao carregar artefato live {live_path} durante rollback: {exc}")
                     live_valid = False
 
             candidates = glob.glob(os.path.join(arch_dir, f"{prefix}_*.joblib"))
@@ -572,7 +573,12 @@ class RollbackGuard:
                 reason = f"RECUPERAÇÃO DA DEGRADAÇÃO CONFIRMADA: Win Rate da janela móvel={rolling_wr:.1f}% e Profit Factor={rolling_pf:.2f} restauraram patamares seguros. Retornando para política de risco normal."
                 self.status.is_rollback_active = False
                 self.active_policy = RiskPolicy()
-                self.status.actions_taken = [a for a in self.status.actions_taken if a != "ROLLBACK_TO_DEFENSIVE_MODE"]
+                rollback_action_tags = {
+                    "ROLLBACK_TO_DEFENSIVE_MODE",
+                    "MODEL_ARTIFACT_ROLLBACK",
+                    "MODEL_ROLLBACK_SKIPPED",
+                }
+                self.status.actions_taken = [a for a in self.status.actions_taken if a not in rollback_action_tags]
                 self._log_event("DEGRADATION_ROLLBACK_RECOVERED", reason, current_dd, active_losses, actions=["ROLLBACK_RECOVERED"])
                 self._persist_state()
                 logger.info(f"🟢 {reason}")

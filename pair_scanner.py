@@ -25,6 +25,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from db_conn import connect as _db_connect
+
 logger = logging.getLogger("ia_trader.pair_scanner")
 if not logger.handlers:
     handler = logging.StreamHandler(sys.stdout)
@@ -160,6 +162,62 @@ class PairScanner:
 
         return None
 
+    def _load_15m_candles_ro(self, symbol: str, limit: int = 96) -> pd.DataFrame:
+        """Lê as últimas velas de 15m do SQLite em modo estritamente read-only (binance preferencial)."""
+        if not self.db_path or not os.path.exists(self.db_path):
+            return pd.DataFrame()
+
+        sym = str(symbol or "").strip().upper()
+        if not sym:
+            return pd.DataFrame()
+
+        lim = max(1, int(limit))
+        uri = f"file:{os.path.abspath(self.db_path)}?mode=ro"
+        with _db_connect(uri, uri=True, timeout=5.0) as conn:
+            tbl = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='candles'"
+            ).fetchone()
+            if not tbl:
+                return pd.DataFrame()
+
+            df = pd.read_sql_query(
+                "SELECT timestamp, open, high, low, close, volume "
+                "FROM candles WHERE symbol = ? AND timeframe = '15m' AND exchange = 'binance' "
+                "ORDER BY timestamp DESC LIMIT ?",
+                conn,
+                params=(sym, lim),
+            )
+            if df.empty:
+                ex_row = conn.execute(
+                    "SELECT exchange FROM candles WHERE symbol = ? AND timeframe = '15m' "
+                    "GROUP BY exchange ORDER BY MAX(timestamp) DESC LIMIT 1",
+                    (sym,),
+                ).fetchone()
+                if ex_row and ex_row[0]:
+                    df = pd.read_sql_query(
+                        "SELECT timestamp, open, high, low, close, volume "
+                        "FROM candles WHERE symbol = ? AND timeframe = '15m' AND exchange = ? "
+                        "ORDER BY timestamp DESC LIMIT ?",
+                        conn,
+                        params=(sym, ex_row[0], lim),
+                    )
+                else:
+                    df = pd.read_sql_query(
+                        "SELECT timestamp, open, high, low, close, volume "
+                        "FROM candles WHERE symbol = ? AND timeframe = '15m' "
+                        "ORDER BY timestamp DESC LIMIT ?",
+                        conn,
+                        params=(sym, lim),
+                    )
+
+        if df.empty:
+            return df
+        return (
+            df.drop_duplicates(subset=["timestamp"], keep="first")
+            .sort_values("timestamp", ascending=True)
+            .reset_index(drop=True)
+        )
+
     def scan_watchlist(self, symbols_or_candles: Any = None) -> List[VolatilityOpportunity]:
         """
         Executa a varredura em um lote de pares e retorna as oportunidades ranqueadas.
@@ -169,21 +227,22 @@ class PairScanner:
 
         if isinstance(symbols_or_candles, dict):
             for symbol, df in symbols_or_candles.items():
-                opp = self.analyze_pair_candles(symbol, df)
-                if opp is not None:
-                    opps.append(opp)
+                try:
+                    opp = self.analyze_pair_candles(symbol, df)
+                    if opp is not None:
+                        opps.append(opp)
+                except Exception as exc:
+                    logger.warning(f"Erro ao analisar velas em memória de {symbol}: {exc}")
         elif isinstance(symbols_or_candles, list):
-            from data.data_loader import DataLoader
-            loader = DataLoader(db_path=self.db_path)
             for symbol in symbols_or_candles:
                 try:
-                    df = loader.get_cached_candles(symbol, "15m", limit=96)
+                    df = self._load_15m_candles_ro(symbol, limit=96)
                     if not df.empty:
                         opp = self.analyze_pair_candles(symbol, df)
                         if opp is not None:
                             opps.append(opp)
-                except Exception:
-                    continue
+                except Exception as exc:
+                    logger.warning(f"Erro ao escanear velas 15m de {symbol} em {self.db_path}: {exc}")
         elif symbols_or_candles is None:
             return self.scan_watchlist(self.DEFAULT_WATCHLIST)
 

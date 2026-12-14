@@ -136,7 +136,15 @@ class VoiceCommandDispatcher:
 
     def _handle_recent_trades(self) -> Dict[str, Any]:
         try:
-            with _db_connect(self.db_path, timeout=5.0) as conn:
+            if not self.db_path or not os.path.exists(self.db_path):
+                return {
+                    "status": "SUCCESS",
+                    "command_type": "RECENT_TRADES",
+                    "response": "Ainda não há operações registradas no histórico recente.",
+                    "data": [],
+                }
+            uri = f"file:{os.path.abspath(self.db_path)}?mode=ro"
+            with _db_connect(uri, uri=True, timeout=5.0) as conn:
                 conn.row_factory = sqlite3.Row
                 table_check = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='paper_trades'").fetchone()
                 if not table_check:
@@ -210,22 +218,138 @@ class VoiceCommandDispatcher:
             }
 
     def _handle_explain_latest(self) -> Dict[str, Any]:
-        from educational_module import EducationalExplainer
-        explainer = EducationalExplainer()
-        sample = {
-            "symbol": "BTCUSDT",
-            "direction": "BUY",
-            "entry_price": 63400.0,
-            "stop_loss": 62800.0,
-            "take_profit": 65200.0,
-            "rationale": "Liquidity Sweep de mínimas anteriores com confluência de Fair Value Gap mitigado e absorção no Order Book.",
-            "regime": "BULL_TREND"
-        }
-        res = explainer.explain_trade_decision(sample)
-        return {
-            "status": "SUCCESS",
-            "command_type": "EXPLAIN_LATEST",
-            "response": res["narrative"],
-            "data": res,
-            "action_executed": "EXPLAIN_TRADE"
-        }
+        if not self.db_path or not os.path.exists(self.db_path):
+            return {
+                "status": "ERROR",
+                "command_type": "EXPLAIN_LATEST",
+                "response": "Banco de dados indisponível para explicar a última operação.",
+                "data": None,
+                "action_executed": None,
+            }
+
+        try:
+            uri = f"file:{os.path.abspath(self.db_path)}?mode=ro"
+            trade_payload: Optional[Dict[str, Any]] = None
+            with _db_connect(uri, uri=True, timeout=5.0) as conn:
+                conn.row_factory = sqlite3.Row
+                tables = {
+                    r["name"]
+                    for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+                }
+
+                current_regime = "NEUTRAL"
+                market_rationale = ""
+                if "market_regime" in tables:
+                    reg_row = conn.execute(
+                        "SELECT regime, rationale FROM market_regime ORDER BY timestamp DESC LIMIT 1"
+                    ).fetchone()
+                    if reg_row:
+                        current_regime = str(reg_row["regime"] or "NEUTRAL")
+                        market_rationale = str(reg_row["rationale"] or "")
+
+                # 1. Posição mais recente (OPEN primeiro, senão fechada)
+                if "paper_positions" in tables:
+                    pos_row = conn.execute(
+                        "SELECT * FROM paper_positions WHERE UPPER(status) = 'OPEN' ORDER BY entry_timestamp DESC LIMIT 1"
+                    ).fetchone()
+                    if not pos_row:
+                        pos_row = conn.execute(
+                            "SELECT * FROM paper_positions WHERE UPPER(status) != 'OPEN' ORDER BY entry_timestamp DESC LIMIT 1"
+                        ).fetchone()
+                    if pos_row and float(pos_row["entry_price"] or 0.0) > 0.0:
+                        trade_payload = dict(pos_row)
+                        trade_payload["direction"] = trade_payload.get("side") or "HOLD"
+                        trade_payload["regime"] = (
+                            current_regime if current_regime != "NEUTRAL"
+                            else (trade_payload.get("entry_regime") or current_regime)
+                        )
+                        if not trade_payload.get("rationale") and "paper_trades" in tables and trade_payload.get("position_id"):
+                            tr_rat = conn.execute(
+                                "SELECT rationale FROM paper_trades WHERE position_id = ? AND rationale IS NOT NULL AND rationale != '' ORDER BY timestamp DESC LIMIT 1",
+                                (trade_payload["position_id"],),
+                            ).fetchone()
+                            if tr_rat and tr_rat["rationale"]:
+                                trade_payload["rationale"] = tr_rat["rationale"]
+                        if not trade_payload.get("rationale"):
+                            trade_payload["rationale"] = market_rationale
+
+                # 2. Último registro em paper_trades
+                if trade_payload is None and "paper_trades" in tables:
+                    tr_row = conn.execute(
+                        "SELECT position_id, symbol, action, price, pnl, rationale FROM paper_trades ORDER BY timestamp DESC LIMIT 1"
+                    ).fetchone()
+                    if tr_row and float(tr_row["price"] or 0.0) > 0.0:
+                        act = str(tr_row["action"] or "").upper()
+                        inferred_dir = act
+                        if not any(k in act for k in ("BUY", "LONG", "SELL", "SHORT")) and tr_row["position_id"]:
+                            open_tr = conn.execute(
+                                "SELECT action FROM paper_trades WHERE position_id = ? ORDER BY timestamp ASC LIMIT 1",
+                                (tr_row["position_id"],),
+                            ).fetchone()
+                            if open_tr and open_tr["action"]:
+                                inferred_dir = str(open_tr["action"]).upper()
+                        px = float(tr_row["price"])
+                        is_close_act = any(k in act for k in ("CLOSE", "STOP", "TAKE_PROFIT", "TRAILING", "LIQUIDAT"))
+                        trade_payload = {
+                            "symbol": tr_row["symbol"],
+                            "direction": inferred_dir,
+                            "action": tr_row["action"],
+                            "status": "CLOSED" if is_close_act else "",
+                            "entry_price": px,
+                            "price": px,
+                            "realized_pnl": float(tr_row["pnl"] or 0.0),
+                            "rationale": tr_row["rationale"] or market_rationale,
+                            "regime": current_regime,
+                        }
+
+                # 3. Última vela em candles (BTCUSDT preferencial, senão qualquer símbolo) como HOLD DELIBERATION
+                if trade_payload is None and "candles" in tables:
+                    c_row = conn.execute(
+                        "SELECT symbol, close FROM candles WHERE symbol = 'BTCUSDT' ORDER BY timestamp DESC LIMIT 1"
+                    ).fetchone()
+                    if not c_row:
+                        c_row = conn.execute(
+                            "SELECT symbol, close FROM candles ORDER BY timestamp DESC LIMIT 1"
+                        ).fetchone()
+                    if c_row and float(c_row["close"] or 0.0) > 0.0:
+                        px = float(c_row["close"])
+                        trade_payload = {
+                            "symbol": c_row["symbol"],
+                            "direction": "HOLD",
+                            "status": "DELIBERATION",
+                            "entry_price": px,
+                            "price": px,
+                            "stop_loss": 0.0,
+                            "take_profit": 0.0,
+                            "rationale": market_rationale or "Deliberação neutra com preço real de mercado.",
+                            "regime": current_regime,
+                        }
+
+            if trade_payload is None:
+                return {
+                    "status": "ERROR",
+                    "command_type": "EXPLAIN_LATEST",
+                    "response": "Sem posições, trades ou velas registradas no banco para explicar.",
+                    "data": None,
+                    "action_executed": None,
+                }
+
+            from educational_module import EducationalExplainer
+            explainer = EducationalExplainer()
+            res = explainer.explain_trade_decision(trade_payload)
+            return {
+                "status": "SUCCESS",
+                "command_type": "EXPLAIN_LATEST",
+                "response": res["narrative"],
+                "data": res,
+                "action_executed": "EXPLAIN_TRADE",
+            }
+        except Exception as exc:
+            logger.warning(f"Erro ao explicar última operação em {self.db_path}: {exc}")
+            return {
+                "status": "ERROR",
+                "command_type": "EXPLAIN_LATEST",
+                "response": f"Erro ao consultar dados para explicação: {exc}",
+                "data": None,
+                "action_executed": None,
+            }

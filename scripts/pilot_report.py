@@ -23,6 +23,7 @@ import re
 import sqlite3
 import sys
 from datetime import datetime, timezone
+from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
@@ -227,6 +228,13 @@ def ops_health(d, start_ms, now_ms):
     return out
 
 
+def _finite_ref_float(val: Any) -> Optional[float]:
+    if isinstance(val, (bool, np.bool_)) or not isinstance(val, (int, float, np.number)):
+        return None
+    f_val = float(val)
+    return f_val if math.isfinite(f_val) else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", help="início oficial do piloto (ISO UTC). Default: 1º trade do ledger")
@@ -344,15 +352,34 @@ def main():
     div = {"reference_present": ref is not None}
     div_ok = False
     if ref and n:
-        ref_exp = float(ref.get("expectancy_net_pct") if ref.get("expectancy_net_pct") is not None else float("inf"))
-        ref_sharpe = float(ref.get("sharpe_net") if ref.get("sharpe_net") is not None else float("inf"))
-        ref_tpd = float(ref.get("trades_per_day") if ref.get("trades_per_day") is not None else float("inf"))
-        ref_dd = float(ref.get("max_dd_pct") if ref.get("max_dd_pct") is not None else 0.0)
+        ref_exp = _finite_ref_float(ref.get("expectancy_net_pct"))
+        ref_sharpe = _finite_ref_float(ref.get("sharpe_net"))
+        ref_tpd = _finite_ref_float(ref.get("trades_per_day"))
+        ref_dd = _finite_ref_float(ref.get("max_dd_pct"))
         tpd = n / max(total_days, 1e-9)
-        e_ok = (ref_exp > 0.0) and (R["expectancy_net_stress_pct"] >= DIVERGENCE_MIN_RATIO * ref_exp)
-        s_ok = (ref_sharpe > 0.0) and (not math.isnan(sharpe)) and (sharpe >= DIVERGENCE_MIN_RATIO * ref_sharpe)
-        f_ok = (ref_tpd > 0.0 and math.isfinite(ref_tpd)) and (abs(tpd / ref_tpd - 1.0) <= FREQ_TOL)
-        d_ok = (ref_dd > 0.0) and (mdd <= 1.5 * ref_dd)
+        e_ok = bool(
+            ref_exp is not None
+            and ref_exp > 0.0
+            and math.isfinite(R["expectancy_net_stress_pct"])
+            and (R["expectancy_net_stress_pct"] >= DIVERGENCE_MIN_RATIO * ref_exp)
+        )
+        s_ok = bool(
+            ref_sharpe is not None
+            and ref_sharpe > 0.0
+            and math.isfinite(sharpe)
+            and (sharpe >= DIVERGENCE_MIN_RATIO * ref_sharpe)
+        )
+        f_ok = bool(
+            ref_tpd is not None
+            and ref_tpd > 0.0
+            and (abs(tpd / ref_tpd - 1.0) <= FREQ_TOL)
+        )
+        d_ok = bool(
+            ref_dd is not None
+            and ref_dd > 0.0
+            and math.isfinite(mdd)
+            and (mdd <= 1.5 * ref_dd)
+        )
         div.update(
             expectancy_ok=e_ok,
             sharpe_ok=s_ok,
@@ -360,7 +387,9 @@ def main():
             dd_ok=d_ok,
             trades_per_day=tpd,
             reference_strategy=ref.get("strategy"),
-            reference_positive_alpha=bool(ref_exp > 0.0 and ref_sharpe > 0.0),
+            reference_positive_alpha=bool(
+                ref_exp is not None and ref_exp > 0.0 and ref_sharpe is not None and ref_sharpe > 0.0
+            ),
             reference_trades_per_day=ref_tpd,
         )
         div_ok = e_ok and s_ok and f_ok and d_ok
