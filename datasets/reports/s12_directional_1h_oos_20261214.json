@@ -1,0 +1,4010 @@
+{
+  "metadata": {
+    "wave": "S12",
+    "stage": "Stage 3 \u2014 Clean Committee E2E, Stress & 11-Point Gate",
+    "generated_utc": "2026-12-15T02:26:43.323174+00:00",
+    "runtime_s": 291.62,
+    "read_only_db": true,
+    "live_models_unchanged_sha256": true,
+    "sha256_snapshot": {
+      ".env": "8551e21f0677826c91ec1f6328484938be17627a72f25565d623c341c338bc90",
+      "models/lgbm_15m_v1.joblib": "1313b6d7cca57903721d10d5ff1514fc443579e48e06e59ec89025ae1c178a58",
+      "models/lgbm_model_v1.joblib": "96eaac2dc0aa0d717508ea3acd3df73170ae920439a266e97a4cecf14e264da5",
+      "models/rf_15m_v1.joblib": "8e98f67b4eead4650a3f207506353f3b9067ee6636f85b2575fd0fb95e38e2a4",
+      "models/rf_model_v1.joblib": "916cc09e4bc638187101181cd43cf72fbd82eaa3f1d549bf30012588d58a1a5d"
+    },
+    "n_trials_total": 272,
+    "var_trials_used": 0.6639,
+    "family_pbo_oos_ref": 0.2698,
+    "s10b_control_parity": {
+      "matched_window": {
+        "s10b_end_ms": 1797278112000,
+        "d0_delta_trades": 0,
+        "d0_delta_pf": 0.0,
+        "p0_delta_trades": 3,
+        "p0_delta_pf": -0.013,
+        "passed": false
+      },
+      "full_live_window": {
+        "common_end_ms": 1797296400000,
+        "d0_delta_trades": 1,
+        "d0_delta_pf": 0.003,
+        "p0_delta_trades": 3,
+        "p0_delta_pf": -0.013
+      },
+      "passed": false
+    },
+    "selected_stage2_candidates": [
+      {
+        "candidate_id": "s12_t3_net_edge_randomforest",
+        "family": "RandomForest",
+        "target": "T3_NET_EDGE",
+        "oof_sharpe": 2.662
+      },
+      {
+        "candidate_id": "s12_t3_net_edge_logisticregression_l2",
+        "family": "LogisticRegression_L2",
+        "target": "T3_NET_EDGE",
+        "oof_sharpe": 2.2735
+      }
+    ],
+    "model_cutoffs": {
+      "s12_t3_net_edge_randomforest": {
+        "pre2024": {
+          "thr": 0.32,
+          "margin": 0.12,
+          "n_feats": 18
+        },
+        "pre2025": {
+          "thr": 0.4,
+          "margin": 0.06,
+          "n_feats": 12
+        },
+        "pre2025_1120": {
+          "thr": 0.45,
+          "margin": 0.1,
+          "n_feats": 13
+        },
+        "pre2026": {
+          "thr": 0.52,
+          "margin": 0.12,
+          "n_feats": 18
+        }
+      },
+      "s12_t3_net_edge_logisticregression_l2": {
+        "pre2024": {
+          "thr": 0.55,
+          "margin": 0.04,
+          "n_feats": 45
+        },
+        "pre2025": {
+          "thr": 0.55,
+          "margin": 0.12,
+          "n_feats": 41
+        },
+        "pre2025_1120": {
+          "thr": 0.55,
+          "margin": 0.04,
+          "n_feats": 40
+        },
+        "pre2026": {
+          "thr": 0.52,
+          "margin": 0.08,
+          "n_feats": 40
+        }
+      }
+    },
+    "logged_trial_ids": [
+      "TRIAL_0267",
+      "TRIAL_0268",
+      "TRIAL_0269",
+      "TRIAL_0270",
+      "TRIAL_0271",
+      "TRIAL_0272"
+    ]
+  },
+  "controls": {
+    "D0_PROD": {
+      "WF_2024": {
+        "trades_count": 1294,
+        "n_long": 740,
+        "n_short": 554,
+        "trade_skew": 1.3357,
+        "days": 366.0,
+        "trades_per_day": 3.5355,
+        "win_rate_pct": 39.57,
+        "profit_factor": 0.792,
+        "expectancy_net_pct": -0.1809,
+        "sharpe_net": -3.239,
+        "max_dd_pct": 79.02,
+        "net_pnl_usd": -7867.93,
+        "net_pnl_pct": -78.68
+      },
+      "WF_2025": {
+        "trades_count": 1241,
+        "n_long": 668,
+        "n_short": 573,
+        "trade_skew": 1.1658,
+        "days": 365.0,
+        "trades_per_day": 3.4,
+        "win_rate_pct": 41.1,
+        "profit_factor": 0.782,
+        "expectancy_net_pct": -0.1781,
+        "sharpe_net": -3.3694,
+        "max_dd_pct": 77.88,
+        "net_pnl_usd": -7770.16,
+        "net_pnl_pct": -77.7
+      },
+      "WF_2026": {
+        "trades_count": 972,
+        "n_long": 408,
+        "n_short": 564,
+        "trade_skew": 1.3824,
+        "days": 348.04,
+        "trades_per_day": 2.7928,
+        "win_rate_pct": 43.42,
+        "profit_factor": 0.891,
+        "expectancy_net_pct": -0.056,
+        "sharpe_net": -0.9925,
+        "max_dd_pct": 55.58,
+        "net_pnl_usd": -3632.54,
+        "net_pnl_pct": -36.33
+      },
+      "OOS_2025_2026": {
+        "trades_count": 2212,
+        "n_long": 1075,
+        "n_short": 1137,
+        "trade_skew": 1.0577,
+        "days": 713.04,
+        "trades_per_day": 3.1022,
+        "win_rate_pct": 42.09,
+        "profit_factor": 0.8,
+        "expectancy_net_pct": -0.1255,
+        "sharpe_net": -2.2562,
+        "max_dd_pct": 88.27,
+        "net_pnl_usd": -8603.45,
+        "net_pnl_pct": -86.03
+      },
+      "OOS_REF": {
+        "trades_count": 1099,
+        "n_long": 471,
+        "n_short": 628,
+        "trade_skew": 1.3333,
+        "days": 390.04,
+        "trades_per_day": 2.8176,
+        "win_rate_pct": 42.31,
+        "profit_factor": 0.81,
+        "expectancy_net_pct": -0.103,
+        "sharpe_net": -1.7898,
+        "max_dd_pct": 64.09,
+        "net_pnl_usd": -5662.1,
+        "net_pnl_pct": -56.62,
+        "dsr": 0.0,
+        "pbo_family": 0.2698,
+        "pbo_vs_d0": 0.5,
+        "pf_95ci": [
+          0.7021,
+          0.9387
+        ],
+        "sharpe_95ci": [
+          -3.9962,
+          0.0952
+        ],
+        "max_dd_mc_95ci": [
+          79.05,
+          89.49
+        ],
+        "monte_carlo_dd": {
+          "median_max_dd_pct": 79.05,
+          "p95_max_dd_pct": 89.49,
+          "prob_dd_gt_20pct": 1.0
+        }
+      },
+      "Pilot_Recent": {
+        "trades_count": 78,
+        "n_long": 5,
+        "n_short": 73,
+        "trade_skew": 14.6,
+        "days": 24.49,
+        "trades_per_day": 3.1851,
+        "win_rate_pct": 46.15,
+        "profit_factor": 1.053,
+        "expectancy_net_pct": 0.0528,
+        "sharpe_net": 0.8411,
+        "max_dd_pct": 10.36,
+        "net_pnl_usd": 231.61,
+        "net_pnl_pct": 2.32
+      },
+      "OOS_REF_STRESS_24BPS": {
+        "trades_count": 1099,
+        "n_long": 471,
+        "n_short": 628,
+        "trade_skew": 1.3333,
+        "days": 390.04,
+        "trades_per_day": 2.8176,
+        "win_rate_pct": 42.04,
+        "profit_factor": 0.693,
+        "expectancy_net_pct": -0.183,
+        "sharpe_net": -3.265,
+        "max_dd_pct": 78.9,
+        "net_pnl_usd": -7707.93,
+        "net_pnl_pct": -77.08
+      },
+      "pbo_family": 0.2698,
+      "pbo_vs_d0": 0.5,
+      "dsr": 0.0,
+      "oos_ref_breakdown": {
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 287,
+            "n_long": 117,
+            "n_short": 170,
+            "wr_pct": 44.6,
+            "pf": 0.9276,
+            "net_usd": -443.83,
+            "gross_ex_funding_usd": 1388.25,
+            "cost_usd": 1843.59,
+            "fund_usd": 11.52,
+            "sum_r_net": -37.4453,
+            "avg_net_bps": -7.17
+          },
+          "ETHUSDT": {
+            "n": 388,
+            "n_long": 171,
+            "n_short": 217,
+            "wr_pct": 41.49,
+            "pf": 0.7783,
+            "net_usd": -2440.32,
+            "gross_ex_funding_usd": 40.03,
+            "cost_usd": 2471.67,
+            "fund_usd": -8.68,
+            "sum_r_net": -52.7801,
+            "avg_net_bps": -9.68
+          },
+          "SOLUSDT": {
+            "n": 424,
+            "n_long": 183,
+            "n_short": 241,
+            "wr_pct": 41.51,
+            "pf": 0.7792,
+            "net_usd": -2777.95,
+            "gross_ex_funding_usd": -148.61,
+            "cost_usd": 2609.44,
+            "fund_usd": -19.89,
+            "sum_r_net": -42.8605,
+            "avg_net_bps": -12.98
+          }
+        },
+        "by_regime": {
+          "BEAR_TREND": {
+            "n": 377,
+            "n_long": 39,
+            "n_short": 338,
+            "wr_pct": 45.36,
+            "pf": 0.9401,
+            "net_usd": -614.26,
+            "gross_ex_funding_usd": 1653.63,
+            "cost_usd": 2269.17,
+            "fund_usd": 1.29,
+            "sum_r_net": -5.3034,
+            "avg_net_bps": -2.76
+          },
+          "BULL_TREND": {
+            "n": 290,
+            "n_long": 241,
+            "n_short": 49,
+            "wr_pct": 41.03,
+            "pf": 0.7314,
+            "net_usd": -2117.73,
+            "gross_ex_funding_usd": -173.31,
+            "cost_usd": 1931.95,
+            "fund_usd": -12.47,
+            "sum_r_net": -51.7665,
+            "avg_net_bps": -13.24
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 5,
+            "n_long": 0,
+            "n_short": 5,
+            "wr_pct": 60.0,
+            "pf": 1.4626,
+            "net_usd": 41.5,
+            "gross_ex_funding_usd": 57.89,
+            "cost_usd": 16.35,
+            "fund_usd": -0.04,
+            "sum_r_net": 0.8395,
+            "avg_net_bps": 61.6
+          },
+          "SIDEWAYS_RANGE": {
+            "n": 427,
+            "n_long": 191,
+            "n_short": 236,
+            "wr_pct": 40.28,
+            "pf": 0.7414,
+            "net_usd": -2971.61,
+            "gross_ex_funding_usd": -258.55,
+            "cost_usd": 2707.24,
+            "fund_usd": -5.83,
+            "sum_r_net": -76.8556,
+            "avg_net_bps": -15.79
+          }
+        },
+        "by_side": {
+          "LONG": {
+            "n": 471,
+            "n_long": 471,
+            "n_short": 0,
+            "wr_pct": 40.98,
+            "pf": 0.7342,
+            "net_usd": -3294.89,
+            "gross_ex_funding_usd": -179.11,
+            "cost_usd": 3091.21,
+            "fund_usd": -24.58,
+            "sum_r_net": -79.9814,
+            "avg_net_bps": -13.65
+          },
+          "SHORT": {
+            "n": 628,
+            "n_long": 0,
+            "n_short": 628,
+            "wr_pct": 43.31,
+            "pf": 0.8634,
+            "net_usd": -2367.21,
+            "gross_ex_funding_usd": 1458.77,
+            "cost_usd": 3833.5,
+            "fund_usd": 7.52,
+            "sum_r_net": -53.1046,
+            "avg_net_bps": -7.78
+          }
+        },
+        "symbol_regime_side": {
+          "BTCUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 111,
+                "n_long": 10,
+                "n_short": 101,
+                "wr_pct": 51.35,
+                "pf": 1.2878,
+                "net_usd": 627.42,
+                "gross_ex_funding_usd": 1291.99,
+                "cost_usd": 673.49,
+                "fund_usd": 8.92,
+                "sum_r_net": 14.4732,
+                "avg_net_bps": 14.15
+              },
+              "LONG": {
+                "n": 10,
+                "n_long": 10,
+                "n_short": 0,
+                "wr_pct": 60.0,
+                "pf": 0.9253,
+                "net_usd": -8.78,
+                "gross_ex_funding_usd": 49.49,
+                "cost_usd": 58.39,
+                "fund_usd": 0.13,
+                "sum_r_net": 0.195,
+                "avg_net_bps": -0.6
+              },
+              "SHORT": {
+                "n": 101,
+                "n_long": 0,
+                "n_short": 101,
+                "wr_pct": 50.5,
+                "pf": 1.3084,
+                "net_usd": 636.2,
+                "gross_ex_funding_usd": 1242.51,
+                "cost_usd": 615.1,
+                "fund_usd": 8.79,
+                "sum_r_net": 14.2782,
+                "avg_net_bps": 15.61
+              }
+            },
+            "BULL_TREND": {
+              "ALL": {
+                "n": 89,
+                "n_long": 76,
+                "n_short": 13,
+                "wr_pct": 40.45,
+                "pf": 0.7082,
+                "net_usd": -569.41,
+                "gross_ex_funding_usd": 32.21,
+                "cost_usd": 601.47,
+                "fund_usd": -0.14,
+                "sum_r_net": -24.2587,
+                "avg_net_bps": -17.09
+              },
+              "LONG": {
+                "n": 76,
+                "n_long": 76,
+                "n_short": 0,
+                "wr_pct": 39.47,
+                "pf": 0.6603,
+                "net_usd": -544.38,
+                "gross_ex_funding_usd": -44.2,
+                "cost_usd": 498.19,
+                "fund_usd": -1.99,
+                "sum_r_net": -22.9853,
+                "avg_net_bps": -18.77
+              },
+              "SHORT": {
+                "n": 13,
+                "n_long": 0,
+                "n_short": 13,
+                "wr_pct": 46.15,
+                "pf": 0.9282,
+                "net_usd": -25.03,
+                "gross_ex_funding_usd": 76.41,
+                "cost_usd": 103.29,
+                "fund_usd": 1.85,
+                "sum_r_net": -1.2734,
+                "avg_net_bps": -7.3
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.1459,
+                "net_usd": -42.78,
+                "gross_ex_funding_usd": -35.91,
+                "cost_usd": 6.87,
+                "fund_usd": 0.0,
+                "sum_r_net": -0.6577,
+                "avg_net_bps": -180.26
+              },
+              "LONG": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              },
+              "SHORT": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.1459,
+                "net_usd": -42.78,
+                "gross_ex_funding_usd": -35.91,
+                "cost_usd": 6.87,
+                "fund_usd": 0.0,
+                "sum_r_net": -0.6577,
+                "avg_net_bps": -180.26
+              }
+            },
+            "SIDEWAYS_RANGE": {
+              "ALL": {
+                "n": 85,
+                "n_long": 31,
+                "n_short": 54,
+                "wr_pct": 40.0,
+                "pf": 0.7646,
+                "net_usd": -459.06,
+                "gross_ex_funding_usd": 99.95,
+                "cost_usd": 561.76,
+                "fund_usd": 2.75,
+                "sum_r_net": -27.0022,
+                "avg_net_bps": -20.56
+              },
+              "LONG": {
+                "n": 31,
+                "n_long": 31,
+                "n_short": 0,
+                "wr_pct": 45.16,
+                "pf": 0.9496,
+                "net_usd": -26.5,
+                "gross_ex_funding_usd": 172.94,
+                "cost_usd": 198.05,
+                "fund_usd": -1.39,
+                "sum_r_net": -4.8503,
+                "avg_net_bps": -7.72
+              },
+              "SHORT": {
+                "n": 54,
+                "n_long": 0,
+                "n_short": 54,
+                "wr_pct": 37.04,
+                "pf": 0.6963,
+                "net_usd": -432.56,
+                "gross_ex_funding_usd": -72.99,
+                "cost_usd": 363.71,
+                "fund_usd": 4.14,
+                "sum_r_net": -22.1519,
+                "avg_net_bps": -27.94
+              }
+            }
+          },
+          "ETHUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 129,
+                "n_long": 16,
+                "n_short": 113,
+                "wr_pct": 48.06,
+                "pf": 1.0293,
+                "net_usd": 103.9,
+                "gross_ex_funding_usd": 896.47,
+                "cost_usd": 791.24,
+                "fund_usd": -1.33,
+                "sum_r_net": 7.7431,
+                "avg_net_bps": 9.24
+              },
+              "LONG": {
+                "n": 16,
+                "n_long": 16,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.0216,
+                "net_usd": 9.06,
+                "gross_ex_funding_usd": 132.17,
+                "cost_usd": 122.08,
+                "fund_usd": -1.03,
+                "sum_r_net": -0.739,
+                "avg_net_bps": -5.01
+              },
+              "SHORT": {
+                "n": 113,
+                "n_long": 0,
+                "n_short": 113,
+                "wr_pct": 47.79,
+                "pf": 1.0303,
+                "net_usd": 94.84,
+                "gross_ex_funding_usd": 764.3,
+                "cost_usd": 669.16,
+                "fund_usd": -0.3,
+                "sum_r_net": 8.4821,
+                "avg_net_bps": 11.26
+              }
+            },
+            "BULL_TREND": {
+              "ALL": {
+                "n": 102,
+                "n_long": 85,
+                "n_short": 17,
+                "wr_pct": 38.24,
+                "pf": 0.7039,
+                "net_usd": -885.05,
+                "gross_ex_funding_usd": -207.42,
+                "cost_usd": 670.0,
+                "fund_usd": -7.63,
+                "sum_r_net": -20.3655,
+                "avg_net_bps": -17.72
+              },
+              "LONG": {
+                "n": 85,
+                "n_long": 85,
+                "n_short": 0,
+                "wr_pct": 38.82,
+                "pf": 0.8107,
+                "net_usd": -455.01,
+                "gross_ex_funding_usd": 117.3,
+                "cost_usd": 564.29,
+                "fund_usd": -8.02,
+                "sum_r_net": -12.1754,
+                "avg_net_bps": -7.91
+              },
+              "SHORT": {
+                "n": 17,
+                "n_long": 0,
+                "n_short": 17,
+                "wr_pct": 35.29,
+                "pf": 0.2659,
+                "net_usd": -430.03,
+                "gross_ex_funding_usd": -324.72,
+                "cost_usd": 105.7,
+                "fund_usd": 0.39,
+                "sum_r_net": -8.1901,
+                "avg_net_bps": -66.78
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 1,
+                "n_long": 0,
+                "n_short": 1,
+                "wr_pct": 100.0,
+                "pf": 999.0,
+                "net_usd": 97.53,
+                "gross_ex_funding_usd": 100.05,
+                "cost_usd": 2.51,
+                "fund_usd": -0.01,
+                "sum_r_net": 2.0755,
+                "avg_net_bps": 601.95
+              },
+              "LONG": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              },
+              "SHORT": {
+                "n": 1,
+                "n_long": 0,
+                "n_short": 1,
+                "wr_pct": 100.0,
+                "pf": 999.0,
+                "net_usd": 97.53,
+                "gross_ex_funding_usd": 100.05,
+                "cost_usd": 2.51,
+                "fund_usd": -0.01,
+                "sum_r_net": 2.0755,
+                "avg_net_bps": 601.95
+              }
+            },
+            "SIDEWAYS_RANGE": {
+              "ALL": {
+                "n": 156,
+                "n_long": 70,
+                "n_short": 86,
+                "wr_pct": 37.82,
+                "pf": 0.6068,
+                "net_usd": -1756.71,
+                "gross_ex_funding_usd": -749.07,
+                "cost_usd": 1007.93,
+                "fund_usd": 0.29,
+                "sum_r_net": -42.2332,
+                "avg_net_bps": -23.98
+              },
+              "LONG": {
+                "n": 70,
+                "n_long": 70,
+                "n_short": 0,
+                "wr_pct": 35.71,
+                "pf": 0.4842,
+                "net_usd": -1065.87,
+                "gross_ex_funding_usd": -590.96,
+                "cost_usd": 472.23,
+                "fund_usd": -2.69,
+                "sum_r_net": -24.0148,
+                "avg_net_bps": -31.08
+              },
+              "SHORT": {
+                "n": 86,
+                "n_long": 0,
+                "n_short": 86,
+                "wr_pct": 39.53,
+                "pf": 0.7123,
+                "net_usd": -690.84,
+                "gross_ex_funding_usd": -158.11,
+                "cost_usd": 535.7,
+                "fund_usd": 2.97,
+                "sum_r_net": -18.2185,
+                "avg_net_bps": -18.21
+              }
+            }
+          },
+          "SOLUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 137,
+                "n_long": 13,
+                "n_short": 124,
+                "wr_pct": 37.96,
+                "pf": 0.7028,
+                "net_usd": -1345.58,
+                "gross_ex_funding_usd": -534.84,
+                "cost_usd": 804.44,
+                "fund_usd": -6.3,
+                "sum_r_net": -27.5197,
+                "avg_net_bps": -27.76
+              },
+              "LONG": {
+                "n": 13,
+                "n_long": 13,
+                "n_short": 0,
+                "wr_pct": 23.08,
+                "pf": 0.3172,
+                "net_usd": -281.47,
+                "gross_ex_funding_usd": -205.4,
+                "cost_usd": 75.96,
+                "fund_usd": -0.11,
+                "sum_r_net": -8.4688,
+                "avg_net_bps": -60.64
+              },
+              "SHORT": {
+                "n": 124,
+                "n_long": 0,
+                "n_short": 124,
+                "wr_pct": 39.52,
+                "pf": 0.7414,
+                "net_usd": -1064.1,
+                "gross_ex_funding_usd": -329.44,
+                "cost_usd": 728.48,
+                "fund_usd": -6.19,
+                "sum_r_net": -19.0509,
+                "avg_net_bps": -24.31
+              }
+            },
+            "BULL_TREND": {
+              "ALL": {
+                "n": 99,
+                "n_long": 80,
+                "n_short": 19,
+                "wr_pct": 44.44,
+                "pf": 0.7746,
+                "net_usd": -663.28,
+                "gross_ex_funding_usd": 1.91,
+                "cost_usd": 660.49,
+                "fund_usd": -4.71,
+                "sum_r_net": -7.1423,
+                "avg_net_bps": -5.17
+              },
+              "LONG": {
+                "n": 80,
+                "n_long": 80,
+                "n_short": 0,
+                "wr_pct": 43.75,
+                "pf": 0.8421,
+                "net_usd": -378.62,
+                "gross_ex_funding_usd": 167.88,
+                "cost_usd": 541.96,
+                "fund_usd": -4.54,
+                "sum_r_net": -2.524,
+                "avg_net_bps": -1.39
+              },
+              "SHORT": {
+                "n": 19,
+                "n_long": 0,
+                "n_short": 19,
+                "wr_pct": 47.37,
+                "pf": 0.4781,
+                "net_usd": -284.66,
+                "gross_ex_funding_usd": -165.97,
+                "cost_usd": 118.53,
+                "fund_usd": -0.17,
+                "sum_r_net": -4.6183,
+                "avg_net_bps": -21.1
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.6656,
+                "net_usd": -13.25,
+                "gross_ex_funding_usd": -6.26,
+                "cost_usd": 6.97,
+                "fund_usd": -0.03,
+                "sum_r_net": -0.5784,
+                "avg_net_bps": 33.3
+              },
+              "LONG": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              },
+              "SHORT": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.6656,
+                "net_usd": -13.25,
+                "gross_ex_funding_usd": -6.26,
+                "cost_usd": 6.97,
+                "fund_usd": -0.03,
+                "sum_r_net": -0.5784,
+                "avg_net_bps": 33.3
+              }
+            },
+            "SIDEWAYS_RANGE": {
+              "ALL": {
+                "n": 186,
+                "n_long": 90,
+                "n_short": 96,
+                "wr_pct": 42.47,
+                "pf": 0.8511,
+                "net_usd": -755.84,
+                "gross_ex_funding_usd": 390.57,
+                "cost_usd": 1137.55,
+                "fund_usd": -8.86,
+                "sum_r_net": -7.6202,
+                "avg_net_bps": -6.75
+              },
+              "LONG": {
+                "n": 90,
+                "n_long": 90,
+                "n_short": 0,
+                "wr_pct": 43.33,
+                "pf": 0.7785,
+                "net_usd": -543.32,
+                "gross_ex_funding_usd": 21.67,
+                "cost_usd": 560.06,
+                "fund_usd": -4.93,
+                "sum_r_net": -4.4187,
+                "avg_net_bps": -10.34
+              },
+              "SHORT": {
+                "n": 96,
+                "n_long": 0,
+                "n_short": 96,
+                "wr_pct": 41.67,
+                "pf": 0.9189,
+                "net_usd": -212.52,
+                "gross_ex_funding_usd": 368.9,
+                "cost_usd": 577.49,
+                "fund_usd": -3.93,
+                "sum_r_net": -3.2015,
+                "avg_net_bps": -3.37
+              }
+            }
+          }
+        }
+      }
+    },
+    "P0_3STRAT": {
+      "OOS_REF": {
+        "trades_count": 283,
+        "n_long": 107,
+        "n_short": 176,
+        "trade_skew": 1.6449,
+        "days": 390.04,
+        "trades_per_day": 0.7256,
+        "win_rate_pct": 51.24,
+        "profit_factor": 1.258,
+        "expectancy_net_pct": -0.1173,
+        "sharpe_net": 1.0065,
+        "max_dd_pct": 10.22,
+        "net_pnl_usd": 1871.08,
+        "net_pnl_pct": 18.71
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 179,
+        "n_long": 42,
+        "n_short": 137,
+        "trade_skew": 3.2619,
+        "days": 60.97,
+        "trades_per_day": 2.9359,
+        "win_rate_pct": 58.1,
+        "profit_factor": 1.114,
+        "expectancy_net_pct": -0.299,
+        "sharpe_net": 1.1191,
+        "max_dd_pct": 4.17,
+        "net_pnl_usd": 309.24,
+        "net_pnl_pct": 3.09
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 75,
+        "n_long": 19,
+        "n_short": 56,
+        "trade_skew": 2.9474,
+        "days": 24.49,
+        "trades_per_day": 3.0626,
+        "win_rate_pct": 57.33,
+        "profit_factor": 0.735,
+        "expectancy_net_pct": -0.6578,
+        "sharpe_net": -3.9252,
+        "max_dd_pct": 4.15,
+        "net_pnl_usd": -304.57,
+        "net_pnl_pct": -3.05
+      }
+    },
+    "P0_3STRAT_OOS_REF": {
+      "trades_count": 283,
+      "n_long": 107,
+      "n_short": 176,
+      "trade_skew": 1.6449,
+      "days": 390.04,
+      "trades_per_day": 0.7256,
+      "win_rate_pct": 51.24,
+      "profit_factor": 1.258,
+      "expectancy_net_pct": -0.1173,
+      "sharpe_net": 1.0065,
+      "max_dd_pct": 10.22,
+      "net_pnl_usd": 1871.08,
+      "net_pnl_pct": 18.71
+    }
+  },
+  "candidates": {
+    "D0_PROD": {
+      "WF_2024": {
+        "trades_count": 1294,
+        "n_long": 740,
+        "n_short": 554,
+        "trade_skew": 1.3357,
+        "days": 366.0,
+        "trades_per_day": 3.5355,
+        "win_rate_pct": 39.57,
+        "profit_factor": 0.792,
+        "expectancy_net_pct": -0.1809,
+        "sharpe_net": -3.239,
+        "max_dd_pct": 79.02,
+        "net_pnl_usd": -7867.93,
+        "net_pnl_pct": -78.68
+      },
+      "WF_2025": {
+        "trades_count": 1241,
+        "n_long": 668,
+        "n_short": 573,
+        "trade_skew": 1.1658,
+        "days": 365.0,
+        "trades_per_day": 3.4,
+        "win_rate_pct": 41.1,
+        "profit_factor": 0.782,
+        "expectancy_net_pct": -0.1781,
+        "sharpe_net": -3.3694,
+        "max_dd_pct": 77.88,
+        "net_pnl_usd": -7770.16,
+        "net_pnl_pct": -77.7
+      },
+      "WF_2026": {
+        "trades_count": 972,
+        "n_long": 408,
+        "n_short": 564,
+        "trade_skew": 1.3824,
+        "days": 348.04,
+        "trades_per_day": 2.7928,
+        "win_rate_pct": 43.42,
+        "profit_factor": 0.891,
+        "expectancy_net_pct": -0.056,
+        "sharpe_net": -0.9925,
+        "max_dd_pct": 55.58,
+        "net_pnl_usd": -3632.54,
+        "net_pnl_pct": -36.33
+      },
+      "OOS_2025_2026": {
+        "trades_count": 2212,
+        "n_long": 1075,
+        "n_short": 1137,
+        "trade_skew": 1.0577,
+        "days": 713.04,
+        "trades_per_day": 3.1022,
+        "win_rate_pct": 42.09,
+        "profit_factor": 0.8,
+        "expectancy_net_pct": -0.1255,
+        "sharpe_net": -2.2562,
+        "max_dd_pct": 88.27,
+        "net_pnl_usd": -8603.45,
+        "net_pnl_pct": -86.03
+      },
+      "OOS_REF": {
+        "trades_count": 1099,
+        "n_long": 471,
+        "n_short": 628,
+        "trade_skew": 1.3333,
+        "days": 390.04,
+        "trades_per_day": 2.8176,
+        "win_rate_pct": 42.31,
+        "profit_factor": 0.81,
+        "expectancy_net_pct": -0.103,
+        "sharpe_net": -1.7898,
+        "max_dd_pct": 64.09,
+        "net_pnl_usd": -5662.1,
+        "net_pnl_pct": -56.62,
+        "dsr": 0.0,
+        "pbo_family": 0.2698,
+        "pbo_vs_d0": 0.5,
+        "pf_95ci": [
+          0.7021,
+          0.9387
+        ],
+        "sharpe_95ci": [
+          -3.9962,
+          0.0952
+        ],
+        "max_dd_mc_95ci": [
+          79.05,
+          89.49
+        ],
+        "monte_carlo_dd": {
+          "median_max_dd_pct": 79.05,
+          "p95_max_dd_pct": 89.49,
+          "prob_dd_gt_20pct": 1.0
+        }
+      },
+      "Pilot_Recent": {
+        "trades_count": 78,
+        "n_long": 5,
+        "n_short": 73,
+        "trade_skew": 14.6,
+        "days": 24.49,
+        "trades_per_day": 3.1851,
+        "win_rate_pct": 46.15,
+        "profit_factor": 1.053,
+        "expectancy_net_pct": 0.0528,
+        "sharpe_net": 0.8411,
+        "max_dd_pct": 10.36,
+        "net_pnl_usd": 231.61,
+        "net_pnl_pct": 2.32
+      },
+      "OOS_REF_STRESS_24BPS": {
+        "trades_count": 1099,
+        "n_long": 471,
+        "n_short": 628,
+        "trade_skew": 1.3333,
+        "days": 390.04,
+        "trades_per_day": 2.8176,
+        "win_rate_pct": 42.04,
+        "profit_factor": 0.693,
+        "expectancy_net_pct": -0.183,
+        "sharpe_net": -3.265,
+        "max_dd_pct": 78.9,
+        "net_pnl_usd": -7707.93,
+        "net_pnl_pct": -77.08
+      },
+      "pbo_family": 0.2698,
+      "pbo_vs_d0": 0.5,
+      "dsr": 0.0,
+      "oos_ref_breakdown": {
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 287,
+            "n_long": 117,
+            "n_short": 170,
+            "wr_pct": 44.6,
+            "pf": 0.9276,
+            "net_usd": -443.83,
+            "gross_ex_funding_usd": 1388.25,
+            "cost_usd": 1843.59,
+            "fund_usd": 11.52,
+            "sum_r_net": -37.4453,
+            "avg_net_bps": -7.17
+          },
+          "ETHUSDT": {
+            "n": 388,
+            "n_long": 171,
+            "n_short": 217,
+            "wr_pct": 41.49,
+            "pf": 0.7783,
+            "net_usd": -2440.32,
+            "gross_ex_funding_usd": 40.03,
+            "cost_usd": 2471.67,
+            "fund_usd": -8.68,
+            "sum_r_net": -52.7801,
+            "avg_net_bps": -9.68
+          },
+          "SOLUSDT": {
+            "n": 424,
+            "n_long": 183,
+            "n_short": 241,
+            "wr_pct": 41.51,
+            "pf": 0.7792,
+            "net_usd": -2777.95,
+            "gross_ex_funding_usd": -148.61,
+            "cost_usd": 2609.44,
+            "fund_usd": -19.89,
+            "sum_r_net": -42.8605,
+            "avg_net_bps": -12.98
+          }
+        },
+        "by_regime": {
+          "BEAR_TREND": {
+            "n": 377,
+            "n_long": 39,
+            "n_short": 338,
+            "wr_pct": 45.36,
+            "pf": 0.9401,
+            "net_usd": -614.26,
+            "gross_ex_funding_usd": 1653.63,
+            "cost_usd": 2269.17,
+            "fund_usd": 1.29,
+            "sum_r_net": -5.3034,
+            "avg_net_bps": -2.76
+          },
+          "BULL_TREND": {
+            "n": 290,
+            "n_long": 241,
+            "n_short": 49,
+            "wr_pct": 41.03,
+            "pf": 0.7314,
+            "net_usd": -2117.73,
+            "gross_ex_funding_usd": -173.31,
+            "cost_usd": 1931.95,
+            "fund_usd": -12.47,
+            "sum_r_net": -51.7665,
+            "avg_net_bps": -13.24
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 5,
+            "n_long": 0,
+            "n_short": 5,
+            "wr_pct": 60.0,
+            "pf": 1.4626,
+            "net_usd": 41.5,
+            "gross_ex_funding_usd": 57.89,
+            "cost_usd": 16.35,
+            "fund_usd": -0.04,
+            "sum_r_net": 0.8395,
+            "avg_net_bps": 61.6
+          },
+          "SIDEWAYS_RANGE": {
+            "n": 427,
+            "n_long": 191,
+            "n_short": 236,
+            "wr_pct": 40.28,
+            "pf": 0.7414,
+            "net_usd": -2971.61,
+            "gross_ex_funding_usd": -258.55,
+            "cost_usd": 2707.24,
+            "fund_usd": -5.83,
+            "sum_r_net": -76.8556,
+            "avg_net_bps": -15.79
+          }
+        },
+        "by_side": {
+          "LONG": {
+            "n": 471,
+            "n_long": 471,
+            "n_short": 0,
+            "wr_pct": 40.98,
+            "pf": 0.7342,
+            "net_usd": -3294.89,
+            "gross_ex_funding_usd": -179.11,
+            "cost_usd": 3091.21,
+            "fund_usd": -24.58,
+            "sum_r_net": -79.9814,
+            "avg_net_bps": -13.65
+          },
+          "SHORT": {
+            "n": 628,
+            "n_long": 0,
+            "n_short": 628,
+            "wr_pct": 43.31,
+            "pf": 0.8634,
+            "net_usd": -2367.21,
+            "gross_ex_funding_usd": 1458.77,
+            "cost_usd": 3833.5,
+            "fund_usd": 7.52,
+            "sum_r_net": -53.1046,
+            "avg_net_bps": -7.78
+          }
+        },
+        "symbol_regime_side": {
+          "BTCUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 111,
+                "n_long": 10,
+                "n_short": 101,
+                "wr_pct": 51.35,
+                "pf": 1.2878,
+                "net_usd": 627.42,
+                "gross_ex_funding_usd": 1291.99,
+                "cost_usd": 673.49,
+                "fund_usd": 8.92,
+                "sum_r_net": 14.4732,
+                "avg_net_bps": 14.15
+              },
+              "LONG": {
+                "n": 10,
+                "n_long": 10,
+                "n_short": 0,
+                "wr_pct": 60.0,
+                "pf": 0.9253,
+                "net_usd": -8.78,
+                "gross_ex_funding_usd": 49.49,
+                "cost_usd": 58.39,
+                "fund_usd": 0.13,
+                "sum_r_net": 0.195,
+                "avg_net_bps": -0.6
+              },
+              "SHORT": {
+                "n": 101,
+                "n_long": 0,
+                "n_short": 101,
+                "wr_pct": 50.5,
+                "pf": 1.3084,
+                "net_usd": 636.2,
+                "gross_ex_funding_usd": 1242.51,
+                "cost_usd": 615.1,
+                "fund_usd": 8.79,
+                "sum_r_net": 14.2782,
+                "avg_net_bps": 15.61
+              }
+            },
+            "BULL_TREND": {
+              "ALL": {
+                "n": 89,
+                "n_long": 76,
+                "n_short": 13,
+                "wr_pct": 40.45,
+                "pf": 0.7082,
+                "net_usd": -569.41,
+                "gross_ex_funding_usd": 32.21,
+                "cost_usd": 601.47,
+                "fund_usd": -0.14,
+                "sum_r_net": -24.2587,
+                "avg_net_bps": -17.09
+              },
+              "LONG": {
+                "n": 76,
+                "n_long": 76,
+                "n_short": 0,
+                "wr_pct": 39.47,
+                "pf": 0.6603,
+                "net_usd": -544.38,
+                "gross_ex_funding_usd": -44.2,
+                "cost_usd": 498.19,
+                "fund_usd": -1.99,
+                "sum_r_net": -22.9853,
+                "avg_net_bps": -18.77
+              },
+              "SHORT": {
+                "n": 13,
+                "n_long": 0,
+                "n_short": 13,
+                "wr_pct": 46.15,
+                "pf": 0.9282,
+                "net_usd": -25.03,
+                "gross_ex_funding_usd": 76.41,
+                "cost_usd": 103.29,
+                "fund_usd": 1.85,
+                "sum_r_net": -1.2734,
+                "avg_net_bps": -7.3
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.1459,
+                "net_usd": -42.78,
+                "gross_ex_funding_usd": -35.91,
+                "cost_usd": 6.87,
+                "fund_usd": 0.0,
+                "sum_r_net": -0.6577,
+                "avg_net_bps": -180.26
+              },
+              "LONG": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              },
+              "SHORT": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.1459,
+                "net_usd": -42.78,
+                "gross_ex_funding_usd": -35.91,
+                "cost_usd": 6.87,
+                "fund_usd": 0.0,
+                "sum_r_net": -0.6577,
+                "avg_net_bps": -180.26
+              }
+            },
+            "SIDEWAYS_RANGE": {
+              "ALL": {
+                "n": 85,
+                "n_long": 31,
+                "n_short": 54,
+                "wr_pct": 40.0,
+                "pf": 0.7646,
+                "net_usd": -459.06,
+                "gross_ex_funding_usd": 99.95,
+                "cost_usd": 561.76,
+                "fund_usd": 2.75,
+                "sum_r_net": -27.0022,
+                "avg_net_bps": -20.56
+              },
+              "LONG": {
+                "n": 31,
+                "n_long": 31,
+                "n_short": 0,
+                "wr_pct": 45.16,
+                "pf": 0.9496,
+                "net_usd": -26.5,
+                "gross_ex_funding_usd": 172.94,
+                "cost_usd": 198.05,
+                "fund_usd": -1.39,
+                "sum_r_net": -4.8503,
+                "avg_net_bps": -7.72
+              },
+              "SHORT": {
+                "n": 54,
+                "n_long": 0,
+                "n_short": 54,
+                "wr_pct": 37.04,
+                "pf": 0.6963,
+                "net_usd": -432.56,
+                "gross_ex_funding_usd": -72.99,
+                "cost_usd": 363.71,
+                "fund_usd": 4.14,
+                "sum_r_net": -22.1519,
+                "avg_net_bps": -27.94
+              }
+            }
+          },
+          "ETHUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 129,
+                "n_long": 16,
+                "n_short": 113,
+                "wr_pct": 48.06,
+                "pf": 1.0293,
+                "net_usd": 103.9,
+                "gross_ex_funding_usd": 896.47,
+                "cost_usd": 791.24,
+                "fund_usd": -1.33,
+                "sum_r_net": 7.7431,
+                "avg_net_bps": 9.24
+              },
+              "LONG": {
+                "n": 16,
+                "n_long": 16,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.0216,
+                "net_usd": 9.06,
+                "gross_ex_funding_usd": 132.17,
+                "cost_usd": 122.08,
+                "fund_usd": -1.03,
+                "sum_r_net": -0.739,
+                "avg_net_bps": -5.01
+              },
+              "SHORT": {
+                "n": 113,
+                "n_long": 0,
+                "n_short": 113,
+                "wr_pct": 47.79,
+                "pf": 1.0303,
+                "net_usd": 94.84,
+                "gross_ex_funding_usd": 764.3,
+                "cost_usd": 669.16,
+                "fund_usd": -0.3,
+                "sum_r_net": 8.4821,
+                "avg_net_bps": 11.26
+              }
+            },
+            "BULL_TREND": {
+              "ALL": {
+                "n": 102,
+                "n_long": 85,
+                "n_short": 17,
+                "wr_pct": 38.24,
+                "pf": 0.7039,
+                "net_usd": -885.05,
+                "gross_ex_funding_usd": -207.42,
+                "cost_usd": 670.0,
+                "fund_usd": -7.63,
+                "sum_r_net": -20.3655,
+                "avg_net_bps": -17.72
+              },
+              "LONG": {
+                "n": 85,
+                "n_long": 85,
+                "n_short": 0,
+                "wr_pct": 38.82,
+                "pf": 0.8107,
+                "net_usd": -455.01,
+                "gross_ex_funding_usd": 117.3,
+                "cost_usd": 564.29,
+                "fund_usd": -8.02,
+                "sum_r_net": -12.1754,
+                "avg_net_bps": -7.91
+              },
+              "SHORT": {
+                "n": 17,
+                "n_long": 0,
+                "n_short": 17,
+                "wr_pct": 35.29,
+                "pf": 0.2659,
+                "net_usd": -430.03,
+                "gross_ex_funding_usd": -324.72,
+                "cost_usd": 105.7,
+                "fund_usd": 0.39,
+                "sum_r_net": -8.1901,
+                "avg_net_bps": -66.78
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 1,
+                "n_long": 0,
+                "n_short": 1,
+                "wr_pct": 100.0,
+                "pf": 999.0,
+                "net_usd": 97.53,
+                "gross_ex_funding_usd": 100.05,
+                "cost_usd": 2.51,
+                "fund_usd": -0.01,
+                "sum_r_net": 2.0755,
+                "avg_net_bps": 601.95
+              },
+              "LONG": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              },
+              "SHORT": {
+                "n": 1,
+                "n_long": 0,
+                "n_short": 1,
+                "wr_pct": 100.0,
+                "pf": 999.0,
+                "net_usd": 97.53,
+                "gross_ex_funding_usd": 100.05,
+                "cost_usd": 2.51,
+                "fund_usd": -0.01,
+                "sum_r_net": 2.0755,
+                "avg_net_bps": 601.95
+              }
+            },
+            "SIDEWAYS_RANGE": {
+              "ALL": {
+                "n": 156,
+                "n_long": 70,
+                "n_short": 86,
+                "wr_pct": 37.82,
+                "pf": 0.6068,
+                "net_usd": -1756.71,
+                "gross_ex_funding_usd": -749.07,
+                "cost_usd": 1007.93,
+                "fund_usd": 0.29,
+                "sum_r_net": -42.2332,
+                "avg_net_bps": -23.98
+              },
+              "LONG": {
+                "n": 70,
+                "n_long": 70,
+                "n_short": 0,
+                "wr_pct": 35.71,
+                "pf": 0.4842,
+                "net_usd": -1065.87,
+                "gross_ex_funding_usd": -590.96,
+                "cost_usd": 472.23,
+                "fund_usd": -2.69,
+                "sum_r_net": -24.0148,
+                "avg_net_bps": -31.08
+              },
+              "SHORT": {
+                "n": 86,
+                "n_long": 0,
+                "n_short": 86,
+                "wr_pct": 39.53,
+                "pf": 0.7123,
+                "net_usd": -690.84,
+                "gross_ex_funding_usd": -158.11,
+                "cost_usd": 535.7,
+                "fund_usd": 2.97,
+                "sum_r_net": -18.2185,
+                "avg_net_bps": -18.21
+              }
+            }
+          },
+          "SOLUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 137,
+                "n_long": 13,
+                "n_short": 124,
+                "wr_pct": 37.96,
+                "pf": 0.7028,
+                "net_usd": -1345.58,
+                "gross_ex_funding_usd": -534.84,
+                "cost_usd": 804.44,
+                "fund_usd": -6.3,
+                "sum_r_net": -27.5197,
+                "avg_net_bps": -27.76
+              },
+              "LONG": {
+                "n": 13,
+                "n_long": 13,
+                "n_short": 0,
+                "wr_pct": 23.08,
+                "pf": 0.3172,
+                "net_usd": -281.47,
+                "gross_ex_funding_usd": -205.4,
+                "cost_usd": 75.96,
+                "fund_usd": -0.11,
+                "sum_r_net": -8.4688,
+                "avg_net_bps": -60.64
+              },
+              "SHORT": {
+                "n": 124,
+                "n_long": 0,
+                "n_short": 124,
+                "wr_pct": 39.52,
+                "pf": 0.7414,
+                "net_usd": -1064.1,
+                "gross_ex_funding_usd": -329.44,
+                "cost_usd": 728.48,
+                "fund_usd": -6.19,
+                "sum_r_net": -19.0509,
+                "avg_net_bps": -24.31
+              }
+            },
+            "BULL_TREND": {
+              "ALL": {
+                "n": 99,
+                "n_long": 80,
+                "n_short": 19,
+                "wr_pct": 44.44,
+                "pf": 0.7746,
+                "net_usd": -663.28,
+                "gross_ex_funding_usd": 1.91,
+                "cost_usd": 660.49,
+                "fund_usd": -4.71,
+                "sum_r_net": -7.1423,
+                "avg_net_bps": -5.17
+              },
+              "LONG": {
+                "n": 80,
+                "n_long": 80,
+                "n_short": 0,
+                "wr_pct": 43.75,
+                "pf": 0.8421,
+                "net_usd": -378.62,
+                "gross_ex_funding_usd": 167.88,
+                "cost_usd": 541.96,
+                "fund_usd": -4.54,
+                "sum_r_net": -2.524,
+                "avg_net_bps": -1.39
+              },
+              "SHORT": {
+                "n": 19,
+                "n_long": 0,
+                "n_short": 19,
+                "wr_pct": 47.37,
+                "pf": 0.4781,
+                "net_usd": -284.66,
+                "gross_ex_funding_usd": -165.97,
+                "cost_usd": 118.53,
+                "fund_usd": -0.17,
+                "sum_r_net": -4.6183,
+                "avg_net_bps": -21.1
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.6656,
+                "net_usd": -13.25,
+                "gross_ex_funding_usd": -6.26,
+                "cost_usd": 6.97,
+                "fund_usd": -0.03,
+                "sum_r_net": -0.5784,
+                "avg_net_bps": 33.3
+              },
+              "LONG": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              },
+              "SHORT": {
+                "n": 2,
+                "n_long": 0,
+                "n_short": 2,
+                "wr_pct": 50.0,
+                "pf": 0.6656,
+                "net_usd": -13.25,
+                "gross_ex_funding_usd": -6.26,
+                "cost_usd": 6.97,
+                "fund_usd": -0.03,
+                "sum_r_net": -0.5784,
+                "avg_net_bps": 33.3
+              }
+            },
+            "SIDEWAYS_RANGE": {
+              "ALL": {
+                "n": 186,
+                "n_long": 90,
+                "n_short": 96,
+                "wr_pct": 42.47,
+                "pf": 0.8511,
+                "net_usd": -755.84,
+                "gross_ex_funding_usd": 390.57,
+                "cost_usd": 1137.55,
+                "fund_usd": -8.86,
+                "sum_r_net": -7.6202,
+                "avg_net_bps": -6.75
+              },
+              "LONG": {
+                "n": 90,
+                "n_long": 90,
+                "n_short": 0,
+                "wr_pct": 43.33,
+                "pf": 0.7785,
+                "net_usd": -543.32,
+                "gross_ex_funding_usd": 21.67,
+                "cost_usd": 560.06,
+                "fund_usd": -4.93,
+                "sum_r_net": -4.4187,
+                "avg_net_bps": -10.34
+              },
+              "SHORT": {
+                "n": 96,
+                "n_long": 0,
+                "n_short": 96,
+                "wr_pct": 41.67,
+                "pf": 0.9189,
+                "net_usd": -212.52,
+                "gross_ex_funding_usd": 368.9,
+                "cost_usd": 577.49,
+                "fund_usd": -3.93,
+                "sum_r_net": -3.2015,
+                "avg_net_bps": -3.37
+              }
+            }
+          }
+        }
+      }
+    },
+    "S12_C1_RF_D3_LADDER": {
+      "WF_2024": {
+        "trades_count": 93,
+        "n_long": 90,
+        "n_short": 3,
+        "trade_skew": 30.0,
+        "days": 366.0,
+        "trades_per_day": 0.2541,
+        "win_rate_pct": 51.61,
+        "profit_factor": 1.176,
+        "expectancy_net_pct": 0.4478,
+        "sharpe_net": 0.6633,
+        "max_dd_pct": 11.11,
+        "net_pnl_usd": 861.32,
+        "net_pnl_pct": 8.61
+      },
+      "WF_2025": {
+        "trades_count": 110,
+        "n_long": 97,
+        "n_short": 13,
+        "trade_skew": 7.4615,
+        "days": 365.0,
+        "trades_per_day": 0.3014,
+        "win_rate_pct": 42.73,
+        "profit_factor": 0.877,
+        "expectancy_net_pct": 0.0586,
+        "sharpe_net": -0.4958,
+        "max_dd_pct": 13.83,
+        "net_pnl_usd": -731.18,
+        "net_pnl_pct": -7.31
+      },
+      "WF_2026": {
+        "trades_count": 31,
+        "n_long": 31,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 348.04,
+        "trades_per_day": 0.0891,
+        "win_rate_pct": 35.48,
+        "profit_factor": 0.699,
+        "expectancy_net_pct": -0.5016,
+        "sharpe_net": -0.7372,
+        "max_dd_pct": 9.99,
+        "net_pnl_usd": -598.86,
+        "net_pnl_pct": -5.99
+      },
+      "OOS_2025_2026": {
+        "trades_count": 141,
+        "n_long": 128,
+        "n_short": 13,
+        "trade_skew": 9.8462,
+        "days": 713.04,
+        "trades_per_day": 0.1977,
+        "win_rate_pct": 41.13,
+        "profit_factor": 0.835,
+        "expectancy_net_pct": -0.0645,
+        "sharpe_net": -0.5699,
+        "max_dd_pct": 16.57,
+        "net_pnl_usd": -1286.25,
+        "net_pnl_pct": -12.86
+      },
+      "OOS_REF": {
+        "trades_count": 33,
+        "n_long": 33,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0846,
+        "win_rate_pct": 39.39,
+        "profit_factor": 0.849,
+        "expectancy_net_pct": -0.2234,
+        "sharpe_net": -0.3078,
+        "max_dd_pct": 9.99,
+        "net_pnl_usd": -309.18,
+        "net_pnl_pct": -3.09,
+        "dsr": 0.0034,
+        "pbo_family": 0.2698,
+        "pbo_vs_d0": 0.5079,
+        "pf_95ci": [
+          0.3689,
+          1.7382
+        ],
+        "sharpe_95ci": [
+          -2.3009,
+          1.6364
+        ],
+        "max_dd_mc_95ci": [
+          8.15,
+          15.59
+        ],
+        "monte_carlo_dd": {
+          "median_max_dd_pct": 8.15,
+          "p95_max_dd_pct": 15.59,
+          "prob_dd_gt_20pct": 0.006
+        }
+      },
+      "Pilot_Recent": {
+        "trades_count": 10,
+        "n_long": 10,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 24.49,
+        "trades_per_day": 0.4083,
+        "win_rate_pct": 40.0,
+        "profit_factor": 1.119,
+        "expectancy_net_pct": 0.894,
+        "sharpe_net": 0.603,
+        "max_dd_pct": 3.17,
+        "net_pnl_usd": 74.72,
+        "net_pnl_pct": 0.75
+      },
+      "OOS_REF_STRESS_24BPS": {
+        "trades_count": 33,
+        "n_long": 33,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0846,
+        "win_rate_pct": 39.39,
+        "profit_factor": 0.811,
+        "expectancy_net_pct": -0.3034,
+        "sharpe_net": -0.4057,
+        "max_dd_pct": 10.32,
+        "net_pnl_usd": -395.01,
+        "net_pnl_pct": -3.95
+      },
+      "pbo_family": 0.2698,
+      "pbo_vs_d0": 0.5079,
+      "dsr": 0.0034,
+      "oos_ref_breakdown": {
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 8,
+            "n_long": 8,
+            "n_short": 0,
+            "wr_pct": 50.0,
+            "pf": 1.3373,
+            "net_usd": 138.98,
+            "gross_ex_funding_usd": 178.93,
+            "cost_usd": 40.19,
+            "fund_usd": 0.23,
+            "sum_r_net": 1.5222,
+            "avg_net_bps": 110.26
+          },
+          "ETHUSDT": {
+            "n": 14,
+            "n_long": 14,
+            "n_short": 0,
+            "wr_pct": 35.71,
+            "pf": 0.7055,
+            "net_usd": -271.53,
+            "gross_ex_funding_usd": -188.73,
+            "cost_usd": 81.16,
+            "fund_usd": -1.64,
+            "sum_r_net": -2.6936,
+            "avg_net_bps": -77.97
+          },
+          "SOLUSDT": {
+            "n": 11,
+            "n_long": 11,
+            "n_short": 0,
+            "wr_pct": 36.36,
+            "pf": 0.7531,
+            "net_usd": -176.62,
+            "gross_ex_funding_usd": -129.92,
+            "cost_usd": 50.45,
+            "fund_usd": 3.74,
+            "sum_r_net": -1.5649,
+            "avg_net_bps": -47.97
+          }
+        },
+        "by_regime": {
+          "BEAR_TREND": {
+            "n": 27,
+            "n_long": 27,
+            "n_short": 0,
+            "wr_pct": 40.74,
+            "pf": 0.8467,
+            "net_usd": -252.67,
+            "gross_ex_funding_usd": -102.18,
+            "cost_usd": 153.04,
+            "fund_usd": 2.56,
+            "sum_r_net": -2.2638,
+            "avg_net_bps": -35.07
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 6,
+            "n_long": 6,
+            "n_short": 0,
+            "wr_pct": 33.33,
+            "pf": 0.859,
+            "net_usd": -56.51,
+            "gross_ex_funding_usd": -37.54,
+            "cost_usd": 18.75,
+            "fund_usd": -0.22,
+            "sum_r_net": -0.4724,
+            "avg_net_bps": 34.96
+          }
+        },
+        "by_side": {
+          "LONG": {
+            "n": 33,
+            "n_long": 33,
+            "n_short": 0,
+            "wr_pct": 39.39,
+            "pf": 0.8491,
+            "net_usd": -309.18,
+            "gross_ex_funding_usd": -139.72,
+            "cost_usd": 171.8,
+            "fund_usd": 2.33,
+            "sum_r_net": -2.7362,
+            "avg_net_bps": -22.34
+          },
+          "SHORT": {
+            "n": 0,
+            "n_long": 0,
+            "n_short": 0,
+            "wr_pct": 0.0,
+            "pf": 0.0,
+            "net_usd": 0.0,
+            "gross_ex_funding_usd": 0.0,
+            "cost_usd": 0.0,
+            "fund_usd": 0.0,
+            "sum_r_net": 0.0,
+            "avg_net_bps": 0.0
+          }
+        },
+        "symbol_regime_side": {
+          "BTCUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 6,
+                "n_long": 6,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.2024,
+                "net_usd": 62.58,
+                "gross_ex_funding_usd": 95.36,
+                "cost_usd": 33.25,
+                "fund_usd": 0.47,
+                "sum_r_net": 0.6456,
+                "avg_net_bps": 32.58
+              },
+              "LONG": {
+                "n": 6,
+                "n_long": 6,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.2024,
+                "net_usd": 62.58,
+                "gross_ex_funding_usd": 95.36,
+                "cost_usd": 33.25,
+                "fund_usd": 0.47,
+                "sum_r_net": 0.6456,
+                "avg_net_bps": 32.58
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.7422,
+                "net_usd": 76.39,
+                "gross_ex_funding_usd": 83.57,
+                "cost_usd": 6.94,
+                "fund_usd": -0.24,
+                "sum_r_net": 0.8767,
+                "avg_net_bps": 343.29
+              },
+              "LONG": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.7422,
+                "net_usd": 76.39,
+                "gross_ex_funding_usd": 83.57,
+                "cost_usd": 6.94,
+                "fund_usd": -0.24,
+                "sum_r_net": 0.8767,
+                "avg_net_bps": 343.29
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "ETHUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 13,
+                "n_long": 13,
+                "n_short": 0,
+                "wr_pct": 38.46,
+                "pf": 0.7889,
+                "net_usd": -174.07,
+                "gross_ex_funding_usd": -94.29,
+                "cost_usd": 78.11,
+                "fund_usd": -1.67,
+                "sum_r_net": -1.6616,
+                "avg_net_bps": -45.5
+              },
+              "LONG": {
+                "n": 13,
+                "n_long": 13,
+                "n_short": 0,
+                "wr_pct": 38.46,
+                "pf": 0.7889,
+                "net_usd": -174.07,
+                "gross_ex_funding_usd": -94.29,
+                "cost_usd": 78.11,
+                "fund_usd": -1.67,
+                "sum_r_net": -1.6616,
+                "avg_net_bps": -45.5
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 1,
+                "n_long": 1,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -97.46,
+                "gross_ex_funding_usd": -94.44,
+                "cost_usd": 3.04,
+                "fund_usd": 0.02,
+                "sum_r_net": -1.032,
+                "avg_net_bps": -500.04
+              },
+              "LONG": {
+                "n": 1,
+                "n_long": 1,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -97.46,
+                "gross_ex_funding_usd": -94.44,
+                "cost_usd": 3.04,
+                "fund_usd": 0.02,
+                "sum_r_net": -1.032,
+                "avg_net_bps": -500.04
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "SOLUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 8,
+                "n_long": 8,
+                "n_short": 0,
+                "wr_pct": 37.5,
+                "pf": 0.726,
+                "net_usd": -141.18,
+                "gross_ex_funding_usd": -103.24,
+                "cost_usd": 41.68,
+                "fund_usd": 3.75,
+                "sum_r_net": -1.2478,
+                "avg_net_bps": -68.87
+              },
+              "LONG": {
+                "n": 8,
+                "n_long": 8,
+                "n_short": 0,
+                "wr_pct": 37.5,
+                "pf": 0.726,
+                "net_usd": -141.18,
+                "gross_ex_funding_usd": -103.24,
+                "cost_usd": 41.68,
+                "fund_usd": 3.75,
+                "sum_r_net": -1.2478,
+                "avg_net_bps": -68.87
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 3,
+                "n_long": 3,
+                "n_short": 0,
+                "wr_pct": 33.33,
+                "pf": 0.823,
+                "net_usd": -35.45,
+                "gross_ex_funding_usd": -26.67,
+                "cost_usd": 8.77,
+                "fund_usd": -0.01,
+                "sum_r_net": -0.3171,
+                "avg_net_bps": 7.75
+              },
+              "LONG": {
+                "n": 3,
+                "n_long": 3,
+                "n_short": 0,
+                "wr_pct": 33.33,
+                "pf": 0.823,
+                "net_usd": -35.45,
+                "gross_ex_funding_usd": -26.67,
+                "cost_usd": 8.77,
+                "fund_usd": -0.01,
+                "sum_r_net": -0.3171,
+                "avg_net_bps": 7.75
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "S12_C2_RF_T3_LADDER": {
+      "WF_2024": {
+        "trades_count": 82,
+        "n_long": 79,
+        "n_short": 3,
+        "trade_skew": 26.3333,
+        "days": 366.0,
+        "trades_per_day": 0.224,
+        "win_rate_pct": 51.22,
+        "profit_factor": 1.24,
+        "expectancy_net_pct": 0.6354,
+        "sharpe_net": 0.8064,
+        "max_dd_pct": 9.28,
+        "net_pnl_usd": 1041.85,
+        "net_pnl_pct": 10.42
+      },
+      "WF_2025": {
+        "trades_count": 103,
+        "n_long": 91,
+        "n_short": 12,
+        "trade_skew": 7.5833,
+        "days": 365.0,
+        "trades_per_day": 0.2822,
+        "win_rate_pct": 37.86,
+        "profit_factor": 0.71,
+        "expectancy_net_pct": -0.3279,
+        "sharpe_net": -1.2508,
+        "max_dd_pct": 22.98,
+        "net_pnl_usd": -1599.33,
+        "net_pnl_pct": -15.99
+      },
+      "WF_2026": {
+        "trades_count": 29,
+        "n_long": 29,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 348.04,
+        "trades_per_day": 0.0833,
+        "win_rate_pct": 44.83,
+        "profit_factor": 0.992,
+        "expectancy_net_pct": -0.1475,
+        "sharpe_net": 0.0205,
+        "max_dd_pct": 5.92,
+        "net_pnl_usd": -13.38,
+        "net_pnl_pct": -0.13
+      },
+      "OOS_2025_2026": {
+        "trades_count": 132,
+        "n_long": 120,
+        "n_short": 12,
+        "trade_skew": 10.0,
+        "days": 713.04,
+        "trades_per_day": 0.1851,
+        "win_rate_pct": 39.39,
+        "profit_factor": 0.767,
+        "expectancy_net_pct": -0.2882,
+        "sharpe_net": -0.7686,
+        "max_dd_pct": 22.98,
+        "net_pnl_usd": -1610.58,
+        "net_pnl_pct": -16.11
+      },
+      "OOS_REF": {
+        "trades_count": 31,
+        "n_long": 31,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0795,
+        "win_rate_pct": 48.39,
+        "profit_factor": 1.062,
+        "expectancy_net_pct": -0.0455,
+        "sharpe_net": 0.1678,
+        "max_dd_pct": 5.92,
+        "net_pnl_usd": 104.54,
+        "net_pnl_pct": 1.05,
+        "dsr": 0.0122,
+        "pbo_family": 0.2698,
+        "pbo_vs_d0": 0.2143,
+        "pf_95ci": [
+          0.4391,
+          2.1337
+        ],
+        "sharpe_95ci": [
+          -1.5501,
+          1.6496
+        ],
+        "max_dd_mc_95ci": [
+          6.01,
+          11.86
+        ],
+        "monte_carlo_dd": {
+          "median_max_dd_pct": 6.01,
+          "p95_max_dd_pct": 11.86,
+          "prob_dd_gt_20pct": 0.001
+        }
+      },
+      "Pilot_Recent": {
+        "trades_count": 9,
+        "n_long": 9,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 24.49,
+        "trades_per_day": 0.3675,
+        "win_rate_pct": 33.33,
+        "profit_factor": 0.85,
+        "expectancy_net_pct": -0.568,
+        "sharpe_net": -0.6609,
+        "max_dd_pct": 3.07,
+        "net_pnl_usd": -94.13,
+        "net_pnl_pct": -0.94
+      },
+      "OOS_REF_STRESS_24BPS": {
+        "trades_count": 31,
+        "n_long": 31,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0795,
+        "win_rate_pct": 48.39,
+        "profit_factor": 1.012,
+        "expectancy_net_pct": -0.1255,
+        "sharpe_net": 0.0624,
+        "max_dd_pct": 6.15,
+        "net_pnl_usd": 20.32,
+        "net_pnl_pct": 0.2
+      },
+      "pbo_family": 0.2698,
+      "pbo_vs_d0": 0.2143,
+      "dsr": 0.0122,
+      "oos_ref_breakdown": {
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 7,
+            "n_long": 7,
+            "n_short": 0,
+            "wr_pct": 42.86,
+            "pf": 0.6492,
+            "net_usd": -150.85,
+            "gross_ex_funding_usd": -113.78,
+            "cost_usd": 37.51,
+            "fund_usd": 0.45,
+            "sum_r_net": -1.4112,
+            "avg_net_bps": -68.84
+          },
+          "ETHUSDT": {
+            "n": 13,
+            "n_long": 13,
+            "n_short": 0,
+            "wr_pct": 53.85,
+            "pf": 1.4267,
+            "net_usd": 263.94,
+            "gross_ex_funding_usd": 343.38,
+            "cost_usd": 78.36,
+            "fund_usd": -1.08,
+            "sum_r_net": 2.7417,
+            "avg_net_bps": 31.86
+          },
+          "SOLUSDT": {
+            "n": 11,
+            "n_long": 11,
+            "n_short": 0,
+            "wr_pct": 45.45,
+            "pf": 0.9866,
+            "net_usd": -8.55,
+            "gross_ex_funding_usd": 40.97,
+            "cost_usd": 52.95,
+            "fund_usd": 3.42,
+            "sum_r_net": 0.0347,
+            "avg_net_bps": -6.68
+          }
+        },
+        "by_regime": {
+          "BEAR_TREND": {
+            "n": 27,
+            "n_long": 27,
+            "n_short": 0,
+            "wr_pct": 51.85,
+            "pf": 1.1802,
+            "net_usd": 247.0,
+            "gross_ex_funding_usd": 400.08,
+            "cost_usd": 155.89,
+            "fund_usd": 2.81,
+            "sum_r_net": 2.7254,
+            "avg_net_bps": 18.33
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 4,
+            "n_long": 4,
+            "n_short": 0,
+            "wr_pct": 25.0,
+            "pf": 0.5474,
+            "net_usd": -142.45,
+            "gross_ex_funding_usd": -129.5,
+            "cost_usd": 12.93,
+            "fund_usd": -0.02,
+            "sum_r_net": -1.3603,
+            "avg_net_bps": -159.01
+          }
+        },
+        "by_side": {
+          "LONG": {
+            "n": 31,
+            "n_long": 31,
+            "n_short": 0,
+            "wr_pct": 48.39,
+            "pf": 1.062,
+            "net_usd": 104.54,
+            "gross_ex_funding_usd": 270.57,
+            "cost_usd": 168.82,
+            "fund_usd": 2.79,
+            "sum_r_net": 1.3651,
+            "avg_net_bps": -4.55
+          },
+          "SHORT": {
+            "n": 0,
+            "n_long": 0,
+            "n_short": 0,
+            "wr_pct": 0.0,
+            "pf": 0.0,
+            "net_usd": 0.0,
+            "gross_ex_funding_usd": 0.0,
+            "cost_usd": 0.0,
+            "fund_usd": 0.0,
+            "sum_r_net": 0.0,
+            "avg_net_bps": 0.0
+          }
+        },
+        "symbol_regime_side": {
+          "BTCUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 7,
+                "n_long": 7,
+                "n_short": 0,
+                "wr_pct": 42.86,
+                "pf": 0.6492,
+                "net_usd": -150.85,
+                "gross_ex_funding_usd": -113.78,
+                "cost_usd": 37.51,
+                "fund_usd": 0.45,
+                "sum_r_net": -1.4112,
+                "avg_net_bps": -68.84
+              },
+              "LONG": {
+                "n": 7,
+                "n_long": 7,
+                "n_short": 0,
+                "wr_pct": 42.86,
+                "pf": 0.6492,
+                "net_usd": -150.85,
+                "gross_ex_funding_usd": -113.78,
+                "cost_usd": 37.51,
+                "fund_usd": 0.45,
+                "sum_r_net": -1.4112,
+                "avg_net_bps": -68.84
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "ETHUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 12,
+                "n_long": 12,
+                "n_short": 0,
+                "wr_pct": 58.33,
+                "pf": 1.7173,
+                "net_usd": 368.6,
+                "gross_ex_funding_usd": 444.79,
+                "cost_usd": 75.09,
+                "fund_usd": -1.1,
+                "sum_r_net": 3.7736,
+                "avg_net_bps": 76.19
+              },
+              "LONG": {
+                "n": 12,
+                "n_long": 12,
+                "n_short": 0,
+                "wr_pct": 58.33,
+                "pf": 1.7173,
+                "net_usd": 368.6,
+                "gross_ex_funding_usd": 444.79,
+                "cost_usd": 75.09,
+                "fund_usd": -1.1,
+                "sum_r_net": 3.7736,
+                "avg_net_bps": 76.19
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 1,
+                "n_long": 1,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -104.66,
+                "gross_ex_funding_usd": -101.42,
+                "cost_usd": 3.27,
+                "fund_usd": 0.03,
+                "sum_r_net": -1.032,
+                "avg_net_bps": -500.04
+              },
+              "LONG": {
+                "n": 1,
+                "n_long": 1,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -104.66,
+                "gross_ex_funding_usd": -101.42,
+                "cost_usd": 3.27,
+                "fund_usd": 0.03,
+                "sum_r_net": -1.032,
+                "avg_net_bps": -500.04
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "SOLUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 8,
+                "n_long": 8,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.0685,
+                "net_usd": 29.25,
+                "gross_ex_funding_usd": 69.06,
+                "cost_usd": 43.29,
+                "fund_usd": 3.47,
+                "sum_r_net": 0.363,
+                "avg_net_bps": 7.82
+              },
+              "LONG": {
+                "n": 8,
+                "n_long": 8,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.0685,
+                "net_usd": 29.25,
+                "gross_ex_funding_usd": 69.06,
+                "cost_usd": 43.29,
+                "fund_usd": 3.47,
+                "sum_r_net": 0.363,
+                "avg_net_bps": 7.82
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 3,
+                "n_long": 3,
+                "n_short": 0,
+                "wr_pct": 33.33,
+                "pf": 0.8201,
+                "net_usd": -37.8,
+                "gross_ex_funding_usd": -28.09,
+                "cost_usd": 9.66,
+                "fund_usd": -0.05,
+                "sum_r_net": -0.3284,
+                "avg_net_bps": -45.33
+              },
+              "LONG": {
+                "n": 3,
+                "n_long": 3,
+                "n_short": 0,
+                "wr_pct": 33.33,
+                "pf": 0.8201,
+                "net_usd": -37.8,
+                "gross_ex_funding_usd": -28.09,
+                "cost_usd": 9.66,
+                "fund_usd": -0.05,
+                "sum_r_net": -0.3284,
+                "avg_net_bps": -45.33
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "S12_C3_ENS_TOP2_T3": {
+      "WF_2024": {
+        "trades_count": 172,
+        "n_long": 157,
+        "n_short": 15,
+        "trade_skew": 10.4667,
+        "days": 366.0,
+        "trades_per_day": 0.4699,
+        "win_rate_pct": 44.77,
+        "profit_factor": 0.972,
+        "expectancy_net_pct": 0.0448,
+        "sharpe_net": -0.0609,
+        "max_dd_pct": 18.18,
+        "net_pnl_usd": -289.39,
+        "net_pnl_pct": -2.89
+      },
+      "WF_2025": {
+        "trades_count": 44,
+        "n_long": 44,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 365.0,
+        "trades_per_day": 0.1205,
+        "win_rate_pct": 36.36,
+        "profit_factor": 0.875,
+        "expectancy_net_pct": -0.2478,
+        "sharpe_net": -0.3089,
+        "max_dd_pct": 11.49,
+        "net_pnl_usd": -362.4,
+        "net_pnl_pct": -3.62
+      },
+      "WF_2026": {
+        "trades_count": 30,
+        "n_long": 30,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 348.04,
+        "trades_per_day": 0.0862,
+        "win_rate_pct": 43.33,
+        "profit_factor": 0.784,
+        "expectancy_net_pct": -0.3572,
+        "sharpe_net": -0.4043,
+        "max_dd_pct": 6.83,
+        "net_pnl_usd": -365.13,
+        "net_pnl_pct": -3.65
+      },
+      "OOS_2025_2026": {
+        "trades_count": 73,
+        "n_long": 73,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 713.04,
+        "trades_per_day": 0.1024,
+        "win_rate_pct": 38.36,
+        "profit_factor": 0.804,
+        "expectancy_net_pct": -0.4004,
+        "sharpe_net": -0.4684,
+        "max_dd_pct": 18.56,
+        "net_pnl_usd": -886.29,
+        "net_pnl_pct": -8.86
+      },
+      "OOS_REF": {
+        "trades_count": 34,
+        "n_long": 34,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0872,
+        "win_rate_pct": 38.24,
+        "profit_factor": 0.587,
+        "expectancy_net_pct": -0.7476,
+        "sharpe_net": -0.9224,
+        "max_dd_pct": 10.9,
+        "net_pnl_usd": -808.29,
+        "net_pnl_pct": -8.08,
+        "dsr": 0.0001,
+        "pbo_family": 0.2698,
+        "pbo_vs_d0": 0.619,
+        "pf_95ci": [
+          0.2435,
+          1.2831
+        ],
+        "sharpe_95ci": [
+          -2.272,
+          0.5462
+        ],
+        "max_dd_mc_95ci": [
+          10.27,
+          16.81
+        ],
+        "monte_carlo_dd": {
+          "median_max_dd_pct": 10.27,
+          "p95_max_dd_pct": 16.81,
+          "prob_dd_gt_20pct": 0.01
+        }
+      },
+      "Pilot_Recent": {
+        "trades_count": 11,
+        "n_long": 11,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 24.49,
+        "trades_per_day": 0.4492,
+        "win_rate_pct": 45.45,
+        "profit_factor": 1.033,
+        "expectancy_net_pct": -0.3154,
+        "sharpe_net": 0.239,
+        "max_dd_pct": 5.07,
+        "net_pnl_usd": 20.76,
+        "net_pnl_pct": 0.21
+      },
+      "OOS_REF_STRESS_24BPS": {
+        "trades_count": 34,
+        "n_long": 34,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0872,
+        "win_rate_pct": 38.24,
+        "profit_factor": 0.557,
+        "expectancy_net_pct": -0.8274,
+        "sharpe_net": -1.0015,
+        "max_dd_pct": 11.59,
+        "net_pnl_usd": -882.17,
+        "net_pnl_pct": -8.82
+      },
+      "pbo_family": 0.2698,
+      "pbo_vs_d0": 0.619,
+      "dsr": 0.0001,
+      "oos_ref_breakdown": {
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 10,
+            "n_long": 10,
+            "n_short": 0,
+            "wr_pct": 40.0,
+            "pf": 0.4688,
+            "net_usd": -288.08,
+            "gross_ex_funding_usd": -239.36,
+            "cost_usd": 47.66,
+            "fund_usd": -1.06,
+            "sum_r_net": -2.9524,
+            "avg_net_bps": -100.92
+          },
+          "ETHUSDT": {
+            "n": 11,
+            "n_long": 11,
+            "n_short": 0,
+            "wr_pct": 36.36,
+            "pf": 0.6092,
+            "net_usd": -274.21,
+            "gross_ex_funding_usd": -225.0,
+            "cost_usd": 49.1,
+            "fund_usd": -0.1,
+            "sum_r_net": -2.7359,
+            "avg_net_bps": -61.86
+          },
+          "SOLUSDT": {
+            "n": 13,
+            "n_long": 13,
+            "n_short": 0,
+            "wr_pct": 38.46,
+            "pf": 0.6539,
+            "net_usd": -246.0,
+            "gross_ex_funding_usd": -196.17,
+            "cost_usd": 55.55,
+            "fund_usd": 5.72,
+            "sum_r_net": -2.4655,
+            "avg_net_bps": -65.55
+          }
+        },
+        "by_regime": {
+          "BEAR_TREND": {
+            "n": 26,
+            "n_long": 26,
+            "n_short": 0,
+            "wr_pct": 42.31,
+            "pf": 0.6673,
+            "net_usd": -458.83,
+            "gross_ex_funding_usd": -338.41,
+            "cost_usd": 125.04,
+            "fund_usd": 4.62,
+            "sum_r_net": -4.4448,
+            "avg_net_bps": -30.02
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 8,
+            "n_long": 8,
+            "n_short": 0,
+            "wr_pct": 25.0,
+            "pf": 0.3928,
+            "net_usd": -349.45,
+            "gross_ex_funding_usd": -322.12,
+            "cost_usd": 27.27,
+            "fund_usd": -0.06,
+            "sum_r_net": -3.709,
+            "avg_net_bps": -220.15
+          }
+        },
+        "by_side": {
+          "LONG": {
+            "n": 34,
+            "n_long": 34,
+            "n_short": 0,
+            "wr_pct": 38.24,
+            "pf": 0.5865,
+            "net_usd": -808.29,
+            "gross_ex_funding_usd": -660.53,
+            "cost_usd": 152.32,
+            "fund_usd": 4.56,
+            "sum_r_net": -8.1538,
+            "avg_net_bps": -74.76
+          },
+          "SHORT": {
+            "n": 0,
+            "n_long": 0,
+            "n_short": 0,
+            "wr_pct": 0.0,
+            "pf": 0.0,
+            "net_usd": 0.0,
+            "gross_ex_funding_usd": 0.0,
+            "cost_usd": 0.0,
+            "fund_usd": 0.0,
+            "sum_r_net": 0.0,
+            "avg_net_bps": 0.0
+          }
+        },
+        "symbol_regime_side": {
+          "BTCUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 6,
+                "n_long": 6,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 0.8037,
+                "net_usd": -49.95,
+                "gross_ex_funding_usd": -16.66,
+                "cost_usd": 32.23,
+                "fund_usd": -1.06,
+                "sum_r_net": -0.3812,
+                "avg_net_bps": 35.31
+              },
+              "LONG": {
+                "n": 6,
+                "n_long": 6,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 0.8037,
+                "net_usd": -49.95,
+                "gross_ex_funding_usd": -16.66,
+                "cost_usd": 32.23,
+                "fund_usd": -1.06,
+                "sum_r_net": -0.3812,
+                "avg_net_bps": 35.31
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 4,
+                "n_long": 4,
+                "n_short": 0,
+                "wr_pct": 25.0,
+                "pf": 0.1731,
+                "net_usd": -238.13,
+                "gross_ex_funding_usd": -222.7,
+                "cost_usd": 15.43,
+                "fund_usd": 0.0,
+                "sum_r_net": -2.5712,
+                "avg_net_bps": -305.27
+              },
+              "LONG": {
+                "n": 4,
+                "n_long": 4,
+                "n_short": 0,
+                "wr_pct": 25.0,
+                "pf": 0.1731,
+                "net_usd": -238.13,
+                "gross_ex_funding_usd": -222.7,
+                "cost_usd": 15.43,
+                "fund_usd": 0.0,
+                "sum_r_net": -2.5712,
+                "avg_net_bps": -305.27
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "ETHUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 9,
+                "n_long": 9,
+                "n_short": 0,
+                "wr_pct": 33.33,
+                "pf": 0.4158,
+                "net_usd": -353.04,
+                "gross_ex_funding_usd": -310.42,
+                "cost_usd": 42.64,
+                "fund_usd": 0.02,
+                "sum_r_net": -3.6556,
+                "avg_net_bps": -138.64
+              },
+              "LONG": {
+                "n": 9,
+                "n_long": 9,
+                "n_short": 0,
+                "wr_pct": 33.33,
+                "pf": 0.4158,
+                "net_usd": -353.04,
+                "gross_ex_funding_usd": -310.42,
+                "cost_usd": 42.64,
+                "fund_usd": 0.02,
+                "sum_r_net": -3.6556,
+                "avg_net_bps": -138.64
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.8096,
+                "net_usd": 78.83,
+                "gross_ex_funding_usd": 85.41,
+                "cost_usd": 6.47,
+                "fund_usd": -0.11,
+                "sum_r_net": 0.9197,
+                "avg_net_bps": 283.64
+              },
+              "LONG": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.8096,
+                "net_usd": 78.83,
+                "gross_ex_funding_usd": 85.41,
+                "cost_usd": 6.47,
+                "fund_usd": -0.11,
+                "sum_r_net": 0.9197,
+                "avg_net_bps": 283.64
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "SOLUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 11,
+                "n_long": 11,
+                "n_short": 0,
+                "wr_pct": 45.45,
+                "pf": 0.8927,
+                "net_usd": -55.85,
+                "gross_ex_funding_usd": -11.33,
+                "cost_usd": 50.18,
+                "fund_usd": 5.66,
+                "sum_r_net": -0.4081,
+                "avg_net_bps": 23.21
+              },
+              "LONG": {
+                "n": 11,
+                "n_long": 11,
+                "n_short": 0,
+                "wr_pct": 45.45,
+                "pf": 0.8927,
+                "net_usd": -55.85,
+                "gross_ex_funding_usd": -11.33,
+                "cost_usd": 50.18,
+                "fund_usd": 5.66,
+                "sum_r_net": -0.4081,
+                "avg_net_bps": 23.21
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -190.15,
+                "gross_ex_funding_usd": -184.84,
+                "cost_usd": 5.37,
+                "fund_usd": 0.06,
+                "sum_r_net": -2.0574,
+                "avg_net_bps": -553.72
+              },
+              "LONG": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -190.15,
+                "gross_ex_funding_usd": -184.84,
+                "cost_usd": 5.37,
+                "fund_usd": 0.06,
+                "sum_r_net": -2.0574,
+                "avg_net_bps": -553.72
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "S12_C4_ENS_TOP2_TAPE": {
+      "WF_2024": {
+        "trades_count": 172,
+        "n_long": 157,
+        "n_short": 15,
+        "trade_skew": 10.4667,
+        "days": 366.0,
+        "trades_per_day": 0.4699,
+        "win_rate_pct": 44.77,
+        "profit_factor": 0.972,
+        "expectancy_net_pct": 0.0448,
+        "sharpe_net": -0.0609,
+        "max_dd_pct": 18.18,
+        "net_pnl_usd": -289.39,
+        "net_pnl_pct": -2.89
+      },
+      "WF_2025": {
+        "trades_count": 44,
+        "n_long": 44,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 365.0,
+        "trades_per_day": 0.1205,
+        "win_rate_pct": 36.36,
+        "profit_factor": 0.875,
+        "expectancy_net_pct": -0.2478,
+        "sharpe_net": -0.3089,
+        "max_dd_pct": 11.49,
+        "net_pnl_usd": -362.4,
+        "net_pnl_pct": -3.62
+      },
+      "WF_2026": {
+        "trades_count": 23,
+        "n_long": 23,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 348.04,
+        "trades_per_day": 0.0661,
+        "win_rate_pct": 34.78,
+        "profit_factor": 0.615,
+        "expectancy_net_pct": -0.5931,
+        "sharpe_net": -0.8673,
+        "max_dd_pct": 7.59,
+        "net_pnl_usd": -571.93,
+        "net_pnl_pct": -5.72
+      },
+      "OOS_2025_2026": {
+        "trades_count": 66,
+        "n_long": 66,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 713.04,
+        "trades_per_day": 0.0926,
+        "win_rate_pct": 34.85,
+        "profit_factor": 0.75,
+        "expectancy_net_pct": -0.4872,
+        "sharpe_net": -0.6526,
+        "max_dd_pct": 19.22,
+        "net_pnl_usd": -1081.91,
+        "net_pnl_pct": -10.82
+      },
+      "OOS_REF": {
+        "trades_count": 27,
+        "n_long": 27,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0692,
+        "win_rate_pct": 29.63,
+        "profit_factor": 0.428,
+        "expectancy_net_pct": -1.0497,
+        "sharpe_net": -1.5134,
+        "max_dd_pct": 11.62,
+        "net_pnl_usd": -1005.58,
+        "net_pnl_pct": -10.06,
+        "dsr": 0.0,
+        "pbo_family": 0.2698,
+        "pbo_vs_d0": 0.8571,
+        "pf_95ci": [
+          0.1399,
+          0.9628
+        ],
+        "sharpe_95ci": [
+          -2.8703,
+          0.1441
+        ],
+        "max_dd_mc_95ci": [
+          11.38,
+          17.25
+        ],
+        "monte_carlo_dd": {
+          "median_max_dd_pct": 11.38,
+          "p95_max_dd_pct": 17.25,
+          "prob_dd_gt_20pct": 0.004
+        }
+      },
+      "Pilot_Recent": {
+        "trades_count": 6,
+        "n_long": 6,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 24.49,
+        "trades_per_day": 0.245,
+        "win_rate_pct": 33.33,
+        "profit_factor": 0.643,
+        "expectancy_net_pct": -0.818,
+        "sharpe_net": -1.6369,
+        "max_dd_pct": 4.11,
+        "net_pnl_usd": -148.05,
+        "net_pnl_pct": -1.48
+      },
+      "OOS_REF_STRESS_24BPS": {
+        "trades_count": 27,
+        "n_long": 27,
+        "n_short": 0,
+        "trade_skew": 999.0,
+        "days": 390.04,
+        "trades_per_day": 0.0692,
+        "win_rate_pct": 29.63,
+        "profit_factor": 0.407,
+        "expectancy_net_pct": -1.1293,
+        "sharpe_net": -1.5826,
+        "max_dd_pct": 12.19,
+        "net_pnl_usd": -1065.26,
+        "net_pnl_pct": -10.65
+      },
+      "pbo_family": 0.2698,
+      "pbo_vs_d0": 0.8571,
+      "dsr": 0.0,
+      "oos_ref_breakdown": {
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 7,
+            "n_long": 7,
+            "n_short": 0,
+            "wr_pct": 28.57,
+            "pf": 0.2227,
+            "net_usd": -344.24,
+            "gross_ex_funding_usd": -306.84,
+            "cost_usd": 36.69,
+            "fund_usd": -0.71,
+            "sum_r_net": -3.6406,
+            "avg_net_bps": -191.06
+          },
+          "ETHUSDT": {
+            "n": 10,
+            "n_long": 10,
+            "n_short": 0,
+            "wr_pct": 30.0,
+            "pf": 0.5676,
+            "net_usd": -301.79,
+            "gross_ex_funding_usd": -257.6,
+            "cost_usd": 43.93,
+            "fund_usd": -0.26,
+            "sum_r_net": -3.0496,
+            "avg_net_bps": -80.56
+          },
+          "SOLUSDT": {
+            "n": 10,
+            "n_long": 10,
+            "n_short": 0,
+            "wr_pct": 30.0,
+            "pf": 0.4178,
+            "net_usd": -359.55,
+            "gross_ex_funding_usd": -319.64,
+            "cost_usd": 45.01,
+            "fund_usd": 5.1,
+            "sum_r_net": -3.6974,
+            "avg_net_bps": -69.12
+          }
+        },
+        "by_regime": {
+          "BEAR_TREND": {
+            "n": 23,
+            "n_long": 23,
+            "n_short": 0,
+            "wr_pct": 30.43,
+            "pf": 0.4045,
+            "net_usd": -877.66,
+            "gross_ex_funding_usd": -769.37,
+            "cost_usd": 112.59,
+            "fund_usd": 4.3,
+            "sum_r_net": -9.05,
+            "avg_net_bps": -103.3
+          },
+          "HIGH_VOLATILITY_PANIC": {
+            "n": 4,
+            "n_long": 4,
+            "n_short": 0,
+            "wr_pct": 25.0,
+            "pf": 0.5505,
+            "net_usd": -127.91,
+            "gross_ex_funding_usd": -114.7,
+            "cost_usd": 13.05,
+            "fund_usd": -0.16,
+            "sum_r_net": -1.3376,
+            "avg_net_bps": -114.55
+          }
+        },
+        "by_side": {
+          "LONG": {
+            "n": 27,
+            "n_long": 27,
+            "n_short": 0,
+            "wr_pct": 29.63,
+            "pf": 0.4281,
+            "net_usd": -1005.58,
+            "gross_ex_funding_usd": -884.08,
+            "cost_usd": 125.63,
+            "fund_usd": 4.13,
+            "sum_r_net": -10.3876,
+            "avg_net_bps": -104.97
+          },
+          "SHORT": {
+            "n": 0,
+            "n_long": 0,
+            "n_short": 0,
+            "wr_pct": 0.0,
+            "pf": 0.0,
+            "net_usd": 0.0,
+            "gross_ex_funding_usd": 0.0,
+            "cost_usd": 0.0,
+            "fund_usd": 0.0,
+            "sum_r_net": 0.0,
+            "avg_net_bps": 0.0
+          }
+        },
+        "symbol_regime_side": {
+          "BTCUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 5,
+                "n_long": 5,
+                "n_short": 0,
+                "wr_pct": 40.0,
+                "pf": 0.3915,
+                "net_usd": -153.26,
+                "gross_ex_funding_usd": -122.64,
+                "cost_usd": 29.88,
+                "fund_usd": -0.74,
+                "sum_r_net": -1.5676,
+                "avg_net_bps": -79.75
+              },
+              "LONG": {
+                "n": 5,
+                "n_long": 5,
+                "n_short": 0,
+                "wr_pct": 40.0,
+                "pf": 0.3915,
+                "net_usd": -153.26,
+                "gross_ex_funding_usd": -122.64,
+                "cost_usd": 29.88,
+                "fund_usd": -0.74,
+                "sum_r_net": -1.5676,
+                "avg_net_bps": -79.75
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -190.97,
+                "gross_ex_funding_usd": -184.2,
+                "cost_usd": 6.8,
+                "fund_usd": 0.03,
+                "sum_r_net": -2.0729,
+                "avg_net_bps": -469.33
+              },
+              "LONG": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": -190.97,
+                "gross_ex_funding_usd": -184.2,
+                "cost_usd": 6.8,
+                "fund_usd": 0.03,
+                "sum_r_net": -2.0729,
+                "avg_net_bps": -469.33
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "ETHUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 8,
+                "n_long": 8,
+                "n_short": 0,
+                "wr_pct": 25.0,
+                "pf": 0.3963,
+                "net_usd": -364.85,
+                "gross_ex_funding_usd": -327.1,
+                "cost_usd": 37.69,
+                "fund_usd": -0.06,
+                "sum_r_net": -3.7849,
+                "avg_net_bps": -160.76
+              },
+              "LONG": {
+                "n": 8,
+                "n_long": 8,
+                "n_short": 0,
+                "wr_pct": 25.0,
+                "pf": 0.3963,
+                "net_usd": -364.85,
+                "gross_ex_funding_usd": -327.1,
+                "cost_usd": 37.69,
+                "fund_usd": -0.06,
+                "sum_r_net": -3.7849,
+                "avg_net_bps": -160.76
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            },
+            "HIGH_VOLATILITY_PANIC": {
+              "ALL": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.6737,
+                "net_usd": 63.06,
+                "gross_ex_funding_usd": 69.5,
+                "cost_usd": 6.24,
+                "fund_usd": -0.2,
+                "sum_r_net": 0.7353,
+                "avg_net_bps": 240.23
+              },
+              "LONG": {
+                "n": 2,
+                "n_long": 2,
+                "n_short": 0,
+                "wr_pct": 50.0,
+                "pf": 1.6737,
+                "net_usd": 63.06,
+                "gross_ex_funding_usd": 69.5,
+                "cost_usd": 6.24,
+                "fund_usd": -0.2,
+                "sum_r_net": 0.7353,
+                "avg_net_bps": 240.23
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          },
+          "SOLUSDT": {
+            "BEAR_TREND": {
+              "ALL": {
+                "n": 10,
+                "n_long": 10,
+                "n_short": 0,
+                "wr_pct": 30.0,
+                "pf": 0.4178,
+                "net_usd": -359.55,
+                "gross_ex_funding_usd": -319.64,
+                "cost_usd": 45.01,
+                "fund_usd": 5.1,
+                "sum_r_net": -3.6974,
+                "avg_net_bps": -69.12
+              },
+              "LONG": {
+                "n": 10,
+                "n_long": 10,
+                "n_short": 0,
+                "wr_pct": 30.0,
+                "pf": 0.4178,
+                "net_usd": -359.55,
+                "gross_ex_funding_usd": -319.64,
+                "cost_usd": 45.01,
+                "fund_usd": 5.1,
+                "sum_r_net": -3.6974,
+                "avg_net_bps": -69.12
+              },
+              "SHORT": {
+                "n": 0,
+                "n_long": 0,
+                "n_short": 0,
+                "wr_pct": 0.0,
+                "pf": 0.0,
+                "net_usd": 0.0,
+                "gross_ex_funding_usd": 0.0,
+                "cost_usd": 0.0,
+                "fund_usd": 0.0,
+                "sum_r_net": 0.0,
+                "avg_net_bps": 0.0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "portfolio_4strat_oos_ref": {
+    "D0_PROD": {
+      "trades_count": 1376,
+      "n_long": 578,
+      "n_short": 798,
+      "trade_skew": 1.3806,
+      "days": 390.04,
+      "trades_per_day": 3.5278,
+      "win_rate_pct": 44.19,
+      "profit_factor": 0.844,
+      "expectancy_net_pct": -0.1051,
+      "sharpe_net": -1.3804,
+      "max_dd_pct": 62.35,
+      "net_pnl_usd": -5156.76,
+      "net_pnl_pct": -51.57
+    },
+    "S12_C1_RF_D3_LADDER": {
+      "trades_count": 316,
+      "n_long": 140,
+      "n_short": 176,
+      "trade_skew": 1.2571,
+      "days": 390.04,
+      "trades_per_day": 0.8102,
+      "win_rate_pct": 50.0,
+      "profit_factor": 1.175,
+      "expectancy_net_pct": -0.1284,
+      "sharpe_net": 0.8129,
+      "max_dd_pct": 12.26,
+      "net_pnl_usd": 1605.64,
+      "net_pnl_pct": 16.06
+    },
+    "S12_C2_RF_T3_LADDER": {
+      "trades_count": 314,
+      "n_long": 138,
+      "n_short": 176,
+      "trade_skew": 1.2754,
+      "days": 390.04,
+      "trades_per_day": 0.805,
+      "win_rate_pct": 50.96,
+      "profit_factor": 1.223,
+      "expectancy_net_pct": -0.1102,
+      "sharpe_net": 0.9977,
+      "max_dd_pct": 10.7,
+      "net_pnl_usd": 2019.12,
+      "net_pnl_pct": 20.19
+    },
+    "S12_C3_ENS_TOP2_T3": {
+      "trades_count": 317,
+      "n_long": 141,
+      "n_short": 176,
+      "trade_skew": 1.2482,
+      "days": 390.04,
+      "trades_per_day": 0.8127,
+      "win_rate_pct": 49.84,
+      "profit_factor": 1.109,
+      "expectancy_net_pct": -0.1849,
+      "sharpe_net": 0.5339,
+      "max_dd_pct": 11.28,
+      "net_pnl_usd": 959.79,
+      "net_pnl_pct": 9.6
+    },
+    "S12_C4_ENS_TOP2_TAPE": {
+      "trades_count": 310,
+      "n_long": 134,
+      "n_short": 176,
+      "trade_skew": 1.3134,
+      "days": 390.04,
+      "trades_per_day": 0.7948,
+      "win_rate_pct": 49.35,
+      "profit_factor": 1.085,
+      "expectancy_net_pct": -0.1985,
+      "sharpe_net": 0.4352,
+      "max_dd_pct": 11.28,
+      "net_pnl_usd": 722.55,
+      "net_pnl_pct": 7.23
+    }
+  },
+  "consolidated_portfolio_comparison": {
+    "P0_3STRAT": {
+      "OOS_REF": {
+        "trades_count": 283,
+        "n_long": 107,
+        "n_short": 176,
+        "trade_skew": 1.6449,
+        "days": 390.04,
+        "trades_per_day": 0.7256,
+        "win_rate_pct": 51.24,
+        "profit_factor": 1.258,
+        "expectancy_net_pct": -0.1173,
+        "sharpe_net": 1.0065,
+        "max_dd_pct": 10.22,
+        "net_pnl_usd": 1871.08,
+        "net_pnl_pct": 18.71
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 179,
+        "n_long": 42,
+        "n_short": 137,
+        "trade_skew": 3.2619,
+        "days": 60.97,
+        "trades_per_day": 2.9359,
+        "win_rate_pct": 58.1,
+        "profit_factor": 1.114,
+        "expectancy_net_pct": -0.299,
+        "sharpe_net": 1.1191,
+        "max_dd_pct": 4.17,
+        "net_pnl_usd": 309.24,
+        "net_pnl_pct": 3.09
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 75,
+        "n_long": 19,
+        "n_short": 56,
+        "trade_skew": 2.9474,
+        "days": 24.49,
+        "trades_per_day": 3.0626,
+        "win_rate_pct": 57.33,
+        "profit_factor": 0.735,
+        "expectancy_net_pct": -0.6578,
+        "sharpe_net": -3.9252,
+        "max_dd_pct": 4.15,
+        "net_pnl_usd": -304.57,
+        "net_pnl_pct": -3.05
+      }
+    },
+    "D0_PROD": {
+      "OOS_REF": {
+        "trades_count": 1376,
+        "n_long": 578,
+        "n_short": 798,
+        "trade_skew": 1.3806,
+        "days": 390.04,
+        "trades_per_day": 3.5278,
+        "win_rate_pct": 44.19,
+        "profit_factor": 0.844,
+        "expectancy_net_pct": -0.1051,
+        "sharpe_net": -1.3804,
+        "max_dd_pct": 62.35,
+        "net_pnl_usd": -5156.76,
+        "net_pnl_pct": -51.57
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 361,
+        "n_long": 55,
+        "n_short": 306,
+        "trade_skew": 5.5636,
+        "days": 60.97,
+        "trades_per_day": 5.9211,
+        "win_rate_pct": 53.46,
+        "profit_factor": 1.128,
+        "expectancy_net_pct": -0.0994,
+        "sharpe_net": 1.983,
+        "max_dd_pct": 13.14,
+        "net_pnl_usd": 1580.06,
+        "net_pnl_pct": 15.8
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 150,
+        "n_long": 24,
+        "n_short": 126,
+        "trade_skew": 5.25,
+        "days": 24.49,
+        "trades_per_day": 6.1252,
+        "win_rate_pct": 52.67,
+        "profit_factor": 1.016,
+        "expectancy_net_pct": -0.2811,
+        "sharpe_net": 0.4845,
+        "max_dd_pct": 13.14,
+        "net_pnl_usd": 84.33,
+        "net_pnl_pct": 0.84
+      }
+    },
+    "S12_C1_RF_D3_LADDER": {
+      "OOS_REF": {
+        "trades_count": 316,
+        "n_long": 140,
+        "n_short": 176,
+        "trade_skew": 1.2571,
+        "days": 390.04,
+        "trades_per_day": 0.8102,
+        "win_rate_pct": 50.0,
+        "profit_factor": 1.175,
+        "expectancy_net_pct": -0.1284,
+        "sharpe_net": 0.8129,
+        "max_dd_pct": 12.26,
+        "net_pnl_usd": 1605.64,
+        "net_pnl_pct": 16.06
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 193,
+        "n_long": 56,
+        "n_short": 137,
+        "trade_skew": 2.4464,
+        "days": 60.97,
+        "trades_per_day": 3.1656,
+        "win_rate_pct": 56.99,
+        "profit_factor": 1.144,
+        "expectancy_net_pct": -0.202,
+        "sharpe_net": 1.4138,
+        "max_dd_pct": 4.17,
+        "net_pnl_usd": 514.66,
+        "net_pnl_pct": 5.15
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 85,
+        "n_long": 29,
+        "n_short": 56,
+        "trade_skew": 1.931,
+        "days": 24.49,
+        "trades_per_day": 3.4709,
+        "win_rate_pct": 55.29,
+        "profit_factor": 0.87,
+        "expectancy_net_pct": -0.4752,
+        "sharpe_net": -1.2749,
+        "max_dd_pct": 3.53,
+        "net_pnl_usd": -228.4,
+        "net_pnl_pct": -2.28
+      }
+    },
+    "S12_C2_RF_T3_LADDER": {
+      "OOS_REF": {
+        "trades_count": 314,
+        "n_long": 138,
+        "n_short": 176,
+        "trade_skew": 1.2754,
+        "days": 390.04,
+        "trades_per_day": 0.805,
+        "win_rate_pct": 50.96,
+        "profit_factor": 1.223,
+        "expectancy_net_pct": -0.1102,
+        "sharpe_net": 0.9977,
+        "max_dd_pct": 10.7,
+        "net_pnl_usd": 2019.12,
+        "net_pnl_pct": 20.19
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 192,
+        "n_long": 55,
+        "n_short": 137,
+        "trade_skew": 2.4909,
+        "days": 60.97,
+        "trades_per_day": 3.1492,
+        "win_rate_pct": 57.29,
+        "profit_factor": 1.131,
+        "expectancy_net_pct": -0.265,
+        "sharpe_net": 1.3552,
+        "max_dd_pct": 4.51,
+        "net_pnl_usd": 458.88,
+        "net_pnl_pct": 4.59
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 84,
+        "n_long": 28,
+        "n_short": 56,
+        "trade_skew": 2.0,
+        "days": 24.49,
+        "trades_per_day": 3.4301,
+        "win_rate_pct": 54.76,
+        "profit_factor": 0.778,
+        "expectancy_net_pct": -0.6482,
+        "sharpe_net": -2.6898,
+        "max_dd_pct": 4.51,
+        "net_pnl_usd": -390.4,
+        "net_pnl_pct": -3.9
+      }
+    },
+    "S12_C3_ENS_TOP2_T3": {
+      "OOS_REF": {
+        "trades_count": 317,
+        "n_long": 141,
+        "n_short": 176,
+        "trade_skew": 1.2482,
+        "days": 390.04,
+        "trades_per_day": 0.8127,
+        "win_rate_pct": 49.84,
+        "profit_factor": 1.109,
+        "expectancy_net_pct": -0.1849,
+        "sharpe_net": 0.5339,
+        "max_dd_pct": 11.28,
+        "net_pnl_usd": 959.79,
+        "net_pnl_pct": 9.6
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 192,
+        "n_long": 55,
+        "n_short": 137,
+        "trade_skew": 2.4909,
+        "days": 60.97,
+        "trades_per_day": 3.1492,
+        "win_rate_pct": 57.81,
+        "profit_factor": 1.111,
+        "expectancy_net_pct": -0.2891,
+        "sharpe_net": 1.0536,
+        "max_dd_pct": 5.18,
+        "net_pnl_usd": 375.13,
+        "net_pnl_pct": 3.75
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 86,
+        "n_long": 30,
+        "n_short": 56,
+        "trade_skew": 1.8667,
+        "days": 24.49,
+        "trades_per_day": 3.5118,
+        "win_rate_pct": 55.81,
+        "profit_factor": 0.843,
+        "expectancy_net_pct": -0.614,
+        "sharpe_net": -1.566,
+        "max_dd_pct": 5.18,
+        "net_pnl_usd": -281.12,
+        "net_pnl_pct": -2.81
+      }
+    },
+    "S12_C4_ENS_TOP2_TAPE": {
+      "OOS_REF": {
+        "trades_count": 310,
+        "n_long": 134,
+        "n_short": 176,
+        "trade_skew": 1.3134,
+        "days": 390.04,
+        "trades_per_day": 0.7948,
+        "win_rate_pct": 49.35,
+        "profit_factor": 1.085,
+        "expectancy_net_pct": -0.1985,
+        "sharpe_net": 0.4352,
+        "max_dd_pct": 11.28,
+        "net_pnl_usd": 722.55,
+        "net_pnl_pct": 7.23
+      },
+      "OOS_5M_OVERLAP_60D": {
+        "trades_count": 185,
+        "n_long": 48,
+        "n_short": 137,
+        "trade_skew": 2.8542,
+        "days": 60.97,
+        "trades_per_day": 3.0343,
+        "win_rate_pct": 57.3,
+        "profit_factor": 1.048,
+        "expectancy_net_pct": -0.3159,
+        "sharpe_net": 0.533,
+        "max_dd_pct": 6.48,
+        "net_pnl_usd": 150.55,
+        "net_pnl_pct": 1.51
+      },
+      "PILOT_WINDOW": {
+        "trades_count": 81,
+        "n_long": 25,
+        "n_short": 56,
+        "trade_skew": 2.24,
+        "days": 24.49,
+        "trades_per_day": 3.3076,
+        "win_rate_pct": 55.56,
+        "profit_factor": 0.713,
+        "expectancy_net_pct": -0.6696,
+        "sharpe_net": -4.0086,
+        "max_dd_pct": 6.48,
+        "net_pnl_usd": -449.96,
+        "net_pnl_pct": -4.5
+      }
+    }
+  },
+  "gates": {
+    "S12_C1_RF_D3_LADDER": {
+      "verdict": "NO-GO",
+      "checks": {
+        "pf_ge_1_15": false,
+        "expectancy_and_pnl_gt_0": false,
+        "sharpe_ge_0_50": false,
+        "max_dd_le_20": true,
+        "n_ge_100_or_alt80": false,
+        "wf_positive_ge_2of3": false,
+        "wf_2026_no_collapse": false,
+        "pbo_lt_0_50": false,
+        "dsr_ge_0_90": false,
+        "skew_le_2_5x": false,
+        "stress_24bps_and_portfolio_beats_p0": false
+      },
+      "failed_checks": [
+        "pf_ge_1_15",
+        "expectancy_and_pnl_gt_0",
+        "sharpe_ge_0_50",
+        "n_ge_100_or_alt80",
+        "wf_positive_ge_2of3",
+        "wf_2026_no_collapse",
+        "pbo_lt_0_50",
+        "dsr_ge_0_90",
+        "skew_le_2_5x",
+        "stress_24bps_and_portfolio_beats_p0"
+      ]
+    },
+    "S12_C2_RF_T3_LADDER": {
+      "verdict": "NO-GO",
+      "checks": {
+        "pf_ge_1_15": false,
+        "expectancy_and_pnl_gt_0": false,
+        "sharpe_ge_0_50": false,
+        "max_dd_le_20": true,
+        "n_ge_100_or_alt80": false,
+        "wf_positive_ge_2of3": false,
+        "wf_2026_no_collapse": false,
+        "pbo_lt_0_50": true,
+        "dsr_ge_0_90": false,
+        "skew_le_2_5x": false,
+        "stress_24bps_and_portfolio_beats_p0": false
+      },
+      "failed_checks": [
+        "pf_ge_1_15",
+        "expectancy_and_pnl_gt_0",
+        "sharpe_ge_0_50",
+        "n_ge_100_or_alt80",
+        "wf_positive_ge_2of3",
+        "wf_2026_no_collapse",
+        "dsr_ge_0_90",
+        "skew_le_2_5x",
+        "stress_24bps_and_portfolio_beats_p0"
+      ]
+    },
+    "S12_C3_ENS_TOP2_T3": {
+      "verdict": "NO-GO",
+      "checks": {
+        "pf_ge_1_15": false,
+        "expectancy_and_pnl_gt_0": false,
+        "sharpe_ge_0_50": false,
+        "max_dd_le_20": true,
+        "n_ge_100_or_alt80": false,
+        "wf_positive_ge_2of3": false,
+        "wf_2026_no_collapse": false,
+        "pbo_lt_0_50": false,
+        "dsr_ge_0_90": false,
+        "skew_le_2_5x": false,
+        "stress_24bps_and_portfolio_beats_p0": false
+      },
+      "failed_checks": [
+        "pf_ge_1_15",
+        "expectancy_and_pnl_gt_0",
+        "sharpe_ge_0_50",
+        "n_ge_100_or_alt80",
+        "wf_positive_ge_2of3",
+        "wf_2026_no_collapse",
+        "pbo_lt_0_50",
+        "dsr_ge_0_90",
+        "skew_le_2_5x",
+        "stress_24bps_and_portfolio_beats_p0"
+      ]
+    },
+    "S12_C4_ENS_TOP2_TAPE": {
+      "verdict": "NO-GO",
+      "checks": {
+        "pf_ge_1_15": false,
+        "expectancy_and_pnl_gt_0": false,
+        "sharpe_ge_0_50": false,
+        "max_dd_le_20": true,
+        "n_ge_100_or_alt80": false,
+        "wf_positive_ge_2of3": false,
+        "wf_2026_no_collapse": false,
+        "pbo_lt_0_50": false,
+        "dsr_ge_0_90": false,
+        "skew_le_2_5x": false,
+        "stress_24bps_and_portfolio_beats_p0": false
+      },
+      "failed_checks": [
+        "pf_ge_1_15",
+        "expectancy_and_pnl_gt_0",
+        "sharpe_ge_0_50",
+        "n_ge_100_or_alt80",
+        "wf_positive_ge_2of3",
+        "wf_2026_no_collapse",
+        "pbo_lt_0_50",
+        "dsr_ge_0_90",
+        "skew_le_2_5x",
+        "stress_24bps_and_portfolio_beats_p0"
+      ]
+    }
+  },
+  "summary": {
+    "verdict": "NO-GO",
+    "go_candidates": []
+  }
+}
